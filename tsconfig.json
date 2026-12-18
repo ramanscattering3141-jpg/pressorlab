@@ -12,8 +12,8 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "isolatedModules": true,
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "noEmit": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "v2/src", "v2/tests"]
 }

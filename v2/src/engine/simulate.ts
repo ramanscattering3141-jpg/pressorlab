@@ -1,0 +1,304 @@
+// The simulation: a clock, the drug compartments, the reflexes and the integration of the two
+// blood-volume compartments. Deterministic — the same inputs always give the same patient.
+
+import { CARD, CIRC, METAB, NORMAL, REFLEX } from './config';
+import { pulmonaryFiltration, shuntFromLungWater, solve, type EffectiveParams, type Solution } from './circulation';
+import { aerobicLactate, arrhythmiaIndex, ischaemiaIndex, modifiers, type DrugModifiers } from './effects';
+import { DRUGS, receptorEffect } from './pharmacology';
+import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimState } from './types';
+
+/** Fixed internal step, seconds. Small enough for the fastest process in the model (the reflexes). */
+export const STEP = 0.1;
+
+/**
+ * Body surface area from weight alone (Costeff's approximation, which needs no height):
+ * BSA ≈ (4W + 7)/(W + 90). Close enough for a cardiac index, and the only place height would be used.
+ */
+export function bsa(weightKg: number): number {
+  return (4 * weightKg + 7) / (weightKg + 90);
+}
+
+export function zeroDrugRecord(): Record<DrugId, number> {
+  return {
+    norepinephrine: 0,
+    epinephrine: 0,
+    dobutamine: 0,
+    milrinone: 0,
+    vasopressin: 0,
+    phenylephrine: 0,
+  };
+}
+
+export function noInfusions(): Record<DrugId, Infusion> {
+  const out = {} as Record<DrugId, Infusion>;
+  for (const id of DRUG_IDS) out[id] = { on: false, dose: 0 };
+  return out;
+}
+
+/** A fresh state for a patient, with the compartments already at their resting split. */
+export function initialState(p: PatientParams): SimState {
+  const totalMl = p.bloodVolumeL * 1000;
+  return {
+    t: 0,
+    effect: zeroDrugRecord(),
+    plasma: zeroDrugRecord(),
+    systemicVolume: totalMl * 0.91,
+    pulmonaryVolume: totalMl * 0.09,
+    reflex: 0,
+    // Start at the steady state the patient's own production and clearance imply, so a scenario
+    // does not open with a lactate that is still on its way somewhere.
+    lactate:
+      METAB.lactateBaseline.value +
+      p.lactateProduction / (0.5 * p.weightKg * METAB.lactateClearanceRate.value * Math.max(0.1, p.lactateClearance)),
+    cyclePhase: 0,
+    exposure: zeroDrugRecord(),
+    lungWater: 0,
+    lvPerfusion: 1,
+    rvPerfusion: 1,
+  };
+}
+
+/** Receptor activation summed over the drugs on board. */
+export function receptorActivity(state: SimState): ReceptorActivity {
+  const out = { a1: 0, a2: 0, b1: 0, b2: 0, v1: 0, pde3: 0 } as ReceptorActivity;
+  for (const id of DRUG_IDS) {
+    const drug = DRUGS[id];
+    const level = state.effect[id];
+    for (const r of RECEPTORS) {
+      const e = receptorEffect(drug.receptors[r], level);
+      // Two drugs at the same receptor do not simply add: occupancy saturates. Combine as
+      // competing agonists on a shared pool, so two half-maximal drugs give less than a full effect.
+      out[r] = out[r] + e - out[r] * e;
+    }
+  }
+  return out;
+}
+
+/** Per-drug receptor activation, for the mechanism panel. */
+export function receptorActivityByDrug(state: SimState): Record<DrugId, ReceptorActivity> {
+  const out = {} as Record<DrugId, ReceptorActivity>;
+  for (const id of DRUG_IDS) {
+    const drug = DRUGS[id];
+    const act = { a1: 0, a2: 0, b1: 0, b2: 0, v1: 0, pde3: 0 } as ReceptorActivity;
+    for (const r of RECEPTORS) act[r] = receptorEffect(drug.receptors[r], state.effect[id]);
+    out[id] = act;
+  }
+  return out;
+}
+
+/** The patient's properties after drugs and reflexes. */
+export function effectiveParams(p: PatientParams, state: SimState, mods: DrugModifiers): EffectiveParams {
+  // The reflex limb is asymmetric. Slowing is vagal, and vagal reserve against a heart already
+  // driven by direct β stimulation is small, so the reflex can oppose that drive but not beat it.
+  // Speeding up is sympathetic and is left alone. Nothing here knows which drug is running: the
+  // blunting is read off how much direct chronotropic drive is present, whatever produced it.
+  const vagalReserve = 1 / (1 + REFLEX.vagalBlunting.value * Math.max(0, mods.chronotropy - 1));
+  const reflexHr = 1 + state.reflex * REFLEX.hrGain.value * (state.reflex < 0 ? vagalReserve : 1);
+  const reflexTone = 1 + state.reflex * REFLEX.toneGain.value;
+  const reflexVenous = 1 - state.reflex * REFLEX.venousGain.value;
+  return {
+    weightKg: p.weightKg,
+    bloodVolumeMl: p.bloodVolumeL * 1000,
+    venousCapacitance: p.venousCapacitance * mods.venousCapacitance * reflexVenous,
+    lvEes: p.lvContractility * mods.contractility * state.lvPerfusion,
+    rvEes: p.rvContractility * mods.contractility * state.rvPerfusion,
+    lvStiffness: p.lvStiffness * mods.stiffness,
+    rvStiffness: mods.stiffness,
+    arterialTone: p.arterialTone * mods.arterialTone * reflexTone,
+    pulmonaryTone: p.pulmonaryTone * mods.pulmonaryTone,
+    heartRate: Math.min(METAB.maxHeartRate.value, p.intrinsicHeartRate * mods.chronotropy * reflexHr),
+    vo2: p.vo2,
+    haemoglobin: p.haemoglobin,
+    sao2: p.sao2,
+    shunt: shuntFromLungWater(state.lungWater),
+  };
+}
+
+export interface Frame {
+  state: SimState;
+  haemo: Solution;
+  receptors: ReceptorActivity;
+  modifiers: DrugModifiers;
+  effective: EffectiveParams;
+  arrhythmiaRisk: number;
+  ischaemiaRisk: number;
+  /** Extravascular lung water above normal, mL. */
+  lungWater: number;
+  /** Contractility currently available to each ventricle, as a fraction of its unstressed value. */
+  lvPerfusion: number;
+  rvPerfusion: number;
+  /** True once lung water is producing a shunt worth naming. */
+  pulmonaryOedema: boolean;
+  /** True when oxygen delivery has fallen below the supply-dependent threshold. */
+  oxygenDebt: boolean;
+}
+
+/** Everything the interface needs for the current instant, without advancing time. */
+export function evaluate(p: PatientParams, state: SimState): Frame {
+  const receptors = receptorActivity(state);
+  const mods = modifiers(receptors);
+  const eff = effectiveParams(p, state, mods);
+  const haemo = solve(eff, { systemic: state.systemicVolume, pulmonary: state.pulmonaryVolume });
+  haemo.lactate = state.lactate;
+  const vasoExposure = state.exposure.norepinephrine * 10 + state.exposure.phenylephrine / 10 + state.exposure.vasopressin * 100;
+  return {
+    state,
+    haemo,
+    receptors,
+    modifiers: mods,
+    effective: eff,
+    arrhythmiaRisk: arrhythmiaIndex(receptors, haemo.heartRate),
+    ischaemiaRisk: ischaemiaIndex(receptors, vasoExposure),
+    oxygenDebt: haemo.oxygenDebt > 1,
+    lungWater: state.lungWater,
+    lvPerfusion: state.lvPerfusion,
+    rvPerfusion: state.rvPerfusion,
+    pulmonaryOedema: haemo.shunt > 0.05,
+  };
+}
+
+/**
+ * Advance the simulation by one internal step. Returns a new state; the caller keeps the old one if
+ * it wants to compare. `boluses` is a one-off amount added straight to the plasma compartment, used
+ * for the milrinone loading dose.
+ */
+export function step(
+  p: PatientParams,
+  state: SimState,
+  infusions: Record<DrugId, Infusion>,
+  boluses?: Partial<Record<DrugId, number>>,
+): SimState {
+  const dtMin = STEP / 60;
+  const next: SimState = {
+    ...state,
+    t: state.t + STEP,
+    effect: { ...state.effect },
+    plasma: { ...state.plasma },
+    exposure: { ...state.exposure },
+  };
+
+  // Pharmacokinetics. The plasma compartment chases the delivered dose with the drug's own time
+  // constant; the effect site then chases the plasma. Both are first order, so a change of rate
+  // takes several time constants to show its full effect and the same to wash out.
+  for (const id of DRUG_IDS) {
+    const drug = DRUGS[id];
+    const target = infusions[id].on ? infusions[id].dose : 0;
+    // Renal elimination: a low creatinine clearance lengthens the plasma time constant in
+    // proportion to the fraction of the drug the kidney handles.
+    const renalFactor =
+      1 + drug.pk.renalFraction * (METAB.referenceCreatinineClearance.value / Math.max(10, p.creatinineClearance) - 1);
+    const tau = drug.pk.plasmaTau * renalFactor;
+    next.plasma[id] = state.plasma[id] + ((target - state.plasma[id]) / tau) * dtMin;
+    if (boluses?.[id]) next.plasma[id] += boluses[id]!;
+    next.effect[id] = state.effect[id] + (next.plasma[id] - state.effect[id]) * drug.pk.ke0 * dtMin;
+    next.exposure[id] = state.exposure[id] + next.effect[id] * dtMin;
+  }
+
+  const receptors = receptorActivity(next);
+  const mods = modifiers(receptors);
+  const eff = effectiveParams(p, next, mods);
+  const h = solve(eff, { systemic: state.systemicVolume, pulmonary: state.pulmonaryVolume });
+
+  // Move blood between the compartments by the difference between right and left output. This is
+  // what couples the two ventricles: a failing right ventricle empties the pulmonary compartment,
+  // and the left ventricle then has nothing to eject.
+  const netMlPerSecond = ((h.rvOutput - h.cardiacOutput) * 1000) / 60;
+  const totalMl = p.bloodVolumeL * 1000;
+
+  // Congestion. Above the filtration threshold, fluid leaves the pulmonary capillaries faster than
+  // the lymphatics can return it, and what is left behind floods alveoli. The lymphatic ceiling is
+  // what makes this acute: a pressure a chronically congested patient tolerates floods a lung that
+  // has had no time to recruit lymphatic capacity.
+  const filtration = pulmonaryFiltration(h.wedge); // mL/min out of the vasculature
+  const lymph = Math.min(CIRC.lymphMaxFlow.value, state.lungWater * CIRC.lymphRate.value);
+  next.lungWater = Math.max(0, state.lungWater + (filtration - lymph) * dtMin);
+
+  let pulmonary = state.pulmonaryVolume + netMlPerSecond * STEP - filtration * dtMin;
+  pulmonary = Math.max(60, Math.min(totalMl * 0.35, pulmonary));
+  next.pulmonaryVolume = pulmonary;
+  // Total blood volume now has three places to be: the two vascular compartments and the lung
+  // interstitium. Fluid that filters out is fluid the circulation no longer has.
+  next.systemicVolume = Math.max(100, totalMl - pulmonary - next.lungWater);
+
+  // Myocardial oxygen balance feeds back on contractility, over minutes. A ventricle whose supply
+  // has fallen behind its demand loses contractility; restoring the supply recovers it on the same
+  // timescale. Nothing here knows which drug is running: the loop closes on pressures and rate.
+  next.lvPerfusion = chasePerfusion(state.lvPerfusion, h.lvSupplyDemand);
+  next.rvPerfusion = chasePerfusion(state.rvPerfusion, h.rvSupplyDemand);
+
+  // Baroreflex: a first-order chase towards the output the current pressure error calls for.
+  const error = (REFLEX.setpointMap.value - h.map) / REFLEX.errorScale.value;
+  const targetReflex = Math.max(-1, Math.min(1, error)) * p.baroreflexGain;
+  next.reflex = state.reflex + ((targetReflex - state.reflex) / REFLEX.tau.value) * STEP;
+
+  // Lactate: anaerobic production when oxygen delivery is inadequate, plus the β₂-driven aerobic
+  // production that makes adrenaline raise lactate in a patient who is not hypoperfused at all,
+  // plus the patient's own non-hypoxic production. Cleared first order.
+  // Lactate comes from three places the model keeps separate: oxygen delivery that has fallen
+  // below the critical index, β₂-driven aerobic glycolysis, and whatever the illness itself is
+  // producing. Only the first falls when an inotrope raises the cardiac output.
+  const do2Index = h.do2 / bsa(p.weightKg);
+  const deliveryDeficit = Math.max(0, METAB.criticalDo2Index.value - do2Index) * bsa(p.weightKg);
+  const production =
+    deliveryDeficit * METAB.lactatePerDo2Deficit.value +
+    (h.oxygenDebt / 100) * METAB.lactatePerO2Debt.value +
+    aerobicLactate(receptors) +
+    p.lactateProduction * regionalPerfusionFactor(do2Index);
+  const clearance = METAB.lactateClearanceRate.value * p.lactateClearance * (next.lactate - METAB.lactateBaseline.value);
+  // Production is mmol/min and clearance is per minute, so both are scaled to the step in minutes.
+  const volumeOfDistribution = 0.5 * p.weightKg; // litres
+  next.lactate = Math.max(0.2, state.lactate + (production / volumeOfDistribution - clearance) * dtMin);
+
+  next.cyclePhase = (state.cyclePhase + (STEP * h.heartRate) / 60) % 1;
+  return next;
+}
+
+/**
+ * How much of the patient's own lactate production is still running, given regional perfusion.
+ *
+ * Illness-driven lactate is not one thing. Part of it is regional hypoperfusion — a splanchnic bed
+ * below its own critical delivery while the whole body is above the global one — and that part
+ * falls when the circulation is restored. The rest is cytopathic production and impaired
+ * clearance, and no amount of cardiac output touches it. The floor keeps the two visibly separate.
+ */
+export function regionalPerfusionFactor(do2Index: number): number {
+  const ratio = METAB.regionalCriticalDo2Index.value / Math.max(1, do2Index);
+  return Math.max(METAB.regionalLactateFloor.value, Math.min(1.6, ratio));
+}
+
+/**
+ * One step of the contractility-follows-perfusion loop. Coronary reserve means a ratio above the
+ * reference buys nothing, so the target is capped at 1; below it, contractility is derated with a
+ * floor, and the move takes minutes.
+ */
+function chasePerfusion(current: number, supplyDemand: number): number {
+  const target = Math.max(
+    CARD.ischaemicFloor.value,
+    Math.min(1, (Math.max(0, supplyDemand) / CARD.coronaryReserve.value) ** CARD.ischaemicExponent.value),
+  );
+  return current + ((target - current) / CARD.perfusionTau.value) * STEP;
+}
+
+/** Run the simulation forward by `seconds`, returning the final state. */
+export function advance(
+  p: PatientParams,
+  state: SimState,
+  infusions: Record<DrugId, Infusion>,
+  seconds: number,
+  boluses?: Partial<Record<DrugId, number>>,
+): SimState {
+  let s = state;
+  const steps = Math.max(1, Math.round(seconds / STEP));
+  for (let i = 0; i < steps; i++) s = step(p, s, infusions, i === 0 ? boluses : undefined);
+  return s;
+}
+
+/** Settle a patient to a steady state, for a scenario's starting point. */
+export function settle(p: PatientParams, infusions = noInfusions(), minutes = 12): { state: SimState; frame: Frame } {
+  let s = initialState(p);
+  s = advance(p, s, infusions, minutes * 60);
+  s.t = 0;
+  return { state: s, frame: evaluate(p, s) };
+}
+
+export { NORMAL, CIRC };
