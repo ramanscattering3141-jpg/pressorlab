@@ -71,6 +71,16 @@ function edvFromPressure(pressure: number, p0: number, k: number, v0: number, st
   return v0 + Math.log(1 + p / scale) / k;
 }
 
+/**
+ * Pressure the passive ventricle generates at a given volume: the forward form of the relation
+ * edvFromPressure() inverts. Exported so the pressure–volume loop can be drawn from the same
+ * relation the solver uses rather than a sketch of it.
+ */
+export function diastolicPressure(volume: number, p0: number, k: number, v0: number, stiffness: number): number {
+  const scale = p0 * Math.max(0.3, stiffness);
+  return scale * (Math.exp(k * Math.max(0, volume - v0)) - 1);
+}
+
 /** The fraction of possible filling that a given diastole achieves. */
 export function fillingFraction(heartRate: number): number {
   const diastole = Math.max(0.04, 60 / heartRate - systolicTime(heartRate));

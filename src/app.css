@@ -511,12 +511,41 @@ input[type='range'] {
   height: 112px;
 }
 
+.vital .value .cue {
+  font-size: 0.8rem;
+  margin-left: 3px;
+  vertical-align: 0.35em;
+}
+
 .monitor .sweep {
   color: #7e9aab;
   font-size: 0.7rem;
   display: flex;
-  justify-content: space-between;
-  padding-top: 2px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.monitor .sweep-label {
+  margin-left: auto;
+}
+
+.sweep-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.monitor .sweep-controls .btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #b9cedb;
+}
+
+.monitor .sweep-controls .btn.on {
+  color: #dceaf2;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 /* ---------- layout for the simulator ---------- */
@@ -905,4 +934,192 @@ ol.tight li {
   color: var(--ink-soft);
   margin: 0 0 8px;
   letter-spacing: 0;
+}
+
+/* ---------- the physiology primer ---------- */
+
+/* Row headers in a data table are content, not column labels. */
+table.data tbody th[scope='row'] {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  font-weight: 650;
+  white-space: normal;
+}
+
+table.data tbody th[scope='row'] small {
+  display: block;
+  font-weight: 450;
+  color: var(--ink-faint);
+  font-size: 0.72rem;
+}
+
+.scroller {
+  overflow-x: auto;
+  margin: 0 -2px 10px;
+  padding: 0 2px;
+}
+
+.primer-section {
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.primer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 12px 14px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.primer-head:hover {
+  background: var(--bg-sunken);
+}
+
+.primer-head strong {
+  display: block;
+  font-size: 1.02rem;
+}
+
+.primer-head small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  margin-top: 2px;
+}
+
+.primer-chevron {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.primer-body {
+  padding: 0 14px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.primer-body h3 {
+  font-size: 0.95rem;
+  margin: 16px 0 6px;
+}
+
+.lead {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.note {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+ul.spaced {
+  padding-left: 18px;
+}
+
+ul.spaced li {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.two-up {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  .two-up {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pattern-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 16px;
+}
+
+.pattern-detail h3 {
+  margin-top: 0;
+}
+
+.dir {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.dir .dir-word {
+  display: none;
+}
+
+.dir.up {
+  color: var(--bad);
+}
+
+.dir.down {
+  color: var(--accent);
+}
+
+.dir.same,
+.dir.none {
+  color: var(--ink-faint);
+}
+
+.pvloop .caption {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+
+.btn.tiny.step {
+  min-width: 26px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+}
+
+.pump-fields input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The monitor follows you down the page while you titrate, so the numbers you are changing and the
+ * numbers you are reading are never on different screens. */
+@media (min-width: 1080px) {
+  .monitor-sticky {
+    position: sticky;
+    top: 8px;
+    z-index: 2;
+  }
+}
+
+/* Inside a horizontal scroller a wide table should keep usable column widths rather than wrap
+ * every cell to one word per line. */
+.scroller table.data {
+  min-width: 720px;
+}
+
+.scroller table.patterns {
+  min-width: 820px;
 }

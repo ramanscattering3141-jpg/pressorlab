@@ -32,8 +32,42 @@ raises the pressure of a patient in cardiogenic shock while their lactate climbs
 Six drugs: norepinephrine (noradrenaline), epinephrine (adrenaline), dobutamine, milrinone,
 vasopressin and phenylephrine.
 
-Six sections: the medication laboratory (the landing page), the physiology laboratory, five clinical
-scenarios, a medication comparison, the clinical evidence, and a full account of the model.
+Eight sections, in the order they are meant to be used: the physiology primer (the landing page), the
+simulator, five clinical cases, the physiology laboratory, a medication comparison, the clinical
+evidence, a full account of the model, and the limitations.
+
+### The primer
+
+The primer is four tables — receptors, the variables on the monitor, the equations that connect them,
+and the haemodynamic fingerprint of each kind of shock — followed by a live pressure–volume loop and
+venous-return plot of the patient currently running.
+
+Two rules keep it honest, and both are enforced by `tests/physiology.test.ts`:
+
+- The drug column of the receptor table is generated from the engine's own receptor vectors. It is
+  not typed out, so it cannot describe a drug the simulator does not have.
+- Every arrow in the shock-pattern table is produced by running the simulator on that case and
+  comparing it with a healthy adult. If the model and the table disagree, the build fails and the
+  table is wrong. This is the same rule the mechanism panel follows.
+
+Where the model's answer differs from the textbook pattern, the table says so and explains why rather
+than quietly asserting the textbook version. The septic patient's SvO₂ is the worked example.
+
+### Interface decisions, and why
+
+- **The arterial trace is a switch, not a fixture.** A trace that moves every frame helps when the
+  question is about waveform morphology and distracts when the question is about mechanism; cognitive
+  load theory's coherence principle is to remove material the current task does not need (van
+  Merriënboer & Sweller, *Med Educ* 2010, PMID 20078759; Young et al., AMEE Guide 86, *Med Teach*
+  2014, PMID 24593808). It defaults to off under `prefers-reduced-motion`, and the setting persists.
+  Hiding it stops the waveform component rendering at all; the numbers are untouched either way.
+- **Two display densities.** Focused shows eight numbers, full adds PAOP, PVR and SvO₂ — the
+  expertise reversal effect, where scaffolding that helps a novice is redundant for a more
+  experienced learner.
+- **Colour is never the only signal.** Every out-of-range value carries a direction arrow as well as
+  a colour, because red-green colour vision deficiency affects roughly one man in twelve.
+- **Monitor colours follow bedside convention** where one exists: green for heart rate, red for
+  arterial pressure, yellow for saturation.
 
 ## The engine
 
@@ -140,6 +174,12 @@ node tools/smoke.mjs dist     # against the built site
   combinations, and the same drug behaving differently in different patients.
 - `explain.test.ts` — the explanation never contradicts the numbers.
 - `content.test.ts` — every cited reference exists, trial cards are complete, spelling convention.
+- `physiology.test.ts` — the primer's shock-pattern table is run against the engine, arrow by arrow,
+  and the receptor table is checked against the engine's receptor list.
+
+`tools/smoke.mjs` also drives the interface: it loads a septic patient, starts noradrenaline, changes
+the bag concentration and asserts the delivered dose did not move, then hides the arterial trace and
+checks the numbers survive and the setting persists across a reload.
 
 ## Limitations
 

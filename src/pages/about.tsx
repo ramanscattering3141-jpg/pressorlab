@@ -1,4 +1,4 @@
-import { Card, Disclaimer, RefList } from '../ui/kit';
+import { Card, Disclaimer, RefLink, RefList } from '../ui/kit';
 import { REFS } from '../content/refs';
 import { href } from '../router';
 
@@ -23,11 +23,42 @@ export function AboutPage() {
           same drug in a different patient gives a different answer — as it does at the bedside.
         </p>
         <p class="small">
-          Three places to start: the <a href={href('/')}>medication laboratory</a> if you want to titrate, the{' '}
-          <a href={href('/physiology')}>physiology laboratory</a> if you want to see the circulation without
-          drugs in the way, and the <a href={href('/scenarios')}>scenarios</a> if you want a patient to be
-          wrong about.
+          The intended order is the order of the navigation. Start with the{' '}
+          <a href={href('/')}>primer</a> for the receptors, the variables and the shock patterns, move to the{' '}
+          <a href={href('/sim')}>simulator</a> to titrate, then to the <a href={href('/scenarios')}>cases</a> for a
+          patient to be wrong about. The <a href={href('/physiology')}>physiology laboratory</a> is there whenever you
+          want the circulation with the drugs out of the way.
         </p>
+      </Card>
+
+      <Card title="Why the interface looks the way it does">
+        <ul class="tight small">
+          <li>
+            <strong>The arterial trace can be turned off.</strong> A trace that moves every frame is useful when the
+            question is about waveform morphology and a distraction when the question is about mechanism. Cognitive
+            load theory's coherence principle is to remove material the current task does not need, so the trace is a
+            switch on the monitor rather than a fixture, and it starts off for anyone whose system asks for reduced
+            motion. <RefLink id="vanmerrienboer2010" short /> <RefLink id="young2014" short />
+          </li>
+          <li>
+            <strong>Two display densities.</strong> Focused shows eight numbers; full adds PAOP, PVR and SvO₂. The same
+            display cannot suit someone meeting SVR for the first time and someone reading filling pressures against
+            mixed venous saturation, which is the expertise reversal effect. <RefLink id="young2014" short />
+          </li>
+          <li>
+            <strong>Colour is never the only signal.</strong> Around one man in twelve has a red-green colour vision
+            deficiency, so every out-of-range number carries an arrow as well as a colour.
+          </li>
+          <li>
+            <strong>Monitor colours follow bedside convention</strong> where there is one: green for heart rate, red
+            for arterial pressure, yellow for saturation.
+          </li>
+          <li>
+            <strong>The primer's tables are tested against the engine.</strong> Every arrow in the shock-pattern table
+            is produced by running the simulator on that case; a test fails the build if the model and the table
+            disagree. The same rule the mechanism panel follows.
+          </li>
+        </ul>
       </Card>
 
       <Card title="How to read the numbers">

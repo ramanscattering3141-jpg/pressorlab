@@ -142,15 +142,35 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
 
         <label for={`dose-${props.id}`}>Dose</label>
         <span>
-          <input
-            id={`dose-${props.id}`}
-            type="range"
-            min={0}
-            max={drug.doseRange.max}
-            step={drug.doseRange.step}
-            value={dose}
-            onInput={(e) => setDose(Number((e.target as HTMLInputElement).value))}
-          />
+          <span class="row" style="gap:6px;align-items:center">
+            <button
+              type="button"
+              class="btn tiny step"
+              onClick={() => setDose(Math.max(0, dose - drug.doseRange.step))}
+              title={`Down one step (${drug.doseRange.step} ${drug.doseUnit})`}
+              aria-label={`Decrease ${drug.name} dose by one step`}
+            >
+              −
+            </button>
+            <input
+              id={`dose-${props.id}`}
+              type="range"
+              min={0}
+              max={drug.doseRange.max}
+              step={drug.doseRange.step}
+              value={dose}
+              onInput={(e) => setDose(Number((e.target as HTMLInputElement).value))}
+            />
+            <button
+              type="button"
+              class="btn tiny step"
+              onClick={() => setDose(Math.min(drug.doseRange.max, dose + drug.doseRange.step))}
+              title={`Up one step (${drug.doseRange.step} ${drug.doseUnit})`}
+              aria-label={`Increase ${drug.name} dose by one step`}
+            >
+              +
+            </button>
+          </span>
           <span class="tiny muted">
             0 – {drug.doseRange.max} {drug.doseUnit} · educational range, institutions differ
           </span>

@@ -12,7 +12,7 @@ import { createServer, preview } from 'vite';
 const root = resolve(import.meta.dirname, '..');
 const dist = process.argv[2] ? resolve(process.argv[2]) : null;
 
-const routes = ['/', '/physiology', '/scenarios', '/compare', '/evidence', '/model', '/about'];
+const routes = ['/', '/sim', '/physiology', '/scenarios', '/compare', '/evidence', '/model', '/about'];
 const states = [
   ...routes,
   '/scenarios?case=septic',
@@ -113,6 +113,32 @@ for (const [w, h, label] of [
     console.log('✗ [interaction]', { doseBefore, doseAfter, map, errors, mechLength: mech.length });
   } else {
     console.log(`✓ [interaction] septic shock, noradrenaline running, dose ${doseAfter.trim()}, MAP ${map}`);
+  }
+  await page.close();
+}
+
+// The arterial trace toggle: it hides the trace, keeps the numbers, and survives a reload.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(`${base}#/sim`);
+  await page.waitForTimeout(600);
+  const shown = await page.locator('.waveform').count();
+  await page.getByRole('button', { name: /art line/ }).first().click();
+  await page.waitForTimeout(300);
+  const hidden = await page.locator('.waveform').count();
+  const mapStill = await page.locator('.vital', { hasText: 'MAP' }).locator('.value').innerText();
+  await page.reload();
+  await page.waitForTimeout(800);
+  const afterReload = await page.locator('.waveform').count();
+  const ok = shown === 1 && hidden === 0 && afterReload === 0 && Number.parseFloat(mapStill) > 0 && errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [art line toggle]', { shown, hidden, afterReload, mapStill, errors });
+  } else {
+    console.log('✓ [art line toggle] trace hidden, numbers unaffected, setting persisted');
   }
   await page.close();
 }

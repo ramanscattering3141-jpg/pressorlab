@@ -4,6 +4,7 @@ import { scenarioById } from './engine/scenarios';
 import { SimContext, useSimulation, SPEEDS, type Speed } from './store';
 import { applyTheme, loadTheme, type Theme } from './ui/theme';
 import { clockText, Seg } from './ui/kit';
+import { PrimerPage } from './pages/primer';
 import { SimPage } from './pages/sim';
 import { PhysiologyPage } from './pages/physiology';
 import { ScenariosPage } from './pages/scenarios';
@@ -13,9 +14,10 @@ import { ModelPage } from './pages/model';
 import { AboutPage } from './pages/about';
 
 const TABS: Array<{ path: string; label: string }> = [
-  { path: '/', label: 'Medications' },
-  { path: '/physiology', label: 'Physiology' },
-  { path: '/scenarios', label: 'Scenarios' },
+  { path: '/', label: 'Primer' },
+  { path: '/sim', label: 'Simulator' },
+  { path: '/scenarios', label: 'Cases' },
+  { path: '/physiology', label: 'Physiology lab' },
   { path: '/compare', label: 'Compare' },
   { path: '/evidence', label: 'Evidence' },
   { path: '/model', label: 'The model' },
@@ -60,6 +62,8 @@ export function App() {
   // and update on their own.
   const page = useMemo(() => {
     switch (loc.path) {
+      case '/sim':
+        return <SimPage />;
       case '/physiology':
         return <PhysiologyPage />;
       case '/scenarios':
@@ -73,7 +77,7 @@ export function App() {
       case '/about':
         return <AboutPage />;
       default:
-        return <SimPage />;
+        return <PrimerPage />;
     }
   }, [loc.path, loc.query.toString()]);
 

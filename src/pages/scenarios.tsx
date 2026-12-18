@@ -24,7 +24,7 @@ export function ScenariosPage(props: { query: URLSearchParams }) {
   const start = () => {
     sim.loadScenario(scenario.id, scenario.params, scenario.title);
     setShowDebrief(false);
-    navigate('/');
+    navigate('/sim');
   };
 
   return (
@@ -64,7 +64,7 @@ export function ScenariosPage(props: { query: URLSearchParams }) {
                 {loaded ? 'Restart this patient' : 'Load this patient'}
               </button>
               {loaded && (
-                <a class="btn" href={href('/')}>
+                <a class="btn" href={href('/sim')}>
                   Back to the simulator
                 </a>
               )}

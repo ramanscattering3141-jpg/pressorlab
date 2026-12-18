@@ -57,7 +57,9 @@ export function SimPage() {
       )}
       <div class="sim-layout" style="margin-top:12px">
         <div class="sim-col">
-          <Monitor frame={sim.frame} />
+          <div class="monitor-sticky">
+            <Monitor frame={sim.frame} />
+          </div>
           <Card
             title="Trends"
             right={
