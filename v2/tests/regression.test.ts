@@ -5,6 +5,9 @@ import { allRows, render } from './harness';
 
 const FIXTURE = resolve(import.meta.dirname, 'fixtures/dose-response.txt');
 
+// The whole table is 7 patients × 6 drugs × 6 doses, each settled and then run for a quarter of an
+// hour of simulated time: about forty seconds here and more than a minute on a cold CI runner,
+// which is past vitest's default sixty. Hence the explicit timeout at the bottom of this test.
 describe('dose-response regression table', () => {
   it('matches the committed fixture', () => {
     const current = render(allRows());
@@ -25,5 +28,5 @@ describe('dose-response regression table', () => {
       `The model moved. Read every changed row before updating the fixture.\n` +
         `Regenerate with: UPDATE_FIXTURE=1 npx vitest run v2/tests/regression\n\n${diffs.join('\n')}`,
     );
-  });
+  }, 300_000);
 });
