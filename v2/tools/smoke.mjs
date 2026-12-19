@@ -488,6 +488,49 @@ for (const [w, h, label] of [
   }
 }
 
+
+// The dose slider from the keyboard. Its track has a thousand positions so a square-law mapping
+// can reach every dose; without explicit key handling each arrow press would move a thousandth of
+// the range, which at the bottom of the track is less than the drug's own step.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(500);
+  const pump = page.locator('.pump', { hasText: 'Norepinephrine' }).first();
+  await pump.getByRole('button', { name: 'Start' }).click();
+  await page.waitForTimeout(600);
+  const slider = pump.locator('.dose-slider');
+  const box = pump.locator('.dose-entry');
+  const read = async () => Number(await box.inputValue());
+  await slider.focus();
+  const start = await read();
+  for (let i = 0; i < 3; i++) {
+    await slider.press('ArrowRight');
+    await page.waitForTimeout(90);
+  }
+  const arrowed = await read();
+  await slider.press('End');
+  await page.waitForTimeout(150);
+  const ended = await read();
+  await slider.press('Home');
+  await page.waitForTimeout(150);
+  const homed = await read();
+  // Three steps of 0.01 mcg/kg/min on an 80 kg patient is 2.4 mcg/min.
+  const ok = Math.abs(arrowed - start - 2.4) < 0.05 && ended === 160 && homed === 0 && !errors.length;
+  if (!ok) {
+    failures++;
+    console.log('\u2717 [slider keys]', { start, arrowed, ended, homed, errors });
+  } else {
+    console.log(`\u2713 [slider keys] three arrows ${start} \u2192 ${arrowed} mcg/min, End ${ended}, Home ${homed}`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);

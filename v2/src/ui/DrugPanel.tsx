@@ -252,6 +252,33 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             value={sliderPosition(doseShown, ceilingShown)}
             aria-label={`${drug.name} dose slider, ${unitShown}`}
             aria-valuetext={`${doseShown} ${unitShown}`}
+            // The track has a thousand positions so that a square-law mapping can still reach
+            // every dose. A keyboard user arrowing along it would otherwise move a thousandth of
+            // the range at a time — at the bottom of the track, less than the drug's own step, so
+            // several presses in a row would change nothing. The keys move by the step instead,
+            // which is what the plus and minus buttons beside the box do.
+            onKeyDown={(e) => {
+              const k = e.key;
+              const step = drug.doseRange.step;
+              const page = step * 10;
+              const next =
+                k === 'ArrowRight' || k === 'ArrowUp'
+                  ? dose + step
+                  : k === 'ArrowLeft' || k === 'ArrowDown'
+                    ? dose - step
+                    : k === 'PageUp'
+                      ? dose + page
+                      : k === 'PageDown'
+                        ? dose - page
+                        : k === 'Home'
+                          ? 0
+                          : k === 'End'
+                            ? ceiling
+                            : null;
+              if (next === null) return;
+              e.preventDefault();
+              setDose(Math.min(ceiling, Math.max(0, next)));
+            }}
             onInput={(e) =>
               setDose(
                 readoutToDose(
