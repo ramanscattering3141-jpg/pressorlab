@@ -199,19 +199,40 @@ export function ModelPage() {
         <p class="small">
           The summary figure on the simulator converts the running infusions to a single noradrenaline-equivalent
           dose: adrenaline 1:1, phenylephrine 10:1 on a per-kilogram basis, and vasopressin 0.04 units/min counted
-          as 0.1 mcg/kg/min. Equivalence tables of this kind are conventions for describing vasopressor burden,
-          not statements of equal potency at the receptor, and published versions of them differ.
+          as 0.1 mcg/kg/min. These are the factors suggested by Goradia and colleagues from twenty-one trials that
+          compared the pressor potency of two or more agents. The ranges they found across those trials are wide —
+          phenylephrine fell anywhere between 1.1 and 16.3 — so a table of this kind is a convention for describing
+          vasopressor burden, not a statement of equal potency at the receptor, and published versions differ. The
+          figure is displayed; nothing in the model is calculated from it.
         </p>
+        <RefList ids={['goradia2021']} />
       </Card>
 
       <Card title="What the model leaves out">
         <ul class="tight small">
           <li>No pulsatile ventricular interaction beat to beat: the septal term is a steady-state stiffening.</li>
-          <li>No coronary circulation, so myocardial ischaemia appears only as an index, never as a fall in contractility.</li>
-          <li>No autoregulation of regional beds, and no renal, splanchnic or cerebral flow.</li>
+          <li>
+            No coronary circulation as a flow. Myocardial supply and demand are a ratio, and contractility is
+            derated over minutes when that ratio falls below the reserve a healthy adult has; what is missing is a
+            coronary bed, a stenosis in it, and any recovery faster or slower than the single time constant used.
+          </li>
+          <li>
+            No regional blood flows. The gut appears only as an oxygen-delivery index below which lactate is
+            produced, and the fingers only as cumulative vasoconstrictor exposure. Neither has a circulation of its
+            own, there is no autoregulation, and there is no renal or cerebral flow at all.
+          </li>
           <li>No tachyphylaxis, receptor downregulation, acidosis-induced catecholamine resistance or steroid effect.</li>
-          <li>No arrhythmia: the arrhythmia index rises with β₁ activity and rate, but the rhythm never changes.</li>
-          <li>No fluid shifts, capillary leak or redistribution between compartments other than the two modelled.</li>
+          <li>
+            Rhythm has three states and no irregularity. A sustained arrhythmia index brings on ventricular ectopy
+            and then atrial fibrillation, which costs the atrial contribution to filling and does not revert on its
+            own; but the rate stays regular, there is no ventricular arrhythmia, and ectopy itself costs nothing
+            haemodynamically.
+          </li>
+          <li>
+            The only fluid shift is out of the pulmonary capillaries into the lung, against a capped lymphatic
+            return. There is no capillary leak elsewhere, no change in plasma oncotic pressure, and no
+            redistribution between the systemic compartments.
+          </li>
           <li>Vasopressin's V₂ effects are described in the drug pages but are not simulated: the model has no kidney.</li>
         </ul>
       </Card>

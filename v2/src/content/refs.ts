@@ -295,6 +295,18 @@ export const REFS: Record<string, Ref> = {
     doi: '10.1152/physrev.1955.35.1.123',
     kind: 'physiology',
   },
+  goradia2021: {
+    id: 'goradia2021',
+    authors: 'Goradia S, Sardaneh AA, Narayan SW, Penm J, Patanwala AE',
+    title: 'Vasopressor dose equivalence: a scoping review and suggested formula',
+    journal: 'J Crit Care',
+    year: 2021,
+    volume: '61',
+    pages: '233-240',
+    pmid: '33220576',
+    doi: '10.1016/j.jcrc.2020.11.002',
+    kind: 'review',
+  },
   magder2016: {
     correction: {
       kind: 'erratum',

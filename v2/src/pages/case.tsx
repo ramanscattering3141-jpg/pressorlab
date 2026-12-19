@@ -308,7 +308,7 @@ function Manage(props: {
           title="Infusions"
           right={
             nee > 0 ? (
-              <span class="tiny muted" title="Noradrenaline-equivalent dose: a rough common scale for vasopressor burden, and an explicit assumption of this model.">
+              <span class="tiny muted" title="Noradrenaline-equivalent dose: a convention for describing total vasopressor burden, using the factors of Goradia et al. 2021. It is displayed, not simulated — see the model page.">
                 NE-equivalent {nee.toFixed(2)} mcg/kg/min
               </span>
             ) : undefined

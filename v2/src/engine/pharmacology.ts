@@ -272,8 +272,15 @@ export function formatDose(drug: Drug, dose: number): string {
 
 /**
  * Norepinephrine-equivalent dose, as used in the shock literature to express total vasopressor load.
- * The conversion factors differ between publications; these follow the commonly used set and are an
- * approximation, not a pharmacological equivalence.
+ *
+ * The factors are those of Goradia et al. (J Crit Care 2021;61:233-240, PMID 33220576), a scoping
+ * review of 21 trials that compared the pressor potency of two or more agents: NE = noradrenaline +
+ * adrenaline + phenylephrine/10 + vasopressin x 2.5, all in mcg/kg/min except vasopressin in
+ * units/min. Below, vasopressin is written as (dose / 0.04) * 0.1, which is the same factor.
+ *
+ * That paper's own ranges are wide — phenylephrine fell between 1.1 and 16.3 across the trials it
+ * found — so this is an approximate measure of vasopressor load for teaching, not a
+ * pharmacological equivalence, and the model never uses it: it is displayed, not simulated.
  */
 export function norepinephrineEquivalent(doses: Record<DrugId, number>, weightKg: number): number {
   const phenylPerKg = doses.phenylephrine / weightKg; // mcg/min → mcg/kg/min
