@@ -159,7 +159,10 @@ for (const [w, h, label] of [
     }
     const box = pump.locator('input.dose-entry');
     await bring(box);
+    // No settling pause before typing, on purpose: the panel re-renders on every tick, and a dose
+    // typed into it must survive those re-renders rather than being replaced mid-entry.
     await box.fill(String(value));
+    await box.press('Enter');
     await box.blur();
     await page.waitForTimeout(600);
     return {

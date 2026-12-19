@@ -43,6 +43,11 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
   const drug = DRUGS[props.id];
   const pump: PumpSetting = sim.pumps[props.id];
   const [keepDose, setKeepDose] = useState(true);
+  // What is in the dose box while it is being typed in. The panel re-renders on every simulation
+  // tick, and a controlled input would have its value replaced out from under the keystrokes: type
+  // "2.4" and the box is back to 1.8 before the entry is committed. So while a draft exists the box
+  // shows the draft, and the draft is cleared when the entry is committed or abandoned.
+  const [draft, setDraft] = useState<string | null>(null);
   const [showMech, setShowMech] = useState(false);
   const weight = sim.patient.weightKg;
   const dose = rateToDose(drug, pump.rateMlPerHour, pump.perMl, weight);
@@ -187,20 +192,22 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
               min={0}
               max={ceilingShown}
               step={stepShown}
-              value={doseShown}
+              value={draft ?? String(doseShown)}
               aria-label={`${drug.name} dose in ${unitShown}`}
+              onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
+              onBlur={() => setDraft(null)}
               onChange={(e) => {
                 const el = e.target as HTMLInputElement;
                 const typed = Number(el.value);
-                if (!Number.isFinite(typed)) {
-                  el.value = String(doseShown);
+                if (el.value.trim() === '' || !Number.isFinite(typed)) {
+                  setDraft(null);
                   return;
                 }
                 // Typing is how a dose is actually entered on a pump, so the box is the authority on
-                // what the learner meant; it is only clamped to the range the slider can show, and
-                // the box is rewritten so a clamped entry is visibly clamped rather than silently.
+                // what the learner meant; it is only clamped to the range in force, and the box is
+                // rewritten so a clamped entry is visibly clamped rather than silently.
                 const clamped = Math.min(ceilingShown, Math.max(0, typed));
-                if (clamped !== typed) el.value = String(clamped);
+                setDraft(clamped === typed ? null : String(clamped));
                 setDose(readoutToDose(drug, clamped, weight, units));
               }}
             />
