@@ -1482,7 +1482,18 @@ details.other-drugs summary {
   display: flex;
   align-items: center;
   font-size: var(--fs-sm);
-  color: var(--ink-soft);
+  /* It was --ink-soft with no marker, and display:flex removes the browser's own triangle, so it
+     read as a caption sitting under the drugs rather than the control that reveals them. */
+  color: var(--accent);
+}
+
+.other-drugs summary::before {
+  content: '\25B8';
+  margin-inline-end: 0.45em;
+}
+
+.other-drugs[open] summary::before {
+  content: '\25BE';
 }
 
 .explain-strip {

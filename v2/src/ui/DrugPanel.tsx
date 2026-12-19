@@ -32,19 +32,27 @@ function Receptors(props: { id: DrugId; activity: Record<Receptor, number> }) {
   const shown = RECEPTORS.filter((r) => drug.receptors[r]);
   return (
     <div class="receptor-bars">
-      {shown.map((r) => (
-        <>
-          <span key={`${r}-l`} class="muted">
-            {RECEPTOR_LABEL[r]}
-          </span>
-          <span key={`${r}-b`} class="bar">
-            <span style={`width:${Math.min(100, props.activity[r] * 100).toFixed(0)}%`} />
-          </span>
-          <span key={`${r}-v`} class="num muted" style="text-align:right">
-            {(props.activity[r] * 100).toFixed(0)}%
-          </span>
-        </>
-      ))}
+      {shown.map((r) => {
+        // An infusion just started reads a fraction of a per cent while the effect site fills.
+        // Rounded to a whole number that is four bars of 0% under a running pump, which looks
+        // like a broken panel rather than a drug on its way. Say what it is instead.
+        const pct = Math.min(100, props.activity[r] * 100);
+        const text = pct <= 0 ? '0%' : pct < 0.5 ? '<1%' : `${pct.toFixed(0)}%`;
+        const width = pct <= 0 ? 0 : Math.max(1.5, pct);
+        return (
+          <>
+            <span key={`${r}-l`} class="muted">
+              {RECEPTOR_LABEL[r]}
+            </span>
+            <span key={`${r}-b`} class="bar">
+              <span style={`width:${width.toFixed(1)}%`} />
+            </span>
+            <span key={`${r}-v`} class="num muted" style="text-align:right">
+              {text}
+            </span>
+          </>
+        );
+      })}
     </div>
   );
 }
