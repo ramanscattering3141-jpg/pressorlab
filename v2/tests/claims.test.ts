@@ -316,3 +316,29 @@ describe('what a vasoconstrictor costs, and what it does not', () => {
     expect(ne.paop).toBeGreaterThan(off.paop);
   });
 });
+
+describe('an inotrope is not a vasopressor', () => {
+  // content/drugs.ts, dobutamine, limitations: "In this simulator it raises the pressure a little
+  // even in the septic case ... but it does it without touching the resistance, which is what is
+  // wrong with a vasodilated patient in the first place."
+  it('dobutamine buys flow in septic shock and leaves the resistance where it was', () => {
+    const params = patient('septic');
+    const off = measure('septic', params, 'dobutamine', 0);
+    const on = measure('septic', params, 'dobutamine', 20);
+    expect((on.co - off.co) / off.co, 'a lot more flow').toBeGreaterThan(0.15);
+    expect(Math.abs(on.svr - off.svr) / off.svr, 'and the resistance barely moves').toBeLessThan(0.1);
+    expect(on.map, 'so the pressure creeps up rather than falling').toBeGreaterThan(off.map);
+  });
+
+  // content/drugs.ts, milrinone, limitations: "Hypotension often has to be covered with a
+  // vasopressor." The vasodilatation is strong enough here that in a patient who is already
+  // vasodilated the pressure falls, which is the thing dobutamine does not do.
+  it('milrinone does drop the pressure in a patient who is already vasodilated', () => {
+    const params = patient('septic');
+    const off = measure('septic', params, 'milrinone', 0);
+    const on = measure('septic', params, 'milrinone', 0.75);
+    expect(on.co).toBeGreaterThan(off.co);
+    expect(on.svr).toBeLessThan(off.svr);
+    expect(on.map).toBeLessThan(off.map);
+  });
+});

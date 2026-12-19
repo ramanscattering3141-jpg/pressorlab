@@ -156,8 +156,8 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'Right ventricular failure, to support right ventricular contractility',
     ],
     limitations: [
-      'It is not a vasopressor. Using it to treat hypotension in a vasodilated patient makes the hypotension worse.',
-      'It needs a functioning β receptor; in a chronically β-blocked or desensitised heart its effect is blunted.',
+      'It is not a vasopressor. In this simulator it raises the pressure a little even in the septic case, because the flow it adds outweighs the modelled β₂ vasodilatation — but it does it without touching the resistance, which is what is wrong with a vasodilated patient in the first place. At the bedside the pressure more often falls instead; this is one of the places the model is kinder than the ward.',
+      'It needs a functioning β receptor; in a chronically β-blocked or desensitised heart its effect is blunted. The model has no β-blockade and no receptor downregulation, so it will not show you that — milrinone’s advantage there is described, not simulated.',
     ],
     refs: ['ssc2026', 'ruffolo1987', 'mathew2021', 'annane2007', 'overgaard2008', 'beregovich1975', 'silke1987'],
   },
