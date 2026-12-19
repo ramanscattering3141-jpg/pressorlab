@@ -452,7 +452,7 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
         {sim.log.length === 0 ? (
           <p class="small muted">Nothing was prescribed in this run.</p>
         ) : (
-          <LogList entries={sim.log} weightKg={sim.patient.weightKg} />
+          <LogList entries={inTimeOrder(sim.log)} weightKg={sim.patient.weightKg} />
         )}
       </Card>
 
@@ -474,7 +474,7 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
               {sim.alarms.map((a) => (
                 <tr key={a.id}>
                   <td class="mono tiny">{clockText(a.from)}</td>
-                  <td class="mono tiny">{a.to === null ? 'still alarming' : clockText(a.to - a.from)}</td>
+                  <td class="mono tiny">{a.to === null ? 'open at the end' : clockText(a.to - a.from)}</td>
                   <td>
                     {a.label} {a.low ? 'low' : 'high'}
                     {a.priority === 'medium' && <span class="tiny muted"> (caution)</span>}
@@ -572,6 +572,14 @@ function logText(e: ReturnType<typeof useSim>['log'][number], weightKg: number, 
   return `${e.text} to ${doseLine(DRUGS[e.drug], e.newDose, weightKg, pref)}`;
 }
 
+/**
+ * The log is kept newest-first, which is what a running list at the bedside wants. A debrief is a
+ * narrative and has to read forwards, so it is turned round here rather than stored twice.
+ */
+function inTimeOrder<T extends { t: number; id: number }>(entries: T[]): T[] {
+  return [...entries].sort((a, b) => a.t - b.t || a.id - b.id);
+}
+
 function LogList(props: { entries: ReturnType<typeof useSim>['log']; weightKg: number }) {
   const pref = useDoseUnits();
   return (
@@ -624,7 +632,7 @@ function buildDebriefMarkdown(
     '## What was done',
     '',
     ...(log.length
-      ? log.map((e) => `- ${clockText(e.t)} — ${logText(e, weightKg, pref)}`)
+      ? inTimeOrder(log).map((e) => `- ${clockText(e.t)} — ${logText(e, weightKg, pref)}`)
       : ['- Nothing was prescribed in this run.']),
     '',
     '## Haemodynamics',
@@ -641,7 +649,7 @@ function buildDebriefMarkdown(
           '| --- | --- | --- | ---: |',
           ...alarms.map(
             (a) =>
-              `| ${clockText(a.from)} | ${a.to === null ? 'still alarming' : clockText(a.to - a.from)} | ${a.label} ${
+              `| ${clockText(a.from)} | ${a.to === null ? 'open at the end' : clockText(a.to - a.from)} | ${a.label} ${
                 a.low ? 'low' : 'high'
               }${a.priority === 'medium' ? ' (caution)' : ''} | ${a.worst.toFixed(a.worst < 10 ? 1 : 0)} |`,
           ),

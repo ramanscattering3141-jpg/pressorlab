@@ -298,16 +298,25 @@ for (const [w, h, label] of [
   await page.getByRole('button', { name: /Debrief/ }).first().click();
   await page.waitForTimeout(500);
   const debrief = await page.locator('main').innerText();
+  // A debrief is a narrative, so what you did has to read forwards even though the live log
+  // beside the monitor reads newest-first.
+  const stamps = (await page.locator('.debrief .log .log-entry .mono').allInnerTexts()).map((t) => {
+    const [m, sec] = t.trim().split(':').map(Number);
+    return m * 60 + sec;
+  });
+  const forwards = stamps.every((v, i) => i === 0 || v >= stamps[i - 1]);
   const ok =
     /fibrillation/i.test(risks) &&
     /fibrillation/i.test(log) &&
     /filling/i.test(debrief) &&
+    stamps.length > 1 &&
+    forwards &&
     errors.length === 0;
   if (!ok) {
     failures++;
-    console.log('✗ [events]', { risks, log: log.slice(0, 300), hasDebrief: /fibrillation/i.test(debrief), errors });
+    console.log('✗ [events]', { risks, log: log.slice(0, 300), stamps, forwards, errors });
   } else {
-    console.log('✓ [events] adrenaline held in septic shock converts the rhythm, logged and debriefed');
+    console.log(`✓ [events] adrenaline held in septic shock converts the rhythm, logged and debriefed in time order (${stamps.length} entries)`);
   }
   await page.close();
 }
