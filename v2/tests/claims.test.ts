@@ -269,3 +269,50 @@ describe('milrinone and the kidney', () => {
     expect(poor.left / poor.steady).toBeGreaterThan(good.left / good.steady);
   });
 });
+
+describe('what a vasoconstrictor costs, and what it does not', () => {
+  // pages/model.tsx, "what the model leaves out": "A vasoconstrictor never costs this model cardiac
+  // output ... the price shows up in the filling pressures instead."
+  //
+  // This is the model's biggest departure from the bedside, so it is written down on the model page
+  // and held here. If a change ever makes noradrenaline cost output in a failing ventricle, this
+  // test fails and that paragraph — and the adverse-effect bullet that points at it — must go.
+  it('noradrenaline never costs output in the left-sided cases', () => {
+    // Right ventricular failure is left out on purpose: there the pulmonary afterload does bite,
+    // and noradrenaline's output is flat rather than rising. The test below covers that case.
+    for (const id of ['septic', 'cardiogenic', 'haemorrhage', 'mixed']) {
+      const params = patient(id);
+      let last = measure(id, params, 'norepinephrine', 0).co;
+      for (const dose of [0.05, 0.1, 0.2, 0.5, 1, 2]) {
+        const co = measure(id, params, 'norepinephrine', dose).co;
+        expect(co, `${id} at ${dose} mcg/kg/min dropped the output below the dose beneath it`).toBeGreaterThanOrEqual(
+          last - 0.02,
+        );
+        last = co;
+      }
+    }
+  });
+
+  // pages/model.tsx, same bullet: "Put phenylephrine into the right ventricular failure case and
+  // the cardiac output falls by a third while the central venous pressure climbs."
+  it('a vasoconstrictor does cost output on the right', () => {
+    const params = patient('rvfailure');
+    const off = measure('rvfailure', params, 'phenylephrine', 0);
+    const on = measure('rvfailure', params, 'phenylephrine', 200);
+    expect(on.map, 'the pressure goes up').toBeGreaterThan(off.map);
+    expect(on.co, 'and the flow comes down by about a third').toBeLessThan(off.co * 0.75);
+    expect(on.cvp, 'with the right ventricle backing up behind it').toBeGreaterThan(off.cvp);
+  });
+
+  // content/drugs.ts, noradrenaline, limitations: "Put it beside dobutamine in the cardiogenic
+  // case: dobutamine buys more flow and lowers the wedge, noradrenaline buys flow and raises it."
+  it('in cardiogenic shock dobutamine buys more flow than noradrenaline, and the wedges go opposite ways', () => {
+    const params = patient('cardiogenic');
+    const off = measure('cardiogenic', params, 'norepinephrine', 0);
+    const ne = measure('cardiogenic', params, 'norepinephrine', 0.2);
+    const dob = measure('cardiogenic', params, 'dobutamine', 10);
+    expect(dob.co - off.co).toBeGreaterThan(ne.co - off.co);
+    expect(dob.paop).toBeLessThan(off.paop);
+    expect(ne.paop).toBeGreaterThan(off.paop);
+  });
+});

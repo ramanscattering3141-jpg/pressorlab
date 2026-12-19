@@ -237,6 +237,16 @@ export function ModelPage() {
             redistribution between the systemic compartments.
           </li>
           <li>Vasopressin's V₂ effects are described in the drug pages but are not simulated: the model has no kidney.</li>
+          <li>
+            Afterload costs this model flow on the right but never on the left. Put phenylephrine into the right
+            ventricular failure case and the cardiac output falls by a third while the central venous pressure
+            climbs — pressure without flow, which is the lesson that case exists for. On the left, noradrenaline
+            raises the output at every dose in every case here, cardiogenic shock included, because the preload
+            its venoconstriction recruits always outweighs the afterload it adds; the price appears as a climbing
+            wedge instead. A left ventricle can lose output to afterload at the bedside, and what is missing here
+            is one whose contractility falls with the wall stress it works against, beyond the supply-and-demand
+            derating the model already has.
+          </li>
         </ul>
       </Card>
 

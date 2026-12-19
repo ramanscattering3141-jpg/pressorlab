@@ -56,7 +56,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     adverse: [
       'Digital, mesenteric and renal ischaemia at high or prolonged exposure',
       'Extravasation injury, though peripheral administration for a limited period is now accepted practice',
-      'Excessive afterload in a failing ventricle: a better blood pressure bought with a worse cardiac output',
+      'Excessive afterload in a failing ventricle: a better blood pressure bought with a worse cardiac output. In this simulator the left ventricle does not do that — see what the model leaves out — and the price appears as a climbing wedge instead. The right ventricle does: put phenylephrine into the right ventricular failure case and watch the output fall.',
       'Bradycardia, which is usually the reflex doing its job rather than a problem',
     ],
     indications: [
@@ -66,7 +66,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     ],
     limitations: [
       'It cannot replace blood volume. In haemorrhage it raises the pressure without adding oxygen-carrying capacity.',
-      'It is not an inotrope in any useful sense: the β₁ activity is not enough to carry a failing ventricle.',
+      'Its β₁ activity is modest, and what raises the output when you run it here is mostly the preload the venoconstriction recruits rather than the contractility it adds. Put it beside dobutamine in the cardiogenic case: dobutamine buys more flow and lowers the wedge, noradrenaline buys flow and raises it.',
     ],
     refs: ['ssc2026', 'debacker2010', 'persichini2012', 'monnet2011', 'hamzaoui2010', 'currigan2014', 'russell2019'],
   },
