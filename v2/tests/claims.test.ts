@@ -342,3 +342,30 @@ describe('an inotrope is not a vasopressor', () => {
     expect(on.map).toBeLessThan(off.map);
   });
 });
+
+describe('the beta-blocked patient the model does not have', () => {
+  // engine/scenarios.ts, the mixed case: "run the comparison here and dobutamine wins on flow
+  // because its beta-1 receptors are all working." The experiment used to invite the opposite,
+  // which is the bedside answer and not this model's. If the model is ever given beta-blockade,
+  // this test fails and that experiment should go back to asking the real question.
+  it('dobutamine still out-performs milrinone in the bisoprolol patient', () => {
+    const params = patient('mixed');
+    const dob = measure('mixed', params, 'dobutamine', 10);
+    const mil = measure('mixed', params, 'milrinone', 0.75);
+    expect(dob.co).toBeGreaterThan(mil.co);
+    expect(dob.svo2).toBeGreaterThan(mil.svo2);
+  });
+
+  // Same case, first experiment: "Push norepinephrine alone up towards 0.6 mcg/kg/min. Watch the
+  // MAP reach target and the mixed venous saturation stay low, or fall."
+  it('noradrenaline alone reaches the pressure target and leaves the saturation where it was', () => {
+    const params = patient('mixed');
+    const off = measure('mixed', params, 'norepinephrine', 0);
+    const on = measure('mixed', params, 'norepinephrine', 0.6);
+    expect(on.map, 'the target is reached').toBeGreaterThan(65);
+    expect(on.svo2, 'and the saturation has not').toBeLessThanOrEqual(off.svo2);
+    // Where dobutamine, at a dose that does less for the pressure, moves it a long way.
+    const dob = measure('mixed', params, 'dobutamine', 10);
+    expect(dob.svo2 - off.svo2).toBeGreaterThan(10);
+  });
+});

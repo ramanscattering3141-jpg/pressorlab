@@ -299,7 +299,7 @@ export const SCENARIOS: Scenario[] = [
       'Push norepinephrine alone up towards 0.6 mcg/kg/min. Watch the MAP reach target and the mixed venous saturation stay low, or fall.',
       'Come back down and add dobutamine. Watch cardiac output and SvO₂ move while the MAP is held by the norepinephrine.',
       'Try epinephrine alone as a single agent doing both jobs, and judge the cost in heart rate, arrhythmia risk and lactate.',
-      'Note that this patient is β-blocked. Compare what milrinone achieves with what dobutamine achieves.',
+      'She is on bisoprolol, and the model is not: it has no β-blockade and no receptor downregulation, so run the comparison here and dobutamine wins on flow because its β₁ receptors are all working. The reason to reach for milrinone in a β-blocked patient — PDE-3 inhibition raises the same cAMP without needing the receptor — is on the milrinone page, and is one of the things this simulator cannot show you.',
     ],
     debrief: [
       'The two abnormalities need different receptors. α₁ or V₁ₐ stimulation fixes the resistance; β₁ stimulation or PDE-3 inhibition fixes the flow. Escalating a pure vasoconstrictor raises the afterload the failing ventricle must eject against, so the pressure improves and the perfusion does not.',
