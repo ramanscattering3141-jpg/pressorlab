@@ -79,7 +79,11 @@ for (const [w, h, label] of [
       };
     }, CAMEL_OK);
     const dead = [...new Set(r.links.filter((l) => !known.has(l.slice(1).split('?')[0])))];
-    const bad = errors.length || !r.h1 || (label === 'mobile' && r.overflow > 1) || r.camel.length || dead.length || r.nan;
+    // This read `label === 'mobile'` against labels of desktop, tablet and phone, so the check
+    // for sideways scroll never ran at any width and a ten-pixel overflow of the case page went
+    // through the suite unnoticed. Nothing here should scroll sideways at any of the three.
+    const bad =
+      errors.length || !r.h1 || r.overflow > 1 || r.camel.length || dead.length || r.nan;
     if (bad) {
       failures++;
       console.log(`✗ [${label}] #${s}`, { errors: [...errors], h1: r.h1, overflow: r.overflow, camel: r.camel, dead, nan: r.nan });
@@ -444,6 +448,40 @@ for (const [w, h, label] of [
     console.log(`\u2713 [attention] clock held at ${before.trim()} while off the page, and resumed to ${after.trim()}`);
   }
   await page.close();
+}
+
+
+// The page list above never reaches a case's Manage stage, which is where the monitor, the pumps
+// and the transport all land at once — and it is the page that acquired ten pixels of sideways
+// scroll at 375 pt without the suite noticing. Every case, at the narrowest phone we design for.
+{
+  for (const w of [360, 375]) {
+    const page = await browser.newPage({ viewport: { width: w, height: 812 } });
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+    const wide = [];
+    for (const id of ['septic', 'cardiogenic', 'rvfailure', 'haemorrhage', 'mixed']) {
+      await page.goto(`${base}#/cases?case=${id}`);
+      // A case already in the saved session opens on Manage, so the admission button may not be
+      // there at all; the Manage tab admits the patient either way.
+      await page.getByRole('button', { name: /Manage/ }).first().click();
+      await page.waitForTimeout(700);
+      // Open everything that can be opened: a disclosure is where a wide child usually hides.
+      await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+      await page.waitForTimeout(250);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (over > 1) wide.push(`${id} +${over}`);
+    }
+    if (wide.length || errors.length) {
+      failures++;
+      console.log(`\u2717 [manage width ${w}]`, { wide, errors });
+    } else {
+      console.log(`\u2713 [manage width ${w}] all five cases managed with no sideways scroll, disclosures open`);
+    }
+    await page.close();
+  }
 }
 
 await browser.close();
