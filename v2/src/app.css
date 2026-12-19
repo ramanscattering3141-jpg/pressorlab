@@ -2134,3 +2134,41 @@ figure.trend .chart {
 }
 .dose-scale span:first-child { margin-inline-start: -0.1rem; }
 .dose-scale span:last-child { margin-inline-end: -0.1rem; }
+
+
+/* The infusion fields on a phone.
+ *
+ * The grid is "label | control" from 760 pt up, which is right on a wide card. At 390 pt the label
+ * column takes a third of the width, the select is clipped mid-word, and because a cell that wraps
+ * (the concentration and its "keep delivered dose" switch) makes its row two lines tall, the
+ * vertically centred label floats away from the thing it names. Below 760 pt the label goes above
+ * its control on a line of its own and every control gets the full width.
+ */
+@media (max-width: 759px) {
+  .pump-fields {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    align-items: stretch;
+  }
+
+  .pump-fields > label {
+    margin-top: 6px;
+    font-size: var(--fs-xs);
+  }
+
+  .pump-fields .conc-row select {
+    flex: 1 1 100%;
+  }
+
+  /* "not running" broke across two lines against the drug's name. The head wraps as a whole
+     instead, so the status drops to its own line rather than splitting in half. Keeping it on
+     one line with white-space instead would widen the card's min-content past a 375 pt screen. */
+  .pump-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .pump-head > .tiny {
+    white-space: nowrap;
+  }
+}
