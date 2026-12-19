@@ -153,6 +153,49 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Consequence events: hold adrenaline in a septic patient and the rhythm changes, the monitor
+// says so, the log records it and the debrief explains what it cost.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(400);
+  const pump = page
+    .locator('.pump')
+    .filter({ has: page.locator('.name', { hasText: /^Epinephrine$/ }) })
+    .first();
+  await pump.scrollIntoViewIfNeeded();
+  await pump.getByRole('button', { name: 'Start' }).click();
+  await page.waitForTimeout(300);
+  await pump.locator('input[type=range]').fill('0.5');
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: '+15' }).click();
+    await page.waitForTimeout(900);
+  }
+  const risks = await page.locator('.risk-row').innerText();
+  const log = await page.locator('.log').innerText();
+  await page.getByRole('button', { name: /Debrief/ }).first().click();
+  await page.waitForTimeout(500);
+  const debrief = await page.locator('main').innerText();
+  const ok =
+    /fibrillation/i.test(risks) &&
+    /fibrillation/i.test(log) &&
+    /filling/i.test(debrief) &&
+    errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [events]', { risks, log: log.slice(0, 300), hasDebrief: /fibrillation/i.test(debrief), errors });
+  } else {
+    console.log('✓ [events] adrenaline held in septic shock converts the rhythm, logged and debriefed');
+  }
+  await page.close();
+}
+
 // The arterial trace toggle: it hides the trace, keeps the numbers, and survives a reload.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });

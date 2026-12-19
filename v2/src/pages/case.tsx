@@ -25,7 +25,7 @@ import type { ParameterSpec } from '../ui/ranges';
 import { SCENARIOS, scenarioById, type Scenario } from '../engine/scenarios';
 import { receptorActivityByDrug, settle } from '../engine/simulate';
 import { DRUGS, norepinephrineEquivalent, rateToDose } from '../engine/pharmacology';
-import { DRUG_IDS, type DrugId } from '../engine/types';
+import { DRUG_IDS, type DrugId, type SimEvent } from '../engine/types';
 import { href } from '../router';
 import { useSim } from '../store';
 
@@ -414,7 +414,7 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
     ['Lactate', b.lactate.toFixed(1), h.lactate.toFixed(1)],
   ];
 
-  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t, sim.patient.weightKg);
+  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t, sim.patient.weightKg, sim.state.events);
 
   return (
     <div class="debrief">
@@ -425,6 +425,18 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
           <LogList entries={sim.log} weightKg={sim.patient.weightKg} />
         )}
       </Card>
+
+      {sim.state.events.length > 0 && (
+        <Card title="What happened to the patient">
+          <ul class="tight small">
+            {sim.state.events.map((e) => (
+              <li key={e.id}>
+                <span class="mono tiny">{clockText(e.t)}</span> <strong>{e.text}</strong> — {e.consequence}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card title="Where the patient started and where they finished">
         <table class="data">
@@ -518,6 +530,7 @@ function buildDebriefMarkdown(
   log: ReturnType<typeof useSim>['log'],
   t: number,
   weightKg: number,
+  events: SimEvent[],
 ): string {
   const pref = getDoseUnits();
   const lines: string[] = [
@@ -543,6 +556,9 @@ function buildDebriefMarkdown(
     '| --- | ---: | ---: |',
     ...rows.map(([l, a, b]) => `| ${l} | ${a} | ${b} |`),
     '',
+    ...(events.length
+      ? ['## What happened to the patient', '', ...events.map((e) => `- ${clockText(e.t)} — **${e.text}.** ${e.consequence}`), '']
+      : []),
     '## The points this case makes',
     '',
     ...scenario.debrief.map((d) => `- ${d}`),

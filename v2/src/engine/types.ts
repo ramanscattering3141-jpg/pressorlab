@@ -126,6 +126,35 @@ export interface SimState {
   redCellMl: number;
   /** Fluid, blood and diuretic that are still running or still working. */
   actions: TimedAction[];
+  /** The rhythm the patient is in. Changed by the model, never set from outside. */
+  rhythm: Rhythm;
+  /** Seconds the arrhythmia index has been above the fibrillation threshold without a break. */
+  rhythmHold: number;
+  /** Seconds the ischaemia index has been above each threshold. */
+  digitalHold: number;
+  mesentericHold: number;
+  /**
+   * How ischaemic the gut is, 0–1. It rises once the threshold has been held and falls very
+   * slowly afterwards, which is what separates a consequence from a risk.
+   */
+  gutIschaemia: number;
+  /** Things that have happened to this patient, oldest first. */
+  events: SimEvent[];
+}
+
+export type Rhythm = 'sinus' | 'ectopy' | 'fibrillation';
+
+export type EventKind = 'rhythm' | 'ischaemia' | 'congestion';
+
+export interface SimEvent {
+  id: number;
+  /** Simulated time it happened, seconds. */
+  t: number;
+  kind: EventKind;
+  /** What happened, in the patient's terms. */
+  text: string;
+  /** What it costs, so the interface never has to invent one. */
+  consequence: string;
 }
 
 /** What can be given other than through a pump. */

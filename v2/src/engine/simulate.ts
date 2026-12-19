@@ -1,11 +1,11 @@
 // The simulation: a clock, the drug compartments, the reflexes and the integration of the two
 // blood-volume compartments. Deterministic — the same inputs always give the same patient.
 
-import { CARD, CIRC, FLUID, METAB, NORMAL, REFLEX } from './config';
+import { CARD, CIRC, EVENTS, FLUID, METAB, NORMAL, REFLEX } from './config';
 import { pulmonaryFiltration, shuntFromLungWater, solve, type EffectiveParams, type Solution } from './circulation';
 import { aerobicLactate, arrhythmiaIndex, ischaemiaIndex, modifiers, type DrugModifiers } from './effects';
 import { DRUGS, receptorEffect } from './pharmacology';
-import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimState, type TimedAction } from './types';
+import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimEvent, type SimState, type TimedAction } from './types';
 
 /** Fixed internal step, seconds. Small enough for the fastest process in the model (the reflexes). */
 export const STEP = 0.1;
@@ -60,6 +60,12 @@ export function initialState(p: PatientParams): SimState {
     crystalloidGivenMl: 0,
     redCellMl: 0,
     actions: [],
+    rhythm: 'sinus',
+    rhythmHold: 0,
+    digitalHold: 0,
+    mesentericHold: 0,
+    gutIschaemia: 0,
+    events: [],
   };
 }
 
@@ -141,6 +147,7 @@ export function effectiveParams(p: PatientParams, state: SimState, mods: DrugMod
     haemoglobin: effectiveHaemoglobin(p, state),
     sao2: p.sao2,
     shunt: shuntFromLungWater(state.lungWater),
+    atrialKick: state.rhythm === 'fibrillation' ? 1 - EVENTS.atrialKickLoss.value : 1,
   };
 }
 
@@ -261,6 +268,11 @@ export function step(
   next.lvPerfusion = chasePerfusion(state.lvPerfusion, h.lvSupplyDemand);
   next.rvPerfusion = chasePerfusion(state.rvPerfusion, h.rvSupplyDemand);
 
+  // Consequences. A risk that has been held long enough stops being a risk, and from then on the
+  // patient carries it: the rhythm changes, or the gut starts producing lactate that reducing the
+  // vasoconstrictor will not take back.
+  applyEvents(next, state, receptors, h);
+
   // Baroreflex: a first-order chase towards the output the current pressure error calls for.
   const error = (REFLEX.setpointMap.value - h.map) / REFLEX.errorScale.value;
   const targetReflex = Math.max(-1, Math.min(1, error)) * p.baroreflexGain;
@@ -278,7 +290,8 @@ export function step(
     deliveryDeficit * METAB.lactatePerDo2Deficit.value +
     (h.oxygenDebt / 100) * METAB.lactatePerO2Debt.value +
     aerobicLactate(receptors) +
-    p.lactateProduction * regionalPerfusionFactor(do2Index);
+    p.lactateProduction * regionalPerfusionFactor(do2Index) +
+    next.gutIschaemia * EVENTS.mesentericLactate.value;
   const clearance = METAB.lactateClearanceRate.value * p.lactateClearance * (next.lactate - METAB.lactateBaseline.value);
   // Production is mmol/min and clearance is per minute, so both are scaled to the step in minutes.
   const volumeOfDistribution = 0.5 * p.weightKg; // litres
@@ -286,6 +299,80 @@ export function step(
 
   next.cyclePhase = (state.cyclePhase + (STEP * h.heartRate) / 60) % 1;
   return next;
+}
+
+/**
+ * Risks that have become events.
+ *
+ * Deterministic by construction: an index held above a threshold for a stated time produces the
+ * consequence, every run, for everybody. Nothing here knows a drug's name; it reads the same two
+ * indices the monitor shows, which are themselves computed from receptor occupancy and exposure.
+ */
+function applyEvents(next: SimState, state: SimState, receptors: ReceptorActivity, h: Solution) {
+  const arrhythmia = arrhythmiaIndex(receptors, h.heartRate);
+  const ischaemia = ischaemiaIndex(
+    receptors,
+    state.exposure.norepinephrine * 10 + state.exposure.phenylephrine / 10 + state.exposure.vasopressin * 100,
+  );
+  const events = state.events;
+  const add = (kind: SimEvent['kind'], text: string, consequence: string) => {
+    next.events = [...next.events, { id: next.events.length + 1, t: next.t, kind, text, consequence }];
+  };
+  next.events = events;
+
+  // Rhythm. Ectopy appears and disappears with the drive; fibrillation does not go back on its own.
+  next.rhythmHold = arrhythmia >= EVENTS.fibrillationIndex.value ? state.rhythmHold + STEP : 0;
+  if (state.rhythm !== 'fibrillation') {
+    if (next.rhythmHold >= EVENTS.fibrillationHoldMin.value * 60) {
+      next.rhythm = 'fibrillation';
+      add(
+        'rhythm',
+        'Atrial fibrillation',
+        `Atrial contraction is lost, so both ventricles fill to a smaller end-diastolic volume at the same filling pressure. The model takes ${Math.round(
+          EVENTS.atrialKickLoss.value * 100,
+        )}% of ventricular filling away and does not give it back when the drive is reduced.`,
+      );
+    } else {
+      const ectopic =
+        arrhythmia >=
+        EVENTS.ectopyIndex.value * (state.rhythm === 'ectopy' ? EVENTS.ectopyClearFraction.value : 1);
+      if (ectopic && state.rhythm === 'sinus') {
+        next.rhythm = 'ectopy';
+        add(
+          'rhythm',
+          'Frequent ventricular ectopy',
+          'No haemodynamic cost yet. It is the substrate being built: reduce the drive and it settles, hold it and the rhythm goes.',
+        );
+      } else if (!ectopic && state.rhythm === 'ectopy') {
+        next.rhythm = 'sinus';
+        add('rhythm', 'Ectopy settles', 'The drive came down before the rhythm did.');
+      }
+    }
+  }
+
+  // Ischaemia. Digits first, gut later, and the gut keeps the consequence.
+  next.digitalHold = ischaemia >= EVENTS.digitalIndex.value ? state.digitalHold + STEP : 0;
+  if (next.digitalHold >= EVENTS.digitalHoldMin.value * 60 && !events.some((e) => e.text.startsWith('Digital'))) {
+    add(
+      'ischaemia',
+      'Digital ischaemia',
+      'The fingertips and toes are dusky. No number on the monitor changed, which is the point: this is a cost of the pressure that the pressure does not show.',
+    );
+  }
+  next.mesentericHold = ischaemia >= EVENTS.mesentericIndex.value ? state.mesentericHold + STEP : 0;
+  const ischaemic = next.mesentericHold >= EVENTS.mesentericHoldMin.value * 60;
+  if (ischaemic) {
+    next.gutIschaemia = Math.min(1, state.gutIschaemia + STEP / 60 / 10);
+    if (state.gutIschaemia === 0) {
+      add(
+        'ischaemia',
+        'Mesenteric ischaemia',
+        'The gut is producing lactate, and it goes on producing it long after the infusion is reduced. From here the lactate on the screen is no longer telling you about oxygen delivery alone.',
+      );
+    }
+  } else {
+    next.gutIschaemia = Math.max(0, state.gutIschaemia - STEP / 60 / EVENTS.mesentericRecoveryMin.value);
+  }
 }
 
 /**

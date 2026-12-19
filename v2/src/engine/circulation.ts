@@ -41,6 +41,8 @@ export interface EffectiveParams {
   /** Fraction of pulmonary blood flow bypassing ventilated alveoli, 0–1. */
   shunt: number;
   haemoglobin: number;
+  /** 1 in sinus rhythm; below 1 when atrial contraction has been lost. */
+  atrialKick: number;
   sao2: number;
 }
 
@@ -132,6 +134,16 @@ export function shuntFromLungWater(lungWater: number): number {
  *
  * Applies to every patient and every drug. Nothing here knows which drug is running.
  */
+/**
+ * Functional tricuspid regurgitation as a share of right ventricular stroke volume, from how far
+ * the ventricle has dilated. Zero until the annulus stretches, then saturating.
+ */
+export function tricuspidRegurgitation(rvEdv: number): number {
+  const over = rvEdv - CIRC.tricuspidDilationVolume.value;
+  if (over <= 0) return 0;
+  return (CIRC.tricuspidMaxRegurgitation.value * over) / (over + CIRC.tricuspidScaleVolume.value);
+}
+
 export function recruitedCapacitance(raw: number): number {
   if (raw >= 1) return raw; // venodilation: no ceiling
   const demand = 1 - Math.max(0, raw);
@@ -180,6 +192,12 @@ export interface Solution extends Haemodynamics {
   rvOutput: number;
   /** Multiplier the shared septum is adding to left ventricular stiffness. 1 = none. */
   septalLoad: number;
+  /**
+   * Share of right ventricular stroke volume going backwards through a dilated tricuspid annulus.
+   * Nothing opens this valve but dilation, so it is a consequence of the loading, not a property
+   * of the patient.
+   */
+  tricuspidRegurgitation: number;
   /** The venous-return and cardiac-function curves, for the Guyton plot. */
   curves: { pra: number; venousReturn: number; cardiacOutput: number }[];
 }
@@ -193,7 +211,9 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
   const hr = Math.max(25, Math.min(220, p.heartRate));
   const svrWood = RESISTANCE.systemic.value * Math.max(0.1, p.arterialTone);
   const pvrWood = RESISTANCE.pulmonary.value * Math.max(0.1, p.pulmonaryTone);
-  const fill = fillingFraction(hr);
+  // Atrial contraction finishes the filling. Lose it, as in atrial fibrillation, and both
+  // ventricles reach a smaller end-diastolic volume at the same filling pressure.
+  const fill = fillingFraction(hr) * p.atrialKick;
 
   // Systemic venous compartment.
   const unstressedSys = SYSTEMIC_UNSTRESSED_FRACTION * p.bloodVolumeMl * recruitedCapacitance(p.venousCapacitance);
@@ -212,7 +232,11 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
     // The right ventricle must lift blood past the left atrium: the wedge pressure is its
     // downstream pressure, so a congested left heart limits right ventricular output.
     const sv = strokeVolume(edv, p.rvEes, eaRv, CIRC.rvV0.value, wedge);
-    return { edv, sv, flow: (sv * hr) / 1000 };
+    // A right ventricle that dilates far enough stretches its own annulus, and part of each beat
+    // then goes backwards into the right atrium instead of into the lungs. The ventricle is still
+    // doing the work; the lungs are not getting it, and the atrium is wearing it.
+    const regurgitant = tricuspidRegurgitation(edv);
+    return { edv, sv, regurgitant, flow: (sv * (1 - regurgitant) * hr) / 1000 };
   };
   const venousReturnAt = (pra: number) => Math.max(0, (pmsf - pra) / CIRC.resistanceToVenousReturn.value);
 
@@ -336,6 +360,7 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
     strokeWork: svLv * (map - wedge),
     rvOutput,
     septalLoad,
+    tricuspidRegurgitation: rv.regurgitant,
     curves,
   };
 }

@@ -176,7 +176,23 @@ export function Monitor(props: {
       {trace && <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />}
 
       <div class="risk-row">
-        <Risk label="Arrhythmia" value={props.frame.arrhythmiaRisk} note="Rises with β₁ drive and with heart rate. The model does not yet produce an arrhythmia; it tells you the substrate is being built." />
+        <Risk
+          label="Arrhythmia"
+          value={props.frame.arrhythmiaRisk}
+          note="Rises with β₁ drive and with heart rate. Held high for long enough, it stops being a risk: the rhythm changes and the filling pays for it."
+        />
+        {props.frame.state.rhythm !== 'sinus' && (
+          <span
+            class="risk flag"
+            title={
+              props.frame.state.rhythm === 'fibrillation'
+                ? 'Atrial contraction has been lost. Both ventricles fill less at the same filling pressure, and it does not come back when the drive is reduced.'
+                : 'Frequent ventricular ectopy. Nothing is being lost yet; this is the warning.'
+            }
+          >
+            {props.frame.state.rhythm === 'fibrillation' ? 'Atrial fibrillation' : 'Ventricular ectopy'}
+          </span>
+        )}
         <Risk label="Digital/mesenteric" value={props.frame.ischaemiaRisk} note="Cumulative α₁ and V₁ₐ exposure. This is where the cost of a vasoconstrictor shows up that the blood pressure never does." />
         {props.frame.pulmonaryOedema && (
           <span class="risk flag" title={`Extravascular lung water ${props.frame.lungWater.toFixed(0)} mL, shunting ${(h.shunt * 100).toFixed(0)}% of pulmonary blood flow past flooded alveoli`}>
@@ -184,6 +200,22 @@ export function Monitor(props: {
           </span>
         )}
         {props.frame.oxygenDebt && <span class="risk flag" title="Oxygen consumption has become supply-dependent">Oxygen debt</span>}
+        {props.frame.state.gutIschaemia > 0 && (
+          <span
+            class="risk flag"
+            title="The gut has been ischaemic and is producing lactate of its own. From here the lactate is no longer telling you about oxygen delivery alone, and it does not come back down when the infusion does."
+          >
+            Mesenteric ischaemia
+          </span>
+        )}
+        {props.frame.haemo.tricuspidRegurgitation > 0.02 && (
+          <span
+            class="risk flag"
+            title="The right ventricle has dilated far enough to stretch its own annulus. Part of each beat is going backwards into the right atrium instead of into the lungs, which is why the central venous pressure is rising while the output falls."
+          >
+            Tricuspid regurgitation {(props.frame.haemo.tricuspidRegurgitation * 100).toFixed(0)}%
+          </span>
+        )}
       </div>
 
       <div class="sweep">

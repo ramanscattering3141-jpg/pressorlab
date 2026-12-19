@@ -99,6 +99,74 @@ export const FLUID = {
   ),
 };
 
+/**
+ * Thresholds at which a risk that has been building turns into something that has happened.
+ *
+ * These are deliberately events, not dice. The simulation stays deterministic: a dose held long
+ * enough above a threshold produces the consequence every time, so two learners comparing notes
+ * are comparing the same patient. The thresholds are read off the model's own indices, which are
+ * relative scales rather than probabilities, so every number here is an assumption about where on
+ * those scales a consequence becomes worth showing.
+ */
+export const EVENTS = {
+  ectopyIndex: d(
+    1.4,
+    'index',
+    'assumption',
+    'Arrhythmia index at which ventricular ectopy appears. Dobutamine at the upper end of its range and adrenaline at a moderate dose both reach it; noradrenaline at any dose in this model does not, which is the comparison it exists to make.',
+  ),
+  fibrillationIndex: d(
+    2.1,
+    'index',
+    'assumption',
+    'Arrhythmia index at which the model converts the patient to atrial fibrillation. Set just above where dobutamine at the top of its range reaches in an already tachycardic patient, and below where adrenaline reaches at moderate doses in the same patient, so that the two drugs separate.',
+  ),
+  fibrillationHoldMin: d(
+    10,
+    'min',
+    'assumption',
+    'How long the index must stay above the threshold before the rhythm changes. Long enough that a momentary excursion during a dose change converts nobody, and that a learner who notices the ectopy and backs off still has time.',
+  ),
+  atrialKickLoss: d(
+    0.15,
+    'fraction',
+    'measured',
+    'Share of ventricular filling lost when atrial contraction is lost, commonly quoted as 15–30% and largest in a stiff ventricle. This model applies the same fraction to both ventricles and does not make the rate irregular, which is the other half of what atrial fibrillation costs.',
+  ),
+  ectopyClearFraction: d(
+    0.85,
+    'fraction',
+    'assumption',
+    'Hysteresis on the ectopy threshold: the index must fall to this share of it before the ectopy is called settled. Without it an index sitting on the threshold would flicker.',
+  ),
+  digitalIndex: d(
+    3.0,
+    'index',
+    'assumption',
+    'Ischaemia index at which digital ischaemia becomes apparent. The index is cumulative vasoconstrictor exposure as well as current occupancy, so it is reached by a high dose held rather than by a high dose given.',
+  ),
+  digitalHoldMin: d(10, 'min', 'assumption', 'How long the index must stay above the digital threshold before the finding appears.'),
+  mesentericIndex: d(
+    6.0,
+    'index',
+    'assumption',
+    'Ischaemia index at which the model declares mesenteric ischaemia. Reached in this model only by sustained high-dose pure vasoconstriction, which is the point it is making.',
+  ),
+  mesentericHoldMin: d(15, 'min', 'assumption', 'How long the index must stay above the mesenteric threshold before the gut is declared ischaemic.'),
+  mesentericLactate: d(
+    1.5,
+    'mmol/min',
+    'assumption',
+    'Lactate an ischaemic gut adds to the circulation. Chosen so that the lactate rises visibly and does not come back when the vasoconstrictor is reduced, which is the difference between a risk and a consequence.',
+  ),
+  mesentericRecoveryMin: d(
+    120,
+    'min',
+    'assumption',
+    'How long an ischaemic gut goes on producing lactate after the vasoconstriction is relieved. Long, because it is meant to outlast the session: a gut that has been ischaemic is not fixed by turning the infusion down.',
+  ),
+};
+
 /** Circulatory constants. */
 export const CIRC = {
   systemicCompliance: d(
@@ -222,6 +290,24 @@ export const CIRC = {
     'The septum is shared. A distended right ventricle, within a pericardium that does not stretch acutely, shifts the septum leftwards and makes the left ventricle stiffer at any given volume. The magnitude here is an assumption; the direction is not.',
   ),
   rvDilationThreshold: d(150, 'mL', 'assumption', 'RV end-diastolic volume above which the model starts applying the septal effect.'),
+  tricuspidDilationVolume: d(
+    170,
+    'mL',
+    'assumption',
+    'Right ventricular end-diastolic volume above which the tricuspid annulus is taken to have dilated enough for the valve to leak. Set above rvDilationThreshold so that the septal effect appears first and the regurgitation second, which is the order a dilating right ventricle gets into trouble in. The real relationship is with annular diameter and leaflet tethering, neither of which this model has.',
+  ),
+  tricuspidScaleVolume: d(
+    60,
+    'mL',
+    'assumption',
+    'How much further the ventricle must dilate for the leak to reach half its maximum. With tricuspidMaxRegurgitation it makes a saturating curve rather than a cliff.',
+  ),
+  tricuspidMaxRegurgitation: d(
+    0.45,
+    'fraction',
+    'assumption',
+    'The largest share of right ventricular stroke volume this model will send backwards into the right atrium. Severe functional regurgitation can exceed this; the cap keeps the solution well behaved at the extremes rather than claiming a physiological limit.',
+  ),
   arterialComplianceRef: d(
     1.6,
     'mL/mmHg',

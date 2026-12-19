@@ -249,6 +249,7 @@ export function useSimulation(): Sim {
   const loadingRef = useRef<Loading>(loading);
   const logIdRef = useRef((restored?.log?.[0]?.id ?? 0) + 1);
   const actionIdRef = useRef((restored?.state?.actions?.[0]?.id ?? 0) + 1);
+  const eventsSeenRef = useRef(restored?.state?.events?.length ?? 0);
   const scenarioRef = useRef(scenarioId);
   const logRef = useRef(log);
   const trendRef = useRef(trend);
@@ -288,6 +289,14 @@ export function useSimulation(): Sim {
       }
       stateRef.current = s;
       setState(s);
+      // Anything the model decided has happened goes into the same log as the prescriptions, so
+      // the debrief reads as one sequence of events rather than two.
+      if (s.events.length > eventsSeenRef.current) {
+        for (const e of s.events.slice(eventsSeenRef.current)) {
+          pushLog({ t: e.t, kind: 'note', text: e.text });
+        }
+        eventsSeenRef.current = s.events.length;
+      }
       if (s.t - lastSample >= 2) {
         lastSample = s.t;
         const f = evaluate(patientRef.current, s);
@@ -383,6 +392,7 @@ export function useSimulation(): Sim {
     setScenarioId(null);
     setPrediction(null);
     setLog([{ id: logIdRef.current++, t: 0, kind: 'note', text: label }]);
+    eventsSeenRef.current = 0;
   };
 
   const loadScenario: Sim['loadScenario'] = (id, p, title) => {
@@ -398,6 +408,7 @@ export function useSimulation(): Sim {
     setPrediction(null);
     setRunning(true);
     setLog([{ id: logIdRef.current++, t: 0, kind: 'scenario', text: title }]);
+    eventsSeenRef.current = 0;
   };
 
   const giveAction: Sim['giveAction'] = (a) => {
