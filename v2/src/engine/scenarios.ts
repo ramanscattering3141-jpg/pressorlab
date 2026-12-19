@@ -92,7 +92,7 @@ export const SCENARIOS: Scenario[] = [
       'The cardiac output was never the problem. Treating this patient with an inotrope raises an already adequate flow and does nothing for the resistance that is causing the hypotension.',
       'Norepinephrine does two things here, not one. α₁ receptors on arterioles raise systemic vascular resistance, and α₁ receptors on venules and the splanchnic capacitance beds shift blood from the unstressed to the stressed compartment. Mean systemic filling pressure rises, venous return rises, and so stroke volume often rises as well (Persichini 2012; Monnet 2011; Hamzaoui 2010).',
       'Epinephrine raises lactate through β₂-mediated stimulation of the skeletal-muscle Na⁺/K⁺-ATPase and aerobic glycolysis, not necessarily through worsening perfusion (Levy 2005). A rising lactate on epinephrine is therefore harder to interpret than a rising lactate on norepinephrine.',
-      'The 2026 Surviving Sepsis Campaign guidelines recommend norepinephrine first line (strong recommendation), suggest adding vasopressin as norepinephrine doses escalate, and suggest adding epinephrine if the pressure is still inadequate. They make no recommendation about phenylephrine at all.',
+      'The 2026 Surviving Sepsis Campaign guidelines recommend norepinephrine first line (strong recommendation), suggest adding vasopressin as norepinephrine doses escalate, and suggest adding epinephrine if the pressure is still inadequate. No Surviving Sepsis Campaign recommendation supports phenylephrine, which is why it appears in this case as an experiment rather than an option.',
     ],
     stages: [
       {
