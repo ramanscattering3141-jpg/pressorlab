@@ -124,3 +124,36 @@ export function toDisplayDose(drug: Drug, dose: number, weightKg: number, pref: 
   const v = doseReadout(drug, dose, weightKg, pref).primary.value;
   return v === 0 ? 0 : Number(v.toPrecision(6));
 }
+
+/* ----------------------------------------------------------------- the dose slider
+ *
+ * The slider is not linear in dose, and it is the only control here that is not.
+ *
+ * A drug's ceiling is the top of its educational range, which for noradrenaline is 2 mcg/kg/min:
+ * 160 mcg/min on an 80 kg patient. Almost every dose a learner wants to set is under 20. On a
+ * linear track that is the first eighth of the slider, four pixels wide on a phone, and the
+ * control is useless for exactly the doses the simulator is about. The track is square-law
+ * instead: the position is the square root of the fraction of the ceiling, so the lower quarter of
+ * the range gets the lower half of the travel. Nothing about the dose changes — the number under
+ * the thumb is the same number the box takes, and the box is still there for anyone who wants to
+ * type 137.
+ */
+
+/** Positions on the track. Fine enough that every drug's step is reachable. */
+export const SLIDER_STEPS = 1000;
+
+/** Where the thumb sits, 0 to SLIDER_STEPS, for a dose in display units. */
+export function sliderPosition(displayDose: number, displayCeiling: number): number {
+  if (!(displayCeiling > 0)) return 0;
+  const fraction = Math.min(1, Math.max(0, displayDose / displayCeiling));
+  return Math.round(Math.sqrt(fraction) * SLIDER_STEPS);
+}
+
+/** The dose in display units for a thumb position, rounded to the drug's step. */
+export function sliderDose(position: number, displayCeiling: number, displayStep: number): number {
+  const fraction = Math.min(1, Math.max(0, position / SLIDER_STEPS));
+  const raw = fraction * fraction * displayCeiling;
+  if (!(displayStep > 0)) return raw;
+  const snapped = Math.round(raw / displayStep) * displayStep;
+  return Number(Math.min(displayCeiling, snapped).toPrecision(6));
+}

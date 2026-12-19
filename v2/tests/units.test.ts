@@ -5,7 +5,15 @@ import { DRUGS } from '../src/engine/pharmacology';
 import { NORMAL } from '../src/engine/config';
 import { noInfusions, settle } from '../src/engine/simulate';
 import { DRUG_IDS } from '../src/engine/types';
-import { doseReadout, readoutToDose, toDisplayDose, type DoseUnitPreference } from '../src/ui/units';
+import {
+  doseReadout,
+  readoutToDose,
+  SLIDER_STEPS,
+  sliderDose,
+  sliderPosition,
+  toDisplayDose,
+  type DoseUnitPreference,
+} from '../src/ui/units';
 
 const PREFS: DoseUnitPreference[] = ['per-min', 'per-kg-min'];
 
@@ -83,5 +91,33 @@ describe('dose units', () => {
       });
       expect(JSON.stringify(results[0]), id).toBe(JSON.stringify(results[1]));
     }
+  });
+});
+
+describe('the dose slider track', () => {
+  it('round-trips every reachable dose', () => {
+    for (const drug of Object.values(DRUGS)) {
+      const ceiling = toDisplayDose(drug, drug.doseRange.max, 80, 'per-min');
+      const step = toDisplayDose(drug, drug.doseRange.step, 80, 'per-min');
+      for (let position = 0; position <= SLIDER_STEPS; position += 7) {
+        const dose = sliderDose(position, ceiling, step);
+        expect(dose).toBeGreaterThanOrEqual(0);
+        expect(dose).toBeLessThanOrEqual(ceiling + 1e-9);
+        // Putting the thumb back where the dose says it goes must give the same dose again.
+        expect(sliderDose(sliderPosition(dose, ceiling), ceiling, step)).toBeCloseTo(dose, 6);
+      }
+    }
+  });
+
+  it('gives the working range most of the travel', () => {
+    // Noradrenaline's ceiling is 160 mcg/min on an 80 kg patient and nearly every dose a learner
+    // sets is under 20. On a linear track that was an eighth of the slider.
+    const ne = DRUGS.norepinephrine;
+    const ceiling = toDisplayDose(ne, ne.doseRange.max, 80, 'per-min');
+    expect(ceiling).toBe(160);
+    expect(sliderPosition(20, ceiling) / SLIDER_STEPS).toBeGreaterThan(0.3);
+    expect(sliderPosition(4, ceiling) / SLIDER_STEPS).toBeGreaterThan(0.12);
+    // and the top of the range is still reachable at the top of the track.
+    expect(sliderDose(SLIDER_STEPS, ceiling, 0.1)).toBe(160);
   });
 });

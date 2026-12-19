@@ -2112,3 +2112,14 @@ figure.trend .chart {
   grid-area: input;
   width: 100%;
 }
+
+/* The dose slider's scale. Five marks under a square-law track, spread the way the track is. */
+.dose-scale {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  margin-top: -0.15rem;
+  margin-bottom: 0.2rem;
+}
+.dose-scale span:first-child { margin-inline-start: -0.1rem; }
+.dose-scale span:last-child { margin-inline-end: -0.1rem; }

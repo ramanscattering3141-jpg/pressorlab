@@ -9,7 +9,7 @@ import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS, doseToRate, formatDose, rateToDose, receptorEffect } from '../engine/pharmacology';
 import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
-import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits } from './units';
+import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits, SLIDER_STEPS, sliderDose, sliderPosition } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
 import type { PumpSetting } from '../store';
 import { loadingDose, useSim } from '../store';
@@ -239,12 +239,31 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             class="dose-slider"
             type="range"
             min={0}
-            max={ceilingShown}
-            step={stepShown}
-            value={doseShown}
+            max={SLIDER_STEPS}
+            step={1}
+            value={sliderPosition(doseShown, ceilingShown)}
             aria-label={`${drug.name} dose slider, ${unitShown}`}
-            onInput={(e) => setDose(readoutToDose(drug, Number((e.target as HTMLInputElement).value), weight, units))}
+            aria-valuetext={`${doseShown} ${unitShown}`}
+            onInput={(e) =>
+              setDose(
+                readoutToDose(
+                  drug,
+                  sliderDose(Number((e.target as HTMLInputElement).value), ceilingShown, stepShown),
+                  weight,
+                  units,
+                ),
+              )
+            }
           />
+          {/* The track is square-law, so say where it is. Four marks make that visible without a
+              sentence about it, and they are the doses the thumb lands on at quarter travel. */}
+          <div class="dose-scale tiny muted" aria-hidden="true">
+            {[0, 0.25, 0.5, 0.75, 1].map((p) => (
+              // Two significant figures: this is a scale, not a readout, and 90 reads where 90.4
+              // only distracts. The box above is where an exact number goes.
+              <span key={p}>{Number(sliderDose(p * SLIDER_STEPS, ceilingShown, stepShown).toPrecision(2))}</span>
+            ))}
+          </div>
           <span class="tiny muted">
             0 – {ceilingShown} {unitShown} ·{' '}
             {institutional
