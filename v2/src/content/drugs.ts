@@ -52,7 +52,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'Left ventricular afterload rises. In a healthy ventricle that costs little stroke volume; in a dilated, poorly contracting one it can cost a great deal.',
     ],
     pulmonary:
-      'α₁ receptors are present in the pulmonary vasculature too, so pulmonary vascular resistance rises as well, though proportionally less than systemic resistance. In right ventricular failure this is the cost side of the ledger, set against the benefit of a better systemic — and therefore better right coronary — perfusion pressure.',
+      'α₁ receptors are present in the pulmonary vasculature too, so pulmonary vascular resistance rises as well. Currigan et al. found noradrenaline constricts human pulmonary and radial arteries with similar potency, and this model gives α₁ a similar gain in both beds; because the baroreflex opposes the systemic constriction and has nothing to say about the pulmonary one, the proportional rise in pulmonary vascular resistance here is the larger of the two. In right ventricular failure this is the cost side of the ledger, set against the benefit of a better systemic — and therefore better right coronary — perfusion pressure.',
     adverse: [
       'Digital, mesenteric and renal ischaemia at high or prolonged exposure',
       'Extravasation injury, though peripheral administration for a limited period is now accepted practice',
@@ -68,7 +68,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'It cannot replace blood volume. In haemorrhage it raises the pressure without adding oxygen-carrying capacity.',
       'It is not an inotrope in any useful sense: the β₁ activity is not enough to carry a failing ventricle.',
     ],
-    refs: ['ssc2026', 'debacker2010', 'persichini2012', 'monnet2011', 'hamzaoui2010', 'russell2019'],
+    refs: ['ssc2026', 'debacker2010', 'persichini2012', 'monnet2011', 'hamzaoui2010', 'currigan2014', 'russell2019'],
   },
 
   epinephrine: {

@@ -95,3 +95,51 @@ describe('claims the constants make about this model', () => {
     expect(risk('dobutamine', 20)).toBeGreaterThan(EVENTS.ectopyIndex.value);
   });
 });
+
+describe('the claims made in the drug reference', () => {
+  // content/drugs.ts, noradrenaline, "the heart": "The heart rate that results is the sum of the
+  // two, and in practice it usually falls a little or stays flat, rather than rising."
+  it('noradrenaline does not speed a healthy heart up', () => {
+    // In the drug's own unit: 0.05 mcg/kg/min is the usual starting dose, 0.2 a busy one. The
+    // claim is about the clinical range, and the model only turns the rate upwards well above it,
+    // where β₁ chronotropy finally outruns what the baroreflex can take back.
+    const off = measure('normal', NORMAL, 'norepinephrine', 0);
+    for (const dose of [0.05, 0.1, 0.2]) {
+      const on = measure('normal', NORMAL, 'norepinephrine', dose);
+      expect(on.map, `${dose} mcg/kg/min`).toBeGreaterThan(off.map);
+      expect(on.hr, `${dose} mcg/kg/min: the reference says the rate falls a little or stays flat`).toBeLessThanOrEqual(off.hr);
+    }
+  });
+
+  // content/drugs.ts, noradrenaline, "the lungs": "the proportional rise in pulmonary vascular
+  // resistance here is the larger of the two." The sentence used to say the opposite; the version
+  // 2 coupling, recalibrated against Currigan 2014, had made that false.
+  it('noradrenaline raises the pulmonary resistance by proportionally more than the systemic', () => {
+    const off = measure('normal', NORMAL, 'norepinephrine', 0);
+    const on = measure('normal', NORMAL, 'norepinephrine', 0.1);
+    const svrRise = (on.svr - off.svr) / off.svr;
+    const pvrRise = (on.pvr - off.pvr) / off.pvr;
+    expect(svrRise).toBeGreaterThan(0);
+    expect(pvrRise).toBeGreaterThan(svrRise);
+  });
+
+  // content/drugs.ts, noradrenaline, "the vessels": "Constricting those vessels converts unstressed
+  // to stressed volume, raises mean systemic filling pressure, and so raises venous return and
+  // preload — without a drop of fluid being given."
+  it('noradrenaline raises the filling pressure and the preload with it, on the same blood volume', () => {
+    const before = settle(NORMAL);
+    const inf = noInfusions();
+    inf.norepinephrine = { on: true, dose: 0.1 };
+    const after = evaluate(NORMAL, advance(NORMAL, before.state, inf, 15 * 60));
+    expect(after.haemo.pmsf).toBeGreaterThan(before.frame.haemo.pmsf);
+    expect(after.haemo.lvEdv).toBeGreaterThan(before.frame.haemo.lvEdv);
+  });
+
+  // content/drugs.ts, vasopressin, "limitations": "It does nothing for cardiac output; in a patient
+  // whose problem is flow it is the wrong drug."
+  it('vasopressin does not buy cardiac output in cardiogenic shock', () => {
+    const { off, on } = pair('cardiogenic', 'vasopressin', 0.03);
+    expect(on.map).toBeGreaterThan(off.map);
+    expect(on.co, 'the reference says it does nothing for flow').toBeLessThanOrEqual(off.co);
+  });
+});
