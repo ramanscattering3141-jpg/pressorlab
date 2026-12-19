@@ -52,7 +52,7 @@ export const RECEPTOR_ROWS: ReceptorRow[] = [
     secondMessenger: 'IP₃ and DAG → intracellular Ca²⁺',
     sites: 'Arteriolar and venous smooth muscle; myocardium (weak positive inotropy)',
     effect: 'Arteriolar constriction raises SVR. Venous constriction squeezes blood out of the unstressed volume, raising mean systemic filling pressure and venous return.',
-    catch: 'The venous effect is the one people forget. A pure α₁ agonist raises preload as well as afterload, which is why its effect on cardiac output depends entirely on how good the ventricle is.',
+    catch: 'The venous effect is the one people forget. A pure α₁ agonist raises preload as well as afterload, which is why its effect on cardiac output depends entirely on how good the ventricle is. As with α₂, the model carries only the vascular action: the weak myocardial inotropy is described here and is not simulated.',
     refs: ['ruffolo1987', 'magder2016'],
   },
   {
@@ -236,7 +236,7 @@ export const EQUATION_ROWS: EquationRow[] = [
   {
     formula: 'DO₂ = CO × (1.34 × Hb × SaO₂ + 0.003 × PaO₂)',
     reads: 'Oxygen delivery is flow times content.',
-    note: 'Three of these can be fixed without a pressor. Anaemia and hypoxaemia are treated as what they are.',
+    note: 'Three of these can be fixed without a pressor. Anaemia and hypoxaemia are treated as what they are. The dissolved term is written here because it is part of the physiology; the simulator leaves it out, because it has no arterial oxygen tension to put in it, and it is worth about 1.5% of content at a normal one.',
   },
 ];
 
