@@ -28,6 +28,15 @@ import { DRUGS, norepinephrineEquivalent, rateToDose } from '../engine/pharmacol
 import { DRUG_IDS, type DrugId, type SimEvent } from '../engine/types';
 import { href } from '../router';
 import { PROVENANCE } from '../content/provenance';
+import { varyPatient } from '../engine/noise';
+import { getRealism } from '../ui/realism';
+
+/** So that one seed gives a different patient per case rather than the same perturbation. */
+function hashId(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h % 10000;
+}
 import { useSim } from '../store';
 
 type Stage = 'admission' | 'manage' | 'debrief';
@@ -49,7 +58,13 @@ export function CasePage(props: { query: URLSearchParams }) {
   if (!scenario) return <CaseIndex />;
 
   const admit = () => {
-    sim.loadScenario(scenario.id, scenario.params, scenario.title);
+    // With variation on, this is a patient with this diagnosis rather than the diagnosis itself.
+    // The seed is in the settings menu, so two people can admit the same one.
+    const realism = getRealism();
+    const params = realism.patientVariation
+      ? varyPatient(scenario.params, realism.seed + hashId(scenario.id))
+      : scenario.params;
+    sim.loadScenario(scenario.id, params, scenario.title);
     sim.setRunning(true);
     setStage('manage');
   };
@@ -550,6 +565,17 @@ function buildDebriefMarkdown(
       : `PressorLab ${PROVENANCE.version} (build ${PROVENANCE.commit}). Content reviewed by ${PROVENANCE.reviewer.name} on ${PROVENANCE.reviewedOn}.`,
     '',
     `Elapsed simulated time: ${clockText(t)}`,
+    ...(getRealism().measurementNoise || getRealism().patientVariation
+      ? [
+          '',
+          `Realism settings: ${[
+            getRealism().measurementNoise ? 'measurement noise' : null,
+            getRealism().patientVariation ? 'patient variation' : null,
+          ]
+            .filter(Boolean)
+            .join(' and ')}, seed ${getRealism().seed}.`,
+        ]
+      : []),
     '',
     '## The patient',
     '',

@@ -4,6 +4,7 @@ import { scenarioById } from './engine/scenarios';
 import { SimContext, useSimulation } from './store';
 import { applyTheme, loadTheme, type Theme } from './ui/theme';
 import { PROVENANCE } from './content/provenance';
+import { setRealism, useRealism } from './ui/realism';
 import { setExtendedRange, useExtendedRange } from './ui/ceilings';
 import { setDoseUnits, useDoseUnits, type DoseUnitPreference } from './ui/units';
 import { Seg } from './ui/kit';
@@ -34,6 +35,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const units = useDoseUnits();
   const extended = useExtendedRange();
+  const realism = useRealism();
   const [menuOpen, setMenuOpen] = useState(false);
   const applied = useRef(new Set<string>());
 
@@ -154,6 +156,42 @@ export function App() {
                     wider educational range whether this is on or off.
                   </span>
                 </label>
+                <label class="tiny" style="display:flex; gap:6px; align-items:flex-start">
+                  <input
+                    type="checkbox"
+                    checked={realism.measurementNoise}
+                    onChange={(e) => setRealism({ measurementNoise: (e.target as HTMLInputElement).checked })}
+                  />
+                  <span>
+                    Measurement noise — the monitor wobbles the way instruments wobble. Seeded, so the same seed
+                    gives the same readings, and applied only at the monitor: the circulation underneath is
+                    unchanged.
+                  </span>
+                </label>
+                <label class="tiny" style="display:flex; gap:6px; align-items:flex-start">
+                  <input
+                    type="checkbox"
+                    checked={realism.patientVariation}
+                    onChange={(e) => setRealism({ patientVariation: (e.target as HTMLInputElement).checked })}
+                  />
+                  <span>
+                    Patient variation — admit a patient with the case's diagnosis rather than the case itself.
+                    Takes effect the next time you admit.
+                  </span>
+                </label>
+                {(realism.measurementNoise || realism.patientVariation) && (
+                  <label class="tiny" style="display:flex; gap:6px; align-items:center">
+                    Seed
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      style="width:80px"
+                      value={realism.seed}
+                      onChange={(e) => setRealism({ seed: Math.max(1, Math.round(Number((e.target as HTMLInputElement).value) || 1)) })}
+                    />
+                  </label>
+                )}
                 <button
                   type="button"
                   class="btn"

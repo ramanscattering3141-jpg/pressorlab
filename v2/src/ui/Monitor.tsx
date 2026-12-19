@@ -17,6 +17,8 @@ import { clockText } from './kit';
 import { setDisplay } from './display';
 import { useDisplay } from './useDisplay';
 import { PARAMETERS, positionInRange, type ParameterSpec } from './ranges';
+import { CHANNEL_NOISE, reading } from '../engine/noise';
+import { useRealism } from './realism';
 
 export interface MonitorTargets {
   map?: number;
@@ -149,6 +151,21 @@ function Announcement(props: { frame: Frame }) {
   );
 }
 
+/**
+ * The same haemodynamics as the instruments would report them. Only the channels with a figure in
+ * CHANNEL_NOISE are touched; a derived number such as the coupling ratio is left as the model has
+ * it, because adding noise to it twice would overstate it.
+ */
+function noisyHaemodynamics(h: Frame['haemo'], t: number, seed: number): Frame['haemo'] {
+  const out = { ...h };
+  for (const channel of Object.keys(CHANNEL_NOISE) as Array<keyof typeof out>) {
+    const value = out[channel];
+    if (typeof value !== 'number') continue;
+    (out[channel] as number) = reading(channel as string, value, t, seed);
+  }
+  return out;
+}
+
 export function Monitor(props: {
   frame: Frame;
   weightKg: number;
@@ -157,10 +174,15 @@ export function Monitor(props: {
   static?: boolean;
   onExplain?: (spec: ParameterSpec) => void;
 }) {
-  const h = props.frame.haemo;
+  const trueHaemo = props.frame.haemo;
+  const realism = useRealism();
   const display = useDisplay();
   const detail = props.showDetail ?? display.density === 'full';
   const trace = display.trace && !props.static;
+  // Measurement noise lives here, at the instrument, and nowhere else. `trueHaemo` is the
+  // circulation; `h` is what the monitor claims about it. Everything below, the alarms included,
+  // reads the claim, because that is what a bedside decision is actually made on.
+  const h = realism.measurementNoise ? noisyHaemodynamics(trueHaemo, props.frame.state.t, realism.seed) : trueHaemo;
   const ci = h.cardiacOutput / bsa(props.weightKg);
   const P = PARAMETERS;
   const explain = props.onExplain;
@@ -279,6 +301,11 @@ export function Monitor(props: {
             {display.density === 'full' ? 'Full display' : 'Focused display'}
           </button>
         </div>
+        {realism.measurementNoise && (
+          <span class="sweep-label" title="Readings carry seeded measurement noise. The circulation underneath is unchanged; turn it off in Settings.">
+            noise · seed {realism.seed}
+          </span>
+        )}
         <span class="sweep-label">{trace ? 'ABP · 6 s' : 'Trace hidden'}</span>
         <span>{clockText(props.frame.state.t)}</span>
       </div>
