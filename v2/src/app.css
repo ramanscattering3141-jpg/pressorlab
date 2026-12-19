@@ -51,6 +51,17 @@
   --dr-vaso-text: #25827c;
   --dr-phe-text: #767a36;
 
+  /* Type scale. Six steps on roughly a 1.12 ratio from the 12.8px floor, so that every size in the
+   * interface is one of six rather than one of seventeen near-identical values. The floor is the
+   * smallest custom type Apple's guidelines allow; nothing may go below --fs-xs. */
+  --fs-xs: 0.8rem;
+  --fs-sm: 0.9rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.15rem;
+  --fs-xl: 1.45rem;
+  /* The monitor's primary numerals, which are read across a room, not at reading distance. */
+  --fs-monitor: 1.6rem;
+
   --radius: 10px;
   --shadow: 0 1px 2px rgba(16, 37, 50, 0.08), 0 4px 18px rgba(16, 37, 50, 0.06);
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
@@ -181,7 +192,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -201,16 +212,16 @@ h4 {
 }
 
 h1 {
-  font-size: 1.45rem;
+  font-size: var(--fs-xl);
 }
 h2 {
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
 }
 h3 {
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 h4 {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 p {
@@ -267,7 +278,7 @@ kbd {
 .brand small {
   font-weight: 450;
   color: var(--ink-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.02em;
 }
 
@@ -282,7 +293,7 @@ nav.tabs a {
   border-radius: 7px;
   text-decoration: none;
   color: var(--ink-soft);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 550;
   white-space: nowrap;
 }
@@ -317,7 +328,7 @@ footer.foot {
   border-top: 1px solid var(--line);
   padding: 14px 16px 40px;
   color: var(--ink-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -341,7 +352,7 @@ footer.foot {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -366,11 +377,11 @@ footer.foot {
 }
 
 .tiny {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 
 .num {
@@ -393,7 +404,7 @@ input[type='text'] {
   background: var(--bg-raised);
   border-radius: 7px;
   padding: 5px 11px;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   font-weight: 550;
   cursor: pointer;
 }
@@ -435,7 +446,7 @@ a.btn.on {
 
 .btn.tiny {
   padding: 2px 7px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 select,
@@ -446,7 +457,7 @@ input[type='text'] {
   border: 1px solid var(--line-strong);
   border-radius: 6px;
   padding: 4px 7px;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 input[type='number'] {
@@ -471,7 +482,7 @@ input[type='range'] {
   border: 0;
   background: var(--bg-raised);
   padding: 4px 9px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
   border-left: 1px solid var(--line);
 }
@@ -507,7 +518,7 @@ input[type='range'] {
 }
 
 .vital .label {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #7e9aab;
@@ -517,7 +528,7 @@ input[type='range'] {
 .vital .value {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.6rem;
+  font-size: var(--fs-monitor);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -546,14 +557,14 @@ input[type='range'] {
 }
 
 .vital .value .cue {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   margin-left: 3px;
   vertical-align: 0.35em;
 }
 
 .monitor .sweep {
   color: #7e9aab;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -630,7 +641,7 @@ input[type='range'] {
 
 .pump-head .alt {
   color: var(--ink-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .pump-head .spacer {
@@ -640,7 +651,7 @@ input[type='range'] {
 .dose-readout {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
   font-weight: 650;
   color: var(--drug);
 }
@@ -651,7 +662,7 @@ input[type='range'] {
   gap: 5px 8px;
   align-items: center;
   margin-top: 6px;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .pump-fields label {
@@ -668,7 +679,7 @@ input[type='range'] {
   grid-template-columns: 2.6em 1fr 2.6em;
   gap: 2px 6px;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   margin-top: 6px;
 }
 
@@ -697,12 +708,12 @@ input[type='range'] {
 }
 
 .slider .name {
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .slider .read {
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-soft);
   text-align: right;
   min-width: 5.5em;
@@ -729,7 +740,7 @@ input[type='range'] {
 }
 
 .mech-step .step-title {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 700;
@@ -738,7 +749,7 @@ input[type='range'] {
 
 .mech-step p {
   margin: 1px 0 0;
-  font-size: 0.89rem;
+  font-size: var(--fs-sm);
 }
 
 .alertlist {
@@ -750,7 +761,7 @@ input[type='range'] {
 .alert {
   border-radius: 7px;
   padding: 6px 9px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   border: 1px solid transparent;
 }
 
@@ -780,7 +791,7 @@ input[type='range'] {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-soft);
 }
 
@@ -798,7 +809,7 @@ input[type='range'] {
 table.data {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 table.data th,
@@ -810,7 +821,7 @@ table.data td {
 }
 
 table.data th {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-faint);
@@ -838,7 +849,7 @@ table.data tbody tr:last-child td {
   display: inline-block;
   border-radius: 999px;
   padding: 1px 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 650;
   border: 1px solid var(--line-strong);
   color: var(--ink-soft);
@@ -875,7 +886,7 @@ table.data tbody tr:last-child td {
   background: var(--warn-bg);
   border-radius: var(--radius);
   padding: 9px 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   margin-bottom: 12px;
 }
 
@@ -903,7 +914,7 @@ details.more {
 
 details.more > summary {
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--accent);
   font-weight: 550;
 }
@@ -920,21 +931,21 @@ ol.tight li {
 }
 
 .refline {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-soft);
 }
 
 .clock {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   color: var(--ink-soft);
 }
 
 .log {
   max-height: 210px;
   overflow-y: auto;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .log-entry {
@@ -963,7 +974,7 @@ ol.tight li {
 
 /* The page's own heading. The tab bar already says where you are, so this is quiet. */
 .visually-first {
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 650;
   color: var(--ink-soft);
   margin: 0 0 8px;
@@ -976,7 +987,7 @@ ol.tight li {
 table.data tbody th[scope='row'] {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   color: var(--ink);
   font-weight: 650;
   white-space: normal;
@@ -986,7 +997,7 @@ table.data tbody th[scope='row'] small {
   display: block;
   font-weight: 450;
   color: var(--ink-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .scroller {
@@ -1023,19 +1034,19 @@ table.data tbody th[scope='row'] small {
 
 .primer-head strong {
   display: block;
-  font-size: 1.02rem;
+  font-size: var(--fs-md);
 }
 
 .primer-head small {
   display: block;
   color: var(--ink-soft);
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   margin-top: 2px;
 }
 
 .primer-chevron {
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
 }
 
 .primer-body {
@@ -1044,17 +1055,17 @@ table.data tbody th[scope='row'] small {
 }
 
 .primer-body h3 {
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   margin: 16px 0 6px;
 }
 
 .lead {
-  font-size: 1rem;
+  font-size: var(--fs-md);
   line-height: 1.55;
 }
 
 .note {
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
   color: var(--ink-soft);
 }
 
@@ -1099,7 +1110,7 @@ ul.spaced li {
 
 .dir {
   font-family: var(--mono);
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   white-space: nowrap;
 }
 
@@ -1121,7 +1132,7 @@ ul.spaced li {
 }
 
 .pvloop .caption {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-soft);
   margin: 6px 0 0;
   line-height: 1.5;
@@ -1215,13 +1226,43 @@ select {
 
 /* ---------- the shell at phone width ---------- */
 
+/* The navigation on a phone.
+ *
+ * Wrapped, it took three rows and about 300 px of a 667 px screen before the patient appeared. It
+ * is one row now: the brand, the tabs scrolling sideways under a thumb, and Settings at the end.
+ * The strapline goes; the page already says what this is. */
 .topbar {
-  flex-wrap: wrap;
-  gap: 6px 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
   padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   /* Two sticky bars cannot both own the top of the viewport. On a phone the monitor wins: the
      navigation scrolls away and the patient stays. */
   position: static;
+}
+
+.brand small {
+  display: none;
+}
+
+.topbar .spacer {
+  display: none;
+}
+
+nav.tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1 1 auto;
+  /* Room for the fading edge, so the last tab is not cut flush against Settings. */
+  padding-right: 2px;
+}
+
+nav.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.topbar-menu {
+  flex: 0 0 auto;
 }
 
 .topbar-menu {
@@ -1264,7 +1305,7 @@ select {
   background: var(--bg-raised);
   color: var(--ink-soft);
   font: inherit;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
@@ -1283,7 +1324,7 @@ select {
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
 }
 
@@ -1299,11 +1340,11 @@ select {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
 }
 
 .patient-banner strong {
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
 }
 
 .patient-banner span {
@@ -1317,7 +1358,7 @@ select {
 
 .btn.big {
   min-height: 52px;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   padding-inline: 24px;
 }
 
@@ -1440,7 +1481,7 @@ details.other-drugs summary {
   min-height: 44px;
   display: flex;
   align-items: center;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   color: var(--ink-soft);
 }
 
@@ -1452,7 +1493,7 @@ details.other-drugs summary {
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 8px 10px;
-  font-size: 0.86rem;
+  font-size: var(--fs-sm);
   margin-bottom: 8px;
 }
 
@@ -1482,7 +1523,7 @@ details.other-drugs summary {
 .transport-clock {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 650;
 }
 
@@ -1542,7 +1583,7 @@ details.other-drugs summary {
 
 .drawer-head strong {
   flex: 1 1 auto;
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
 }
 
 .drawer-handle {
@@ -1602,7 +1643,7 @@ details.other-drugs summary {
 }
 
 .vital .nm {
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: #7e9aab;
 }
 
@@ -1657,7 +1698,7 @@ details.other-drugs summary {
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: #a9c2d1;
 }
 
@@ -1712,7 +1753,7 @@ details.other-drugs summary {
 
 .kb-drug h3 {
   margin: 0 0 4px;
-  font-size: 0.98rem;
+  font-size: var(--fs-md);
 }
 
 .fold {
@@ -1731,7 +1772,7 @@ details.other-drugs summary {
   text-align: left;
   color: inherit;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1751,7 +1792,7 @@ details.other-drugs summary {
   list-style: none;
   padding: 0;
   margin: 4px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   color: var(--ink-soft);
 }
 
@@ -1812,6 +1853,24 @@ main .monitor .small {
   .topbar {
     position: sticky;
     top: 0;
+    flex-wrap: wrap;
+  }
+
+  /* The compact phone navigation above is undone here: there is room for the strapline, the tabs
+     need no sideways scroll, and the spacer pushes Settings to the far right. */
+  .brand small {
+    display: block;
+  }
+
+  .topbar .spacer {
+    display: block;
+    flex: 1 1 auto;
+  }
+
+  nav.tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    flex: 0 1 auto;
   }
 
   .pinned {
@@ -1875,11 +1934,11 @@ main .monitor .small {
 
 .ack h2 {
   margin: 0 0 10px;
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
 }
 
 .ack p {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   line-height: 1.55;
 }
 

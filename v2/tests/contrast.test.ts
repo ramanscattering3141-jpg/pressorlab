@@ -81,11 +81,16 @@ describe('colour contrast', () => {
     });
   }
 
-  it('has no type below the 12px floor', () => {
-    const tooSmall = [...css.matchAll(/font-size:\s*(0\.\d+)rem/g)]
-      .map((m) => Number(m[1]))
-      .filter((v) => v < 0.8);
-    expect(tooSmall, 'Apple puts the minimum custom type size at 11 pt; the base here is 15px, so 0.8rem is the floor').toEqual([]);
+  it('has no type below the floor, and sizes come from the scale', () => {
+    // The scale lives in :root as --fs-*; everything else refers to it. Both are checked: no token
+    // below the floor, and no stray literal size outside the scale that would quietly reintroduce
+    // one. 0.8rem on a 16px base is 12.8px; Apple puts the minimum custom type at 11 pt.
+    const tokens = [...css.matchAll(/--fs-[a-z]+:\s*([0-9.]+)rem/g)].map((m) => Number(m[1]));
+    expect(tokens.length, 'the type scale should be defined in :root').toBeGreaterThanOrEqual(5);
+    expect(tokens.filter((v) => v < 0.8)).toEqual([]);
+
+    const literals = [...css.matchAll(/font-size:\s*([0-9.]+)rem/g)].map((m) => Number(m[1]));
+    expect(literals, 'font sizes should refer to the scale, not be written out').toEqual([]);
   });
 
   it('defines a visible focus ring', () => {
