@@ -5,12 +5,14 @@
 // the discrepancy gets explained.
 
 import { useState } from 'preact/hooks';
-import { DRUGS, doseToRate, formatDose, rateToDose } from '../engine/pharmacology';
+import { DRUGS, doseToRate, rateToDose } from '../engine/pharmacology';
 import { explainDoseChange } from '../engine/explain';
 import { receptorActivityByDrug } from '../engine/simulate';
 import { DRUG_IDS, type DrugId } from '../engine/types';
 import { useSim, type Prediction } from '../store';
 import { Card, Seg } from './kit';
+import { activeCeiling, useExtendedRange } from './ceilings';
+import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits } from './units';
 
 type Dir = 'up' | 'down' | 'same';
 
@@ -34,6 +36,12 @@ const DIRS: Array<{ value: Dir; label: string }> = [
 
 export function Predict() {
   const sim = useSim();
+  // The same units as every other dose control. This box used to take the engine's own unit, so
+  // on a panel showing noradrenaline in mcg/min a learner typing 4 committed to 4 mcg/kg/min —
+  // 320 mcg/min on this patient — and vasopressin was asked for in units/min beside a pump
+  // labelled units/h.
+  const units = useDoseUnits();
+  const extended = useExtendedRange();
   const [drug, setDrug] = useState<DrugId>('norepinephrine');
   const [dose, setDose] = useState<number>(DRUGS.norepinephrine.doseRange.typicalStart);
   const [guess, setGuess] = useState<Prediction>({ map: 'up', hr: 'same', co: 'same', svr: 'up', sv: 'same' });
@@ -70,13 +78,21 @@ export function Predict() {
             ))}
           </select>
           <input
+            class="dose-entry"
             type="number"
-            min="0"
-            step={d.doseRange.step}
-            value={dose}
-            onChange={(e) => setDose(Number((e.target as HTMLInputElement).value))}
+            min={0}
+            max={toDisplayDose(d, activeCeiling(d, extended), sim.patient.weightKg, units)}
+            step={toDisplayDose(d, d.doseRange.step, sim.patient.weightKg, units)}
+            value={toDisplayDose(d, dose, sim.patient.weightKg, units)}
+            aria-label={`Dose to commit to, in ${doseReadout(d, dose, sim.patient.weightKg, units).primary.unit}`}
+            onChange={(e) => {
+              const typed = Number((e.target as HTMLInputElement).value);
+              if (!Number.isFinite(typed)) return;
+              const ceiling = activeCeiling(d, extended);
+              setDose(Math.min(ceiling, Math.max(0, readoutToDose(d, typed, sim.patient.weightKg, units))));
+            }}
           />
-          <span class="tiny muted">{d.doseUnit}</span>
+          <span class="tiny muted">{doseReadout(d, dose, sim.patient.weightKg, units).primary.unit}</span>
         </div>
         <table class="data">
           <tbody>
@@ -97,7 +113,8 @@ export function Predict() {
         </table>
         <div class="row" style="margin-top:8px">
           <button type="button" class="btn primary" onClick={commit}>
-            Start {d.name} at {formatDose(d, dose)} {d.doseUnit}
+            Start {d.name} at {doseReadout(d, dose, sim.patient.weightKg, units).primary.text}{' '}
+            {doseReadout(d, dose, sim.patient.weightKg, units).primary.unit}
           </button>
         </div>
       </Card>
