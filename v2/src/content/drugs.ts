@@ -143,7 +143,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'Tolerance develops over days as β receptors are downregulated.',
     ],
     pulmonary:
-      'β₂-mediated pulmonary vasodilation, modest in size. The improvement in right ventricular performance with dobutamine comes mostly from the inotropy, not from unloading.',
+      'Dobutamine’s β₂ activity dilates the pulmonary bed, but it is small and its weak α₁ activity pulls the other way, so in this model the net pulmonary tone barely moves and the measured pulmonary vascular resistance does not fall — it rises slightly. The human data on dobutamine and pulmonary vascular resistance are mixed and the model takes no position beyond treating it as no reliable pulmonary vasodilator. The improvement in right ventricular performance with dobutamine comes from the inotropy, not from unloading; milrinone is the one that unloads the right ventricle.',
     adverse: [
       'Tachycardia and tachyarrhythmia',
       'Hypotension, particularly in a patient who is also vasodilated or underfilled',

@@ -14,7 +14,8 @@ import { measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, settle } from '../src/engine/simulate';
-import type { DrugId, PatientParams } from '../src/engine/types';
+import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
+import { DRUGS } from '../src/engine/pharmacology';
 
 function patient(id: string): PatientParams {
   const s = SCENARIOS.find((x) => x.id === id);
@@ -141,5 +142,47 @@ describe('the claims made in the drug reference', () => {
     const { off, on } = pair('cardiogenic', 'vasopressin', 0.03);
     expect(on.map).toBeGreaterThan(off.map);
     expect(on.co, 'the reference says it does nothing for flow').toBeLessThanOrEqual(off.co);
+  });
+});
+
+describe('the lungs, drug by drug', () => {
+  // content/drugs.ts, dobutamine, "the lungs": "the measured pulmonary vascular resistance does
+  // not fall — it rises slightly". The page used to call it a pulmonary vasodilator, which this
+  // model has never been.
+  it('dobutamine is not a pulmonary vasodilator here, in health or in right ventricular failure', () => {
+    for (const [name, params] of [['normal', NORMAL] as const, ['rvfailure', patient('rvfailure')] as const]) {
+      const off = measure(name, params, 'dobutamine', 0);
+      const on = measure(name, params, 'dobutamine', 10);
+      expect(on.co, `${name}: it is still an inotrope`).toBeGreaterThan(off.co);
+      expect(on.pvr, `${name}: the page says the pulmonary resistance does not fall`).toBeGreaterThanOrEqual(off.pvr);
+    }
+  });
+
+  // content/drugs.ts, milrinone, "the lungs": "Milrinone is a relatively strong pulmonary
+  // vasodilator ... It lowers right ventricular afterload at the same time as it raises right
+  // ventricular contractility."
+  it('milrinone unloads the right ventricle where dobutamine does not', () => {
+    const params = patient('rvfailure');
+    const off = measure('rvfailure', params, 'milrinone', 0);
+    const on = measure('rvfailure', params, 'milrinone', 0.5);
+    expect(on.pvr).toBeLessThan(off.pvr);
+    expect(on.co).toBeGreaterThan(off.co);
+  });
+
+  // content/drugs.ts, adrenaline, "the heart": "of the six drugs here it is the strongest
+  // chronotrope"; and "the vessels": low dose can lower resistance, higher doses raise it.
+  it('adrenaline is the strongest chronotrope of the six', () => {
+    const rates = DRUG_IDS.map((id) => ({ id, hr: measure('normal', NORMAL, id, DRUGS[id].doseRange.max).hr }));
+    const fastest = rates.reduce((a, b) => (b.hr > a.hr ? b : a));
+    expect(fastest.id, JSON.stringify(rates)).toBe('epinephrine');
+  });
+
+  it('adrenaline lowers the resistance before it raises it', () => {
+    const off = measure('normal', NORMAL, 'epinephrine', 0);
+    const low = measure('normal', NORMAL, 'epinephrine', 0.03);
+    const high = measure('normal', NORMAL, 'epinephrine', 1);
+    expect(low.svr, 'low dose: beta-2 wins').toBeLessThan(off.svr);
+    expect(low.co, 'and flow rises while the pressure barely moves').toBeGreaterThan(off.co);
+    expect(high.svr, 'high dose: alpha-1 wins').toBeGreaterThan(off.svr);
   });
 });
