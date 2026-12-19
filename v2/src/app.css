@@ -1847,6 +1847,17 @@ details.other-drugs summary {
   details.other-drugs summary {
     scroll-margin-top: 54dvh;
   }
+
+  /* The same margin on the controls themselves, not only the card that holds them. A button
+     reached by the Tab key, or by the browser scrolling it into view, is scrolled to the top of
+     the viewport — which here is the middle of the sticky monitor. Without this the control the
+     reader just moved to is the one thing they cannot see. */
+  .manage-body button,
+  .manage-body input,
+  .manage-body select,
+  .manage-body summary {
+    scroll-margin-top: 54dvh;
+  }
 }
 
 /* The Guyton plot is drawn in a 320-unit box. Stretched across a 900 px card its axis text is

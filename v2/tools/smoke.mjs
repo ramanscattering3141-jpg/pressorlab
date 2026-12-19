@@ -571,6 +571,72 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Starting a pump on a phone. The monitor is sticky and takes up to half the screen there, so a
+// control is reachable only once the page has been scrolled far enough to clear it. This pass does
+// what a thumb does: scroll the pump into view, scroll on past the sticky block, then press.
+{
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(400);
+  const pump = page.locator('.pump', { hasText: 'Norepinephrine' }).first();
+  const start = pump.getByRole('button', { name: 'Start' });
+  await start.scrollIntoViewIfNeeded();
+  const clear = async (el) => {
+    // Nudge the page until the control sits below the sticky monitor, as a reader would.
+    for (let i = 0; i < 12; i++) {
+      const gap = await el.evaluate((node) => {
+        const pin = document.querySelector('.pinned');
+        const under = pin ? pin.getBoundingClientRect().bottom : 0;
+        return node.getBoundingClientRect().top - under;
+      });
+      if (gap > 4) return true;
+      await page.mouse.wheel(0, -60);
+      await page.waitForTimeout(60);
+    }
+    return false;
+  };
+  let reachable = await clear(start);
+  // A control that cannot be pressed is the finding, not a crash: catch it and report it.
+  if (reachable) {
+    try {
+      await start.click({ timeout: 5000 });
+    } catch {
+      reachable = false;
+    }
+  }
+  await page.waitForTimeout(600);
+  const running = await pump.getByRole('button', { name: 'Stop' }).count();
+  const entry = pump.locator('.dose-entry');
+  let dose = NaN;
+  if (reachable) {
+    await entry.fill('12');
+    await entry.press('Enter');
+    await page.waitForTimeout(400);
+    dose = Number(await entry.inputValue());
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  const ok = reachable && running === 1 && dose === 12 && overflow <= 1 && !errors.length;
+  if (!ok) {
+    failures++;
+    console.log('\u2717 [phone interaction]', { reachable, running, dose, overflow, errors });
+  } else {
+    console.log(`\u2713 [phone interaction] pump reached past the sticky monitor at 375, typed dose ${dose} mcg/min`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);
