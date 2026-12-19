@@ -196,6 +196,34 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// The alarm log and the silence button: silencing changes the colours and nothing else.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(1500);
+  const mapBefore = await page.locator('.vital', { hasText: 'MAP' }).locator('.value').innerText();
+  await page.getByRole('button', { name: /Silence alarms/ }).click();
+  await page.waitForTimeout(300);
+  const silenced = await page.locator('.monitor.silenced').count();
+  const mapAfter = await page.locator('.vital', { hasText: 'MAP' }).locator('.value').innerText();
+  await page.getByRole('button', { name: /Debrief/ }).first().click();
+  await page.waitForTimeout(400);
+  const debrief = await page.locator('main').innerText();
+  const ok = silenced === 1 && mapBefore === mapAfter && /alarm this patient set off/i.test(debrief) && errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [alarms]', { silenced, mapBefore, mapAfter, hasLog: /alarm this patient set off/i.test(debrief), errors });
+  } else {
+    console.log('✓ [alarms] silence changes the colours only, and every crossing is in the debrief');
+  }
+  await page.close();
+}
+
 // The arterial trace toggle: it hides the trace, keeps the numbers, and survives a reload.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });

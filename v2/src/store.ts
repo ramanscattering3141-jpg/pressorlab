@@ -6,6 +6,10 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NORMAL } from './engine/config';
+import { noisyHaemodynamics } from './engine/noise';
+import { scenarioById } from './engine/scenarios';
+import { activeAlarms } from './ui/alarms';
+import { getRealism } from './ui/realism';
 import { DRUGS, doseToRate, rateToDose } from './engine/pharmacology';
 import { advance, evaluate, initialState, noInfusions, settle, STEP, type Frame } from './engine/simulate';
 import {
@@ -114,6 +118,20 @@ export interface LogEntry {
   settled?: Frame;
 }
 
+/** One episode of one channel being out of limits, from the crossing to the moment it came back. */
+export interface AlarmEpisode {
+  id: number;
+  channel: string;
+  label: string;
+  priority: 'high' | 'medium';
+  low: boolean;
+  from: number;
+  /** Null while it is still alarming. */
+  to: number | null;
+  /** The worst value reached during the episode. */
+  worst: number;
+}
+
 export interface Prediction {
   map: 'up' | 'down' | 'same';
   hr: 'up' | 'down' | 'same';
@@ -143,6 +161,8 @@ export interface Sim {
   reset: (p?: PatientParams, label?: string) => void;
   /** Start the drug's conventional loading infusion (milrinone). */
   bolus: (id: DrugId) => void;
+  /** Every alarm this patient has set off, in order, open ones included. */
+  alarms: AlarmEpisode[];
   /** Fluid, blood or a diuretic, started now and running on the clock like everything else. */
   giveAction: (a: GiveAction) => void;
   /** Loading infusions still running, by drug, with the simulation time they end. */
@@ -235,6 +255,8 @@ export function useSimulation(): Sim {
   const [speed, setSpeed] = useState<Speed>(5);
   const [trend, setTrend] = useState<TrendPoint[]>(restored?.trend ?? []);
   const [log, setLog] = useState<LogEntry[]>(restored?.log ?? []);
+  const [alarms, setAlarms] = useState<AlarmEpisode[]>([]);
+  const alarmIdRef = useRef(1);
   const [scenarioId, setScenarioId] = useState<string | null>(restored?.scenarioId ?? null);
   const [prediction, setPrediction] = useState<Sim['prediction']>(null);
   const [baseline, setBaseline] = useState<Frame>(() => settle(NORMAL).frame);
@@ -301,6 +323,7 @@ export function useSimulation(): Sim {
         lastSample = s.t;
         const f = evaluate(patientRef.current, s);
         const h = f.haemo;
+        recordAlarms(s.t, h);
         setTrend((prev) => {
           const next = [
             ...prev,
@@ -348,6 +371,53 @@ export function useSimulation(): Sim {
     };
   }, []);
 
+  /**
+   * The alarm log. It reads the same limits the monitor colours by, and the same readings the
+   * monitor shows, so an episode in the debrief is an episode the learner saw. An episode opens on
+   * the crossing and closes when the value comes back inside.
+   */
+  const recordAlarms = (t: number, trueHaemo: Frame['haemo']) => {
+    const realism = getRealism();
+    const h = realism.measurementNoise ? noisyHaemodynamics(trueHaemo, t, realism.seed) : trueHaemo;
+    const target = scenarioRef.current ? scenarioById.get(scenarioRef.current)?.targets?.map : undefined;
+    const active = activeAlarms(h, target);
+    setAlarms((prev) => {
+      let next = prev;
+      const changed = () => {
+        if (next === prev) next = [...prev];
+        return next;
+      };
+      for (const a of active) {
+        const open = next.find((e) => e.channel === a.channel && e.to === null);
+        if (!open) {
+          changed().push({
+            id: alarmIdRef.current++,
+            channel: String(a.channel),
+            label: a.label,
+            priority: a.priority === 'high' ? 'high' : 'medium',
+            low: a.low,
+            from: t,
+            to: null,
+            worst: a.value,
+          });
+        } else {
+          const worse = a.low ? a.value < open.worst : a.value > open.worst;
+          if (worse || (a.priority === 'high' && open.priority !== 'high')) {
+            const i = changed().indexOf(open);
+            next[i] = { ...open, worst: worse ? a.value : open.worst, priority: a.priority === 'high' ? 'high' : open.priority };
+          }
+        }
+      }
+      for (const e of next) {
+        if (e.to === null && !active.some((a: { channel: unknown }) => String(a.channel) === e.channel)) {
+          const i = changed().indexOf(e);
+          next[i] = { ...e, to: t };
+        }
+      }
+      return next;
+    });
+  };
+
   const pushLog = (entry: Omit<LogEntry, 'id'>) => {
     setLog((prev) => [{ ...entry, id: logIdRef.current++ }, ...prev].slice(0, 60));
   };
@@ -393,6 +463,7 @@ export function useSimulation(): Sim {
     setPrediction(null);
     setLog([{ id: logIdRef.current++, t: 0, kind: 'note', text: label }]);
     eventsSeenRef.current = 0;
+    setAlarms([]);
   };
 
   const loadScenario: Sim['loadScenario'] = (id, p, title) => {
@@ -409,6 +480,7 @@ export function useSimulation(): Sim {
     setRunning(true);
     setLog([{ id: logIdRef.current++, t: 0, kind: 'scenario', text: title }]);
     eventsSeenRef.current = 0;
+    setAlarms([]);
   };
 
   const giveAction: Sim['giveAction'] = (a) => {
@@ -474,6 +546,7 @@ export function useSimulation(): Sim {
     setSpeed,
     reset,
     bolus,
+    alarms,
     giveAction,
     loading,
     skipMinutes,

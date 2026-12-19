@@ -1884,3 +1884,11 @@ figure.trend .chart {
   white-space: nowrap;
   border: 0;
 }
+
+/* Silenced: the alarm colours drop back to the ordinary monitor ink so the screen stops shouting.
+   The value, its range bar and its direction arrow are untouched, because silencing an alarm must
+   not hide a number. */
+.monitor.silenced .vital.alarm .value,
+.monitor.silenced .vital.caution .value {
+  color: #dceaf2;
+}

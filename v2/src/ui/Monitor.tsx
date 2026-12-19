@@ -10,6 +10,7 @@
 //    their slot and marked "not modelled". Nothing is synthesised. A drawn capnogram that no gas
 //    model produced would destroy the only property that makes this tool defensible.
 
+import { useState } from 'preact/hooks';
 import { Waveform } from './Waveform';
 import type { Frame } from '../engine/simulate';
 import { bsa } from '../engine/simulate';
@@ -17,7 +18,9 @@ import { clockText } from './kit';
 import { setDisplay } from './display';
 import { useDisplay } from './useDisplay';
 import { PARAMETERS, positionInRange, type ParameterSpec } from './ranges';
-import { CHANNEL_NOISE, reading } from '../engine/noise';
+import { alarmFor, CHANNEL_LABEL } from './alarms';
+import type { Haemodynamics } from '../engine/types';
+import { noisyHaemodynamics } from '../engine/noise';
 import { useRealism } from './realism';
 
 export interface MonitorTargets {
@@ -38,29 +41,22 @@ function cue(level: Level, low: boolean): string {
 /**
  * Where a value sits against its alarm limits, and a note of it for the announcement.
  *
- * The collector is filled while the monitor renders, by the same calls that colour the numbers, so
- * what a screen reader is told and what a sighted user sees can never drift apart. `collect` is
- * reset at the top of each render of the monitor and read at the bottom of the same render.
+ * The limits themselves are in ui/alarms.ts, so the colours here, the screen-reader announcement
+ * and the alarm log in the debrief cannot disagree about what is alarming. The collector is filled
+ * while the monitor renders and read at the end of the same render.
  */
 let collected: string[] = [];
 
-function band(
-  label: string,
-  v: number,
-  cautionLow: number,
-  alarmLow: number,
-  cautionHigh: number,
-  alarmHigh: number,
-) {
-  const out = (level: Level, low: boolean) => {
-    if (level) collected.push(`${label} ${low ? 'low' : 'high'}${level === 'caution' ? ' (caution)' : ''}`);
-    return { level, low };
+function band(channel: keyof Haemodynamics, value: number, targetMap?: number) {
+  const state = alarmFor(channel, value, targetMap);
+  const label = CHANNEL_LABEL[channel] ?? String(channel);
+  if (state.priority) {
+    collected.push(`${label} ${state.low ? 'low' : 'high'}${state.priority === 'medium' ? ' (caution)' : ''}`);
+  }
+  return {
+    level: (state.priority === 'high' ? 'alarm' : state.priority === 'medium' ? 'caution' : '') as Level,
+    low: state.low,
   };
-  if (v <= alarmLow) return out('alarm' as Level, true);
-  if (v >= alarmHigh) return out('alarm' as Level, false);
-  if (v <= cautionLow) return out('caution' as Level, true);
-  if (v >= cautionHigh) return out('caution' as Level, false);
-  return out('' as Level, false);
 }
 
 function RangeBar(props: { spec: ParameterSpec; value: number; target?: number }) {
@@ -138,32 +134,17 @@ function NotModelled(props: { label: string; note: string }) {
  * of alarms or the patient's events changes, so the reader announces a crossing rather than
  * reading the monitor out every frame.
  */
-function Announcement(props: { frame: Frame }) {
+function Announcement(props: { frame: Frame; silenced: boolean }) {
   const events = props.frame.state.events;
   const alarms = collected.length ? collected.join(', ') : 'all values within their limits';
   const last = events.length ? ` Latest event: ${events[events.length - 1].text}.` : '';
   const rhythm = props.frame.state.rhythm === 'sinus' ? '' : ` Rhythm: ${props.frame.state.rhythm}.`;
   return (
-    <p class="sr-only" role="status" aria-live="polite">
+    <p class="sr-only" role="status" aria-live={props.silenced ? 'off' : 'polite'}>
       {alarms}.{rhythm}
       {last}
     </p>
   );
-}
-
-/**
- * The same haemodynamics as the instruments would report them. Only the channels with a figure in
- * CHANNEL_NOISE are touched; a derived number such as the coupling ratio is left as the model has
- * it, because adding noise to it twice would overstate it.
- */
-function noisyHaemodynamics(h: Frame['haemo'], t: number, seed: number): Frame['haemo'] {
-  const out = { ...h };
-  for (const channel of Object.keys(CHANNEL_NOISE) as Array<keyof typeof out>) {
-    const value = out[channel];
-    if (typeof value !== 'number') continue;
-    (out[channel] as number) = reading(channel as string, value, t, seed);
-  }
-  return out;
 }
 
 export function Monitor(props: {
@@ -176,6 +157,7 @@ export function Monitor(props: {
 }) {
   const trueHaemo = props.frame.haemo;
   const realism = useRealism();
+  const [silenceUntil, setSilenceUntil] = useState(0);
   const display = useDisplay();
   const detail = props.showDetail ?? display.density === 'full';
   const trace = display.trace && !props.static;
@@ -184,19 +166,22 @@ export function Monitor(props: {
   // reads the claim, because that is what a bedside decision is actually made on.
   const h = realism.measurementNoise ? noisyHaemodynamics(trueHaemo, props.frame.state.t, realism.seed) : trueHaemo;
   const ci = h.cardiacOutput / bsa(props.weightKg);
+  // Silencing stops the colours and the announcement shouting; it does not change a limit, a
+  // number or what the log records, which is the only honest thing a silence button can do.
+  const silenced = silenceUntil > props.frame.state.t;
   const P = PARAMETERS;
   const explain = props.onExplain;
   collected = [];
 
   return (
-    <div class="monitor">
+    <div class={`monitor ${silenced ? 'silenced' : ''}`}>
       <div class="monitor-grid">
-        <Vital spec={P.heartRate} value={h.heartRate} text={h.heartRate.toFixed(0)} {...band('Heart rate', h.heartRate, 50, 40, 120, 150)} onExplain={explain} />
+        <Vital spec={P.heartRate} value={h.heartRate} text={h.heartRate.toFixed(0)} {...band('heartRate', h.heartRate)} onExplain={explain} />
         <Vital
           spec={{ ...P.map, label: 'ABP', unit: 'mmHg' }}
           value={h.systolic}
           text={`${h.systolic.toFixed(0)}/${h.diastolic.toFixed(0)}`}
-          {...band('Systolic pressure', h.systolic, 90, 75, 180, 210)}
+          {...band('systolic', h.systolic, props.targets?.map)}
           target={props.targets?.map}
           onExplain={explain}
         />
@@ -204,26 +189,26 @@ export function Monitor(props: {
           spec={P.map}
           value={h.map}
           text={h.map.toFixed(0)}
-          {...band('MAP', h.map, props.targets?.map ?? 65, (props.targets?.map ?? 65) - 10, 110, 130)}
+          {...band('map', h.map, props.targets?.map)}
           target={props.targets?.map}
           onExplain={explain}
         />
-        <Vital spec={P.cardiacOutput} value={h.cardiacOutput} text={h.cardiacOutput.toFixed(1)} {...band('Cardiac output', h.cardiacOutput, 3.5, 2.5, 9, 12)} onExplain={explain} />
-        <Vital spec={P.cardiacIndex} value={ci} text={ci.toFixed(1)} {...band('Cardiac index', ci, 2.2, 1.8, 4.5, 6)} target={props.targets?.cardiacIndex} onExplain={explain} />
-        <Vital spec={P.strokeVolume} value={h.strokeVolume} text={h.strokeVolume.toFixed(0)} {...band('Stroke volume', h.strokeVolume, 45, 30, 140, 170)} onExplain={explain} />
-        <Vital spec={P.svr} value={h.svr} text={h.svr.toFixed(0)} {...band('SVR', h.svr, 700, 500, 1600, 2200)} onExplain={explain} />
-        <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band('CVP', h.cvp, -99, -99, 12, 18)} onExplain={explain} />
-        <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band('Arterial saturation', h.sao2 * 100, 94, 90, 999, 999)} onExplain={explain} />
-        <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band('Lactate', h.lactate, -99, -99, 2, 4)} onExplain={explain} />
+        <Vital spec={P.cardiacOutput} value={h.cardiacOutput} text={h.cardiacOutput.toFixed(1)} {...band('cardiacOutput', h.cardiacOutput)} onExplain={explain} />
+        <Vital spec={P.cardiacIndex} value={ci} text={ci.toFixed(1)} {...band('cardiacIndex' as keyof Haemodynamics, ci)} target={props.targets?.cardiacIndex} onExplain={explain} />
+        <Vital spec={P.strokeVolume} value={h.strokeVolume} text={h.strokeVolume.toFixed(0)} {...band('strokeVolume', h.strokeVolume)} onExplain={explain} />
+        <Vital spec={P.svr} value={h.svr} text={h.svr.toFixed(0)} {...band('svr', h.svr)} onExplain={explain} />
+        <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band('cvp', h.cvp)} onExplain={explain} />
+        <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band('sao2', h.sao2 * 100)} onExplain={explain} />
+        <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band('lactate', h.lactate)} onExplain={explain} />
         {detail && (
           <>
-            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band('Wedge pressure', h.wedge, -99, -99, 18, 25)} onExplain={explain} />
-            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band('PVR', h.pvr, -99, -99, 250, 400)} onExplain={explain} />
+            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band('wedge', h.wedge)} onExplain={explain} />
+            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band('pvr', h.pvr)} onExplain={explain} />
             <Vital
               spec={P.svo2}
               value={h.svo2 * 100}
               text={(h.svo2 * 100).toFixed(0)}
-              {...band('Mixed venous saturation', h.svo2 * 100, 60, 50, 999, 999)}
+              {...band('svo2', h.svo2 * 100)}
               target={props.targets?.svo2}
               onExplain={explain}
             />
@@ -236,7 +221,7 @@ export function Monitor(props: {
 
       {trace && <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />}
 
-      <Announcement frame={props.frame} />
+      <Announcement frame={props.frame} silenced={silenced} />
 
       <div class="risk-row">
         <Risk
@@ -301,6 +286,15 @@ export function Monitor(props: {
             {display.density === 'full' ? 'Full display' : 'Focused display'}
           </button>
         </div>
+        <button
+          type="button"
+          class={`btn tiny ${silenced ? 'on' : ''}`}
+          aria-pressed={silenced}
+          onClick={() => setSilenceUntil(silenced ? 0 : props.frame.state.t + 120)}
+          title="Silence the alarm colours for two minutes of simulated time. The limits still apply, the log still records every crossing, and the numbers do not change."
+        >
+          {silenced ? `Silenced ${Math.ceil(silenceUntil - props.frame.state.t)} s` : 'Silence alarms'}
+        </button>
         {realism.measurementNoise && (
           <span class="sweep-label" title="Readings carry seeded measurement noise. The circulation underneath is unchanged; turn it off in Settings.">
             noise · seed {realism.seed}

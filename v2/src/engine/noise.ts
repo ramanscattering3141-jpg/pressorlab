@@ -72,6 +72,22 @@ export function reading(channel: string, trueValue: number, t: number, seed: num
 }
 
 /**
+ * A whole set of haemodynamics as the instruments would report them. Only channels with a figure
+ * in CHANNEL_NOISE are touched; a derived number such as the coupling ratio is left as the model
+ * has it, because adding noise to it on top of its inputs would overstate it.
+ */
+export function noisyHaemodynamics<T extends object>(h: T, t: number, seed: number): T {
+  const out = { ...h };
+  const record = out as unknown as Record<string, unknown>;
+  for (const channel of Object.keys(CHANNEL_NOISE)) {
+    const value = record[channel];
+    if (typeof value !== 'number') continue;
+    record[channel] = reading(channel, value, t, seed);
+  }
+  return out;
+}
+
+/**
  * The same illness in a different person.
  *
  * Every scenario is one set of parameters, which quietly teaches that septic shock looks like this.

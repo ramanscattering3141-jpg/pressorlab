@@ -37,7 +37,7 @@ function hashId(id: string): number {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return h % 10000;
 }
-import { useSim } from '../store';
+import { useSim, type AlarmEpisode } from '../store';
 
 type Stage = 'admission' | 'manage' | 'debrief';
 
@@ -436,7 +436,8 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
     ['Lactate', b.lactate.toFixed(1), h.lactate.toFixed(1)],
   ];
 
-  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t, sim.patient.weightKg, sim.state.events);
+  const markdown = () =>
+    buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t, sim.patient.weightKg, sim.state.events, sim.alarms);
 
   return (
     <div class="debrief">
@@ -447,6 +448,37 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
           <LogList entries={sim.log} weightKg={sim.patient.weightKg} />
         )}
       </Card>
+
+      {sim.alarms.length > 0 && (
+        <Card
+          title="Every alarm this patient set off"
+          right={<span class="tiny muted">read against what you were doing at the time</span>}
+        >
+          <table class="data">
+            <thead>
+              <tr>
+                <th scope="col">From</th>
+                <th scope="col">For</th>
+                <th scope="col">Channel</th>
+                <th scope="col">Worst</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sim.alarms.map((a) => (
+                <tr key={a.id}>
+                  <td class="mono tiny">{clockText(a.from)}</td>
+                  <td class="mono tiny">{a.to === null ? 'still alarming' : clockText(a.to - a.from)}</td>
+                  <td>
+                    {a.label} {a.low ? 'low' : 'high'}
+                    {a.priority === 'medium' && <span class="tiny muted"> (caution)</span>}
+                  </td>
+                  <td class="num">{a.worst.toFixed(a.worst < 10 ? 1 : 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
 
       {sim.state.events.length > 0 && (
         <Card title="What happened to the patient">
@@ -553,6 +585,7 @@ function buildDebriefMarkdown(
   t: number,
   weightKg: number,
   events: SimEvent[],
+  alarms: AlarmEpisode[],
 ): string {
   const pref = getDoseUnits();
   const lines: string[] = [
@@ -593,6 +626,21 @@ function buildDebriefMarkdown(
     '| --- | ---: | ---: |',
     ...rows.map(([l, a, b]) => `| ${l} | ${a} | ${b} |`),
     '',
+    ...(alarms.length
+      ? [
+          '## Every alarm this patient set off',
+          '',
+          '| From | For | Channel | Worst |',
+          '| --- | --- | --- | ---: |',
+          ...alarms.map(
+            (a) =>
+              `| ${clockText(a.from)} | ${a.to === null ? 'still alarming' : clockText(a.to - a.from)} | ${a.label} ${
+                a.low ? 'low' : 'high'
+              }${a.priority === 'medium' ? ' (caution)' : ''} | ${a.worst.toFixed(a.worst < 10 ? 1 : 0)} |`,
+          ),
+          '',
+        ]
+      : []),
     ...(events.length
       ? ['## What happened to the patient', '', ...events.map((e) => `- ${clockText(e.t)} — **${e.text}.** ${e.consequence}`), '']
       : []),
