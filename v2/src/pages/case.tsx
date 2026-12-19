@@ -50,6 +50,13 @@ export function CasePage(props: { query: URLSearchParams }) {
   const [reference, setReference] = useState<DrugId | null>(null);
   const [explaining, setExplaining] = useState<ParameterSpec | null>(null);
 
+  // Changing stage replaces the whole page, so start at the top of the new one. Without this,
+  // "Start the clock" sits near the foot of a long admission page and the manage stage opens
+  // half way down itself, below the monitor the learner is meant to be reading.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [stage]);
+
   // A case that is already running (resumed from storage, or returned to) opens where it was.
   useEffect(() => {
     if (scenario && sim.scenarioId === scenario.id && sim.state.t > 0) setStage('manage');
@@ -297,16 +304,6 @@ function Manage(props: {
       )}
 
       <div class="manage-body">
-        <Card title="Trends" right={<span class="tiny muted">dashed line = this patient at admission</span>}>
-          <TrendChart
-            trend={sim.trend}
-            baseline={baselineValues}
-            markers={sim.log
-              .filter((e) => e.kind === 'drug' || e.kind === 'physiology' || e.kind === 'note')
-              .map((e) => ({ t: e.t, label: e.text }))}
-          />
-        </Card>
-
         <Card
           title="Infusions"
           right={
@@ -353,6 +350,16 @@ function Manage(props: {
 
         <Card title="Mechanism" right={<span class="tiny muted">read when something surprises you</span>}>
           <MechanismPanel />
+        </Card>
+
+        <Card title="Trends" right={<span class="tiny muted">dashed line = this patient at admission</span>}>
+          <TrendChart
+            trend={sim.trend}
+            baseline={baselineValues}
+            markers={sim.log
+              .filter((e) => e.kind === 'drug' || e.kind === 'physiology' || e.kind === 'note')
+              .map((e) => ({ t: e.t, label: e.text }))}
+          />
         </Card>
 
         <Card title="What has been done">

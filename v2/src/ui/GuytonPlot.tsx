@@ -13,7 +13,8 @@ export function GuytonPlot(props: { haemo: Solution; height?: number }) {
   const h = props.height ?? 190;
   const padL = 34;
   const padB = 26;
-  const padT = 8;
+  // Room above the plot for the unit label, so it does not sit on top of the highest tick.
+  const padT = 20;
   const padR = 6;
   const xs = curves.map((c) => c.pra);
   const maxFlow = Math.max(
@@ -31,7 +32,7 @@ export function GuytonPlot(props: { haemo: Solution; height?: number }) {
   const ticksY = [0, maxFlow / 2, maxFlow];
 
   return (
-    <div>
+    <div class="guyton">
       <svg viewBox={`0 0 ${w} ${h}`} class="chart" style="height:auto" role="img" aria-label="Venous return and cardiac function curves">
         <line x1={padL} x2={w - padR} y1={h - padB} y2={h - padB} stroke="var(--line-strong)" />
         <line x1={padL} x2={padL} y1={padT} y2={h - padB} stroke="var(--line-strong)" />
@@ -57,7 +58,7 @@ export function GuytonPlot(props: { haemo: Solution; height?: number }) {
         <text x={w - padR} y={h - 3} text-anchor="end" font-size="9" fill="var(--ink-faint)">
           right atrial pressure, mmHg
         </text>
-        <text x="2" y={padT + 6} font-size="9" fill="var(--ink-faint)">
+        <text x="2" y={padT - 8} font-size="9" fill="var(--ink-faint)">
           L/min
         </text>
       </svg>

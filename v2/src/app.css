@@ -1375,6 +1375,19 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
+.ceiling-note {
+  margin-top: 2px;
+}
+
+.ceiling-note > summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.ceiling-note > p {
+  margin: 4px 0 0;
+}
+
 .dose-slider {
   display: block;
   width: 100%;
@@ -1767,6 +1780,30 @@ details.other-drugs summary {
   details.other-drugs summary {
     scroll-margin-top: 54dvh;
   }
+}
+
+/* The Guyton plot is drawn in a 320-unit box. Stretched across a 900 px card its axis text is
+ * enormous and its strokes hairline, so it is held near its natural size and centred. */
+.guyton {
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+/* Reading measure. On a 1440 pt screen a paragraph that fills the card is about 200 characters
+ * wide, and the eye loses its place on the way back to the start of the next line. Prose is capped
+ * near 90 characters; tables, charts, monitors and controls keep the full width. */
+main p,
+main li,
+main .small {
+  max-width: 92ch;
+}
+
+/* Except where the full width is the point: a cell's text is already inside a column. */
+main td p,
+main td li,
+main .vital .small,
+main .monitor .small {
+  max-width: none;
 }
 
 /* ---------- wide screens ---------- */

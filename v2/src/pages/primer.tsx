@@ -65,7 +65,7 @@ export function PrimerPage() {
   const sim = useSim();
 
   return (
-    <div class="page">
+    <main class="page">
       <h1 class="visually-first">Cardiovascular physiology primer</h1>
 
       <Card>
@@ -339,6 +339,6 @@ export function PrimerPage() {
           </a>
         </div>
       </Section>
-    </div>
+    </main>
   );
 }

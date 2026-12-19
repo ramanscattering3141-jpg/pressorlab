@@ -14,6 +14,19 @@ import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine
 import type { PumpSetting } from '../store';
 import { loadingDose, useSim } from '../store';
 
+/** The first sentence of a note, for a caption that is read every time the control is used. */
+function firstSentence(note: string): string {
+  // A full stop that ends a sentence, not the one inside "2.4": it has to be followed by a space
+  // or be the end of the note.
+  const m = note.match(/^[\s\S]*?\.(?=\s|$)/);
+  return m ? m[0] : note;
+}
+
+/** Whatever follows it, so a one-sentence note does not get a disclosure triangle with nothing in it. */
+function rest(note: string): string {
+  return note.slice(firstSentence(note).length).trim();
+}
+
 function Receptors(props: { id: DrugId; activity: Record<Receptor, number> }) {
   const drug = DRUGS[props.id];
   const shown = RECEPTORS.filter((r) => drug.receptors[r]);
@@ -239,8 +252,16 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
                 ? `extended range, above the ${institutional.institution} maximum of ${formatDose(drug, institutional.max)} ${drug.doseUnit}`
                 : `${institutional.institution} maximum (${institutional.source})`
               : drug.doseRange.rangeNote
-                ? drug.doseRange.rangeNote
-                : 'educational range; no institutional maximum has been entered for this drug, so the wider teaching range is shown'}
+                ? firstSentence(drug.doseRange.rangeNote)
+                : 'educational range; no institutional maximum has been entered for this drug'}
+            {drug.doseRange.rangeNote && !institutional && rest(drug.doseRange.rangeNote) && (
+              // The whole provenance belongs on the page, not in a tooltip, but it is four lines of
+              // it and the control is read far more often than the provenance is.
+              <details class="ceiling-note">
+                <summary>Where this ceiling comes from</summary>
+                <p>{drug.doseRange.rangeNote}</p>
+              </details>
+            )}
           </span>
         </span>
       </div>
