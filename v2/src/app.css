@@ -1478,6 +1478,15 @@ details.other-drugs summary {
   gap: 4px;
 }
 
+/* The reference button is secondary to the pump above it. On a phone it stays full width, where a
+   wide tap target is worth more than the restraint; on a wider screen a full-width slab between
+   every pump reads as loudly as the pumps themselves, so it shrinks to its own text. */
+@media (min-width: 760px) {
+  .pump-wrap > .btn {
+    justify-self: end;
+  }
+}
+
 .other-drugs {
   margin-top: 10px;
 }

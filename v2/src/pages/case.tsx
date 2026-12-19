@@ -19,6 +19,7 @@ import { MechanismPanel } from '../ui/MechanismPanel';
 import { PhysioPanel } from '../ui/PhysioPanel';
 import { TrendChart } from '../ui/TrendChart';
 import { Predict } from '../ui/Predict';
+import { institutionalCeiling } from '../ui/ceilings';
 import { doseLine, getDoseUnits, useDoseUnits } from '../ui/units';
 import { Card, clockText, RefList } from '../ui/kit';
 import type { ParameterSpec } from '../ui/ranges';
@@ -326,7 +327,7 @@ function Manage(props: {
                     props.setDrawer('reference');
                   }}
                 >
-                  Reference: {DRUGS[id].short}
+                  {DRUGS[id].name} reference
                 </button>
               </div>
             ))}
@@ -339,6 +340,14 @@ function Manage(props: {
               ))}
             </div>
           </details>
+          {DRUG_IDS.some((id) => !institutionalCeiling(id)) && (
+            // Said once for the whole list. Every pump used to carry this sentence, which put the
+            // same twelve words on the screen five times and buried the part that differs: the range.
+            <p class="tiny muted" style="margin:10px 0 0">
+              Where a pump says <em>educational range</em>, no institutional maximum has been entered for that drug
+              yet, so the wider teaching range is in force. See About for why.
+            </p>
+          )}
         </Card>
 
         <Card

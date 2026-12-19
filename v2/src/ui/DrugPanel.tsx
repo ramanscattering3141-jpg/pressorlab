@@ -310,7 +310,9 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
                 : `${institutional.institution} maximum (${institutional.source})`
               : drug.doseRange.rangeNote
                 ? firstSentence(drug.doseRange.rangeNote)
-                : 'educational range; no institutional maximum has been entered for this drug'}
+                : // Why no institutional maximum has been entered is said once, under the list of
+                  // pumps, rather than five times over. The word here still marks what the range is.
+                  'educational range'}
             {drug.doseRange.rangeNote && !institutional && rest(drug.doseRange.rangeNote) && (
               // The whole provenance belongs on the page, not in a tooltip, but it is four lines of
               // it and the control is read far more often than the provenance is.
