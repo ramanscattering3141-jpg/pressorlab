@@ -1,26 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { href, useLocation } from './router';
 import { scenarioById } from './engine/scenarios';
-import { SimContext, useSimulation, SPEEDS, type Speed } from './store';
+import { SimContext, useSimulation } from './store';
 import { applyTheme, loadTheme, type Theme } from './ui/theme';
-import { clockText, Seg } from './ui/kit';
+import { Seg } from './ui/kit';
+import { Acknowledgement } from './ui/Ack';
 import { PrimerPage } from './pages/primer';
-import { SimPage } from './pages/sim';
+import { CasePage } from './pages/case';
 import { PhysiologyPage } from './pages/physiology';
-import { ScenariosPage } from './pages/scenarios';
 import { ComparePage } from './pages/compare';
 import { EvidencePage } from './pages/evidence';
 import { ModelPage } from './pages/model';
 import { AboutPage } from './pages/about';
 
+// Seven tabs became six. The simulator and the scenarios are one page now (pages/case.tsx), the
+// physiology laboratory is both a drawer inside a case and the Sandbox tab, and "The model" is
+// reached from About rather than carrying a tab of its own.
 const TABS: Array<{ path: string; label: string }> = [
   { path: '/', label: 'Primer' },
-  { path: '/sim', label: 'Simulator' },
-  { path: '/scenarios', label: 'Cases' },
-  { path: '/physiology', label: 'Physiology lab' },
+  { path: '/cases', label: 'Cases' },
+  { path: '/sandbox', label: 'Sandbox' },
   { path: '/compare', label: 'Compare' },
   { path: '/evidence', label: 'Evidence' },
-  { path: '/model', label: 'The model' },
   { path: '/about', label: 'About' },
 ];
 
@@ -28,6 +29,7 @@ export function App() {
   const sim = useSimulation();
   const loc = useLocation();
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const [menuOpen, setMenuOpen] = useState(false);
   const applied = useRef(new Set<string>());
 
   useEffect(() => applyTheme(theme), [theme]);
@@ -62,12 +64,11 @@ export function App() {
   // and update on their own.
   const page = useMemo(() => {
     switch (loc.path) {
-      case '/sim':
-        return <SimPage />;
+      case '/cases':
+        return <CasePage query={loc.query} />;
+      case '/sandbox':
       case '/physiology':
         return <PhysiologyPage />;
-      case '/scenarios':
-        return <ScenariosPage query={loc.query} />;
       case '/compare':
         return <ComparePage />;
       case '/evidence':
@@ -84,6 +85,7 @@ export function App() {
   return (
     <SimContext.Provider value={sim}>
       <div class="shell">
+        <Acknowledgement />
         <header class="topbar">
           <a class="brand" href={href('/')}>
             <span>
@@ -99,38 +101,45 @@ export function App() {
             ))}
           </nav>
           <span class="spacer" />
-          <span class="clock" title="Simulation clock">
-            {clockText(sim.state.t)}
-          </span>
-          <button
-            type="button"
-            class={`btn tiny ${sim.running ? 'on' : ''}`}
-            onClick={() => sim.setRunning(!sim.running)}
-          >
-            {sim.running ? 'Pause' : 'Run'}
-          </button>
-          <Seg
-            label="Speed"
-            options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
-            value={sim.speed}
-            onChange={(s) => sim.setSpeed(s as Speed)}
-          />
-          <button type="button" class="btn tiny" onClick={() => sim.skipMinutes(5)} title="Advance the clock five minutes, for the slower drugs">
-            +5 min
-          </button>
-          <button type="button" class="btn tiny" onClick={() => sim.reset()} title="Back to a healthy adult with no infusions">
-            Reset
-          </button>
-          <Seg
-            label="Colour theme"
-            options={[
-              { value: 'auto', label: 'Auto' },
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' },
-            ]}
-            value={theme}
-            onChange={(t) => setTheme(t as Theme)}
-          />
+          <div class="topbar-menu">
+            <button
+              type="button"
+              class="btn tiny"
+              aria-expanded={menuOpen}
+              aria-haspopup="true"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              Settings
+            </button>
+            {menuOpen && (
+              <div class="menu" role="menu">
+                <Seg
+                  label="Colour theme"
+                  options={[
+                    { value: 'auto', label: 'Auto' },
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                  ]}
+                  value={theme}
+                  onChange={(t) => setTheme(t as Theme)}
+                />
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => {
+                    sim.reset();
+                    setMenuOpen(false);
+                  }}
+                  title="Back to a healthy adult with no infusions"
+                >
+                  Reset to a healthy adult
+                </button>
+                <a class="btn" href={href('/model')} onClick={() => setMenuOpen(false)}>
+                  What the model assumes
+                </a>
+              </div>
+            )}
+          </div>
         </header>
         {page}
         <footer class="foot">

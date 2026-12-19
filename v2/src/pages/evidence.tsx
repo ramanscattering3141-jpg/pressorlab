@@ -158,7 +158,7 @@ export function EvidencePage(props: { query: URLSearchParams }) {
             <RefList ids={content.refs} />
           </details>
           <p class="tiny">
-            <a href={href('/sim')}>Open the simulator</a> and titrate it, or{' '}
+            <a href={href('/cases')}>Open the simulator</a> and titrate it, or{' '}
             <a href={href('/compare')}>compare it against the others</a> in the same patient.
           </p>
         </Card>

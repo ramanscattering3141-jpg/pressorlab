@@ -35,6 +35,19 @@ export interface Scenario {
   stages?: ScenarioStage[];
   /** Reference keys from content/refs.ts. */
   refs: string[];
+  /**
+   * What you are titrating to in this patient, and why. Targets belong to the case, not to the
+   * monitor: 65 mmHg in septic shock and a higher pressure in right ventricular failure are both
+   * right, for different reasons, and a monitor that carried one number could only be wrong about
+   * the other.
+   */
+  targets: {
+    map?: number;
+    cardiacIndex?: number;
+    svo2?: number;
+    /** One or two sentences a learner can disagree with. */
+    rationale: string;
+  };
 }
 
 const base = (over: Partial<PatientParams>): PatientParams => ({ ...NORMAL, ...over });
@@ -90,6 +103,11 @@ export const SCENARIOS: Scenario[] = [
           'A repeat echocardiogram now shows a globally hypokinetic, dilated left ventricle. The same vasopressor dose is producing a lower cardiac output than it was twenty minutes ago.',
       },
     ],
+    targets: {
+      map: 65,
+      rationale:
+        'A mean arterial pressure of 65 mmHg is the starting target in the Surviving Sepsis Campaign recommendations. It is a starting point, not a law: the 65 trial found permissive hypotension in older patients was not worse, and a chronically hypertensive patient may need more pressure to make urine. Mixed venous saturation and lactate tell you whether the pressure you reached bought any perfusion.',
+    },
     refs: ['ssc2026', 'debacker2010', 'russell2008', 'gordon2016', 'levy2005', 'persichini2012', 'monnet2011'],
   },
 
@@ -137,6 +155,12 @@ export const SCENARIOS: Scenario[] = [
       'DOREMI randomised 192 patients with cardiogenic shock to milrinone or dobutamine and found no difference in the primary composite outcome. The honest summary is that the choice between them is not settled by outcome data.',
       'The 2026 Surviving Sepsis Campaign guidelines say explicitly that the data were insufficient to recommend dobutamine over milrinone or the reverse — the same conclusion from a different panel.',
     ],
+    targets: {
+      map: 65,
+      cardiacIndex: 2.2,
+      rationale:
+        'Two targets, because pressure and flow are different objectives here and can move in opposite directions. Enough pressure to perfuse the coronaries, and enough index to perfuse everything else. If you are meeting the pressure target while the index and the mixed venous saturation fall, you are treating the monitor.',
+    },
     refs: ['mathew2021', 'levy2018', 'leopold2018', 'ssc2026', 'sunagawa1983', 'suga1974'],
   },
 
@@ -181,6 +205,11 @@ export const SCENARIOS: Scenario[] = [
       'Vasopressin raises systemic resistance with much less effect on the human pulmonary artery than on systemic arteries (Currigan 2014), which is the pharmacological argument for using it to support systemic pressure in right ventricular failure. The argument is mechanistic; there is no outcome trial behind it.',
       'Noradrenaline improved cardiac output in an experimental model of acute right ventricular afterload where volume loading did not (Ghignone 1984). Supporting the systemic pressure supports right ventricular coronary perfusion.',
     ],
+    targets: {
+      map: 75,
+      rationale:
+        'A higher pressure target than in septic shock, and for a specific reason: the right ventricle is perfused by the systemic pressure, so letting the mean arterial pressure fall towards the pulmonary pressure starves the ventricle that is already failing (Ghignone 1984). The number is a judgement, not a trial result.',
+    },
     refs: ['currigan2014', 'ghignone1984', 'ssc2026'],
   },
 
@@ -223,6 +252,11 @@ export const SCENARIOS: Scenario[] = [
       'A vasoconstrictor raises mean systemic filling pressure by recruiting unstressed volume, so it genuinely does raise venous return for a time. What it cannot do is add oxygen-carrying capacity, and the model shows it: oxygen delivery is the product of cardiac output and arterial oxygen content, and a vasoconstrictor improves neither in a patient who is this anaemic.',
       'Watch the mixed venous saturation and the lactate rather than the mean arterial pressure. They are what separates a pressure that has been restored from a circulation that has been restored.',
     ],
+    targets: {
+      map: 65,
+      rationale:
+        'A pressure target is the least useful thing on this screen in a bleeding patient. The pressure is being held up by reflex vasoconstriction and will stay near normal until a large fraction of the volume is gone. What you are actually titrating to is a lactate and a mixed venous saturation that are coming down, and the thing that moves them is blood.',
+    },
     refs: ['ssc2026', 'hollenberg2011'],
   },
 
@@ -271,6 +305,12 @@ export const SCENARIOS: Scenario[] = [
       'β-blockade shifts the argument towards milrinone, whose site of action is downstream of the β receptor. That is a mechanistic argument; the trials have not tested it.',
       'Epinephrine can do both jobs with one drug, which is why the guidelines allow it as a single agent. The price is tachycardia, arrhythmia risk, a raised myocardial oxygen demand and a lactate that becomes hard to interpret.',
     ],
+    targets: {
+      map: 65,
+      svo2: 65,
+      rationale:
+        'The pressure target is easy to hit here and tells you almost nothing. The mixed venous saturation is the one that distinguishes a patient whose perfusion improved from a patient whose monitor improved.',
+    },
     refs: ['ssc2026', 'annane2007', 'myburgh2008', 'mathew2021', 'levy2005'],
   },
 ];

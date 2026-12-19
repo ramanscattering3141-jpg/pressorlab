@@ -145,16 +145,74 @@ export function useSim(): Sim {
 
 const TREND_SECONDS = 1800;
 
+/* ------------------------------------------------------------------ persistence
+ *
+ * A reload used to lose everything: the patient, the infusions, the clock and the action log that
+ * the debrief is built from. The session is saved to local storage a few times a minute and on the
+ * way out, and restored on load. Nothing is sent anywhere — this is the browser's own storage.
+ */
+
+const SAVE_KEY = 'pressorlab-v2-session';
+const SAVE_VERSION = 2;
+
+interface SavedSession {
+  version: number;
+  patient: PatientParams;
+  pumps: Pumps;
+  state: SimState;
+  scenarioId: string | null;
+  log: LogEntry[];
+  trend: TrendPoint[];
+  savedAt: number;
+}
+
+function saveSession(data: Omit<SavedSession, 'version' | 'savedAt'>) {
+  try {
+    window.localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...data, version: SAVE_VERSION, savedAt: Date.now() } satisfies SavedSession),
+    );
+  } catch {
+    // Storage full, or turned off. The session simply will not resume.
+  }
+}
+
+function loadSession(): SavedSession | null {
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedSession;
+    if (parsed.version !== SAVE_VERSION) return null;
+    // A state from a different engine shape would be worse than no state at all.
+    if (typeof parsed.state?.t !== 'number' || !parsed.patient || !parsed.pumps) return null;
+    if (typeof parsed.state.lungWater !== 'number' || typeof parsed.state.lvPerfusion !== 'number') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSession() {
+  try {
+    window.localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // Nothing to do.
+  }
+}
+
 /** Creates the running simulation. Called once, by the application shell. */
 export function useSimulation(): Sim {
-  const [patient, setPatientState] = useState<PatientParams>(NORMAL);
-  const [pumps, setPumps] = useState<Pumps>(() => defaultPumps(NORMAL.weightKg));
-  const [state, setState] = useState<SimState>(() => settle(NORMAL).state);
-  const [running, setRunning] = useState(true);
+  const restored = useMemo(loadSession, []);
+  const [patient, setPatientState] = useState<PatientParams>(restored?.patient ?? NORMAL);
+  const [pumps, setPumps] = useState<Pumps>(() => restored?.pumps ?? defaultPumps(NORMAL.weightKg));
+  const [state, setState] = useState<SimState>(() => restored?.state ?? settle(NORMAL).state);
+  // A restored session comes back paused. Returning to a tab to find the clock has been running
+  // without you is not a thing a simulator should do.
+  const [running, setRunning] = useState(!restored);
   const [speed, setSpeed] = useState<Speed>(5);
-  const [trend, setTrend] = useState<TrendPoint[]>([]);
-  const [log, setLog] = useState<LogEntry[]>([]);
-  const [scenarioId, setScenarioId] = useState<string | null>(null);
+  const [trend, setTrend] = useState<TrendPoint[]>(restored?.trend ?? []);
+  const [log, setLog] = useState<LogEntry[]>(restored?.log ?? []);
+  const [scenarioId, setScenarioId] = useState<string | null>(restored?.scenarioId ?? null);
   const [prediction, setPrediction] = useState<Sim['prediction']>(null);
   const [baseline, setBaseline] = useState<Frame>(() => settle(NORMAL).frame);
 
@@ -166,7 +224,13 @@ export function useSimulation(): Sim {
   const speedRef = useRef<Speed>(speed);
   const [loading, setLoading] = useState<Loading>({});
   const loadingRef = useRef<Loading>(loading);
-  const logIdRef = useRef(1);
+  const logIdRef = useRef((restored?.log?.[0]?.id ?? 0) + 1);
+  const scenarioRef = useRef(scenarioId);
+  const logRef = useRef(log);
+  const trendRef = useRef(trend);
+  scenarioRef.current = scenarioId;
+  logRef.current = log;
+  trendRef.current = trend;
   loadingRef.current = loading;
   patientRef.current = patient;
   pumpsRef.current = pumps;
@@ -227,6 +291,28 @@ export function useSimulation(): Sim {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Save the session periodically and on the way out.
+  useEffect(() => {
+    const save = () =>
+      saveSession({
+        patient: patientRef.current,
+        pumps: pumpsRef.current,
+        state: stateRef.current,
+        scenarioId: scenarioRef.current,
+        log: logRef.current,
+        trend: trendRef.current,
+      });
+    const timer = window.setInterval(save, 15000);
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', save);
+      save();
+    };
   }, []);
 
   const pushLog = (entry: Omit<LogEntry, 'id'>) => {

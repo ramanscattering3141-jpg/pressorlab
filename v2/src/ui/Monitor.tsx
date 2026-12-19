@@ -1,111 +1,191 @@
 // The patient monitor. It displays what the engine calculated and nothing else.
+//
+// Three things make this version 2 rather than version 1:
+//
+//  - Every number is declared in ui/ranges.ts as a reference range, a target, or context only, and
+//    is drawn differently in each case. A single "ideal range" would mis-teach about half of them.
+//  - The risk indices the engine has always computed are on the screen. They used to be calculated
+//    every frame and read by nothing.
+//  - Channels a real anaesthesia monitor carries, and this model does not compute, are drawn in
+//    their slot and marked "not modelled". Nothing is synthesised. A drawn capnogram that no gas
+//    model produced would destroy the only property that makes this tool defensible.
 
 import { Waveform } from './Waveform';
 import type { Frame } from '../engine/simulate';
+import { bsa } from '../engine/simulate';
 import { clockText } from './kit';
 import { setDisplay } from './display';
 import { useDisplay } from './useDisplay';
+import { PARAMETERS, positionInRange, type ParameterSpec } from './ranges';
+
+export interface MonitorTargets {
+  map?: number;
+  cardiacIndex?: number;
+  svo2?: number;
+  rationale?: string;
+}
 
 type Level = '' | 'caution' | 'alarm';
 
-/**
- * Out-of-range states are marked by a symbol as well as a colour. Around 8% of men have a
- * red-green colour vision deficiency, so colour on its own is not a safe carrier of meaning.
- */
+/** Out-of-range states carry a symbol as well as a colour: colour alone is not a safe signal. */
 function cue(level: Level, low: boolean): string {
   if (!level) return '';
   return low ? '▼' : '▲';
 }
 
-function Vital(props: {
-  label: string;
-  value: string;
-  unit?: string;
-  level?: Level;
-  low?: boolean;
-  title?: string;
-}) {
-  const level = props.level ?? '';
-  const mark = cue(level, props.low ?? false);
+function band(v: number, cautionLow: number, alarmLow: number, cautionHigh: number, alarmHigh: number) {
+  if (v <= alarmLow) return { level: 'alarm' as Level, low: true };
+  if (v >= alarmHigh) return { level: 'alarm' as Level, low: false };
+  if (v <= cautionLow) return { level: 'caution' as Level, low: true };
+  if (v >= cautionHigh) return { level: 'caution' as Level, low: false };
+  return { level: '' as Level, low: false };
+}
+
+function RangeBar(props: { spec: ParameterSpec; value: number; target?: number }) {
+  if (props.spec.kind === 'context') {
+    return <div class="range-bar context" title="No target exists for this number. Read its direction, not its value." />;
+  }
+  const pos = positionInRange(props.spec, props.value);
+  if (props.spec.kind === 'target') {
+    if (props.target === undefined) return <div class="range-bar context" />;
+    // The target bar is drawn around the case's own target, half of it either side.
+    const span = Math.max(10, props.target * 0.5);
+    const p = Math.max(0, Math.min(1, (props.value - (props.target - span)) / (2 * span)));
+    const t = 0.5;
+    return (
+      <div class="range-bar target" title={`Target ${props.target} ${props.spec.unit}`}>
+        <span class="marker" style={`left:${(p * 100).toFixed(1)}%`} />
+        <span class="target-tick" style={`left:${(t * 100).toFixed(1)}%`} />
+      </div>
+    );
+  }
+  if (pos === null) return <div class="range-bar context" />;
   return (
-    <div class={`vital ${level}`} title={props.title}>
-      <div class="label">
-        {props.label}
-        {props.unit && <span class="unit">{props.unit}</span>}
-      </div>
-      <div class="value">
-        {props.value}
-        {mark && (
-          <span class="cue" aria-label={level === 'alarm' ? 'outside the alarm range' : 'outside the usual range'}>
-            {mark}
-          </span>
-        )}
-      </div>
+    <div class="range-bar reference" title={`Reference ${props.spec.low}–${props.spec.high} ${props.spec.unit}`}>
+      <span class="band" />
+      <span class="marker" style={`left:${(pos * 100).toFixed(1)}%`} />
     </div>
   );
 }
 
-interface Banded {
-  level: Level;
-  low: boolean;
+function Vital(props: {
+  spec: ParameterSpec;
+  value: number;
+  text: string;
+  level?: Level;
+  low?: boolean;
+  target?: number;
+  onExplain?: (spec: ParameterSpec) => void;
+}) {
+  const level = props.level ?? '';
+  const mark = cue(level, props.low ?? false);
+  const kind = props.spec.kind;
+  return (
+    <button
+      type="button"
+      class={`vital ${level} ${kind}`}
+      onClick={() => props.onExplain?.(props.spec)}
+      aria-label={`${props.spec.label} ${props.text} ${props.spec.unit}. ${kind === 'context' ? 'No target; context only.' : ''} Tap for what this number is.`}
+    >
+      <span class="label">
+        {props.spec.label}
+        {props.spec.unit && <span class="unit">{props.spec.unit}</span>}
+      </span>
+      <span class="value">
+        {props.text}
+        {mark && <span class="cue">{mark}</span>}
+      </span>
+      <RangeBar spec={props.spec} value={props.value} target={props.target} />
+    </button>
+  );
 }
 
-function band(v: number, cautionLow: number, alarmLow: number, cautionHigh: number, alarmHigh: number): Banded {
-  if (v <= alarmLow) return { level: 'alarm', low: true };
-  if (v >= alarmHigh) return { level: 'alarm', low: false };
-  if (v <= cautionLow) return { level: 'caution', low: true };
-  if (v >= cautionHigh) return { level: 'caution', low: false };
-  return { level: '', low: false };
+/** A channel a real monitor carries that this model does not compute. Drawn, never synthesised. */
+function NotModelled(props: { label: string; note: string }) {
+  return (
+    <div class="vital not-modelled" title={props.note}>
+      <span class="label">{props.label}</span>
+      <span class="value">—</span>
+      <span class="nm">not modelled</span>
+    </div>
+  );
 }
 
-export function Monitor(props: { frame: Frame; showDetail?: boolean; static?: boolean }) {
+export function Monitor(props: {
+  frame: Frame;
+  weightKg: number;
+  targets?: MonitorTargets;
+  showDetail?: boolean;
+  static?: boolean;
+  onExplain?: (spec: ParameterSpec) => void;
+}) {
   const h = props.frame.haemo;
   const display = useDisplay();
   const detail = props.showDetail ?? display.density === 'full';
   const trace = display.trace && !props.static;
+  const ci = h.cardiacOutput / bsa(props.weightKg);
+  const P = PARAMETERS;
+  const explain = props.onExplain;
+
   return (
     <div class="monitor">
       <div class="monitor-grid">
-        <Vital label="HR" value={h.heartRate.toFixed(0)} unit="/min" {...band(h.heartRate, 50, 40, 120, 150)} title="Heart rate" />
+        <Vital spec={P.heartRate} value={h.heartRate} text={h.heartRate.toFixed(0)} {...band(h.heartRate, 50, 40, 120, 150)} onExplain={explain} />
         <Vital
-          label="ABP"
-          value={`${h.systolic.toFixed(0)}/${h.diastolic.toFixed(0)}`}
+          spec={{ ...P.map, label: 'ABP', unit: 'mmHg' }}
+          value={h.systolic}
+          text={`${h.systolic.toFixed(0)}/${h.diastolic.toFixed(0)}`}
           {...band(h.systolic, 90, 75, 180, 210)}
-          title="Systolic and diastolic arterial pressure"
+          target={props.targets?.map}
+          onExplain={explain}
         />
-        <Vital label="MAP" value={h.map.toFixed(0)} unit="mmHg" {...band(h.map, 65, 55, 110, 130)} title="Mean arterial pressure" />
-        <Vital label="CO" value={h.cardiacOutput.toFixed(1)} unit="L/min" {...band(h.cardiacOutput, 3.5, 2.5, 9, 12)} title="Cardiac output" />
-        <Vital label="SV" value={h.strokeVolume.toFixed(0)} unit="mL" {...band(h.strokeVolume, 45, 30, 140, 170)} title="Stroke volume" />
         <Vital
-          label="SVR"
-          value={h.svr.toFixed(0)}
-          unit="dyn·s·cm⁻⁵"
-          {...band(h.svr, 700, 500, 1600, 2200)}
-          title="Systemic vascular resistance"
+          spec={P.map}
+          value={h.map}
+          text={h.map.toFixed(0)}
+          {...band(h.map, props.targets?.map ?? 65, (props.targets?.map ?? 65) - 10, 110, 130)}
+          target={props.targets?.map}
+          onExplain={explain}
         />
-        <Vital label="CVP" value={h.cvp.toFixed(0)} unit="mmHg" {...band(h.cvp, -99, -99, 12, 18)} title="Central venous pressure" />
-        <Vital label="Lactate" value={h.lactate.toFixed(1)} unit="mmol/L" {...band(h.lactate, -99, -99, 2, 4)} title="Arterial lactate" />
+        <Vital spec={P.cardiacOutput} value={h.cardiacOutput} text={h.cardiacOutput.toFixed(1)} {...band(h.cardiacOutput, 3.5, 2.5, 9, 12)} onExplain={explain} />
+        <Vital spec={P.cardiacIndex} value={ci} text={ci.toFixed(1)} {...band(ci, 2.2, 1.8, 4.5, 6)} target={props.targets?.cardiacIndex} onExplain={explain} />
+        <Vital spec={P.strokeVolume} value={h.strokeVolume} text={h.strokeVolume.toFixed(0)} {...band(h.strokeVolume, 45, 30, 140, 170)} onExplain={explain} />
+        <Vital spec={P.svr} value={h.svr} text={h.svr.toFixed(0)} {...band(h.svr, 700, 500, 1600, 2200)} onExplain={explain} />
+        <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band(h.cvp, -99, -99, 12, 18)} onExplain={explain} />
+        <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band(h.sao2 * 100, 94, 90, 999, 999)} onExplain={explain} />
+        <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band(h.lactate, -99, -99, 2, 4)} onExplain={explain} />
         {detail && (
           <>
+            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band(h.wedge, -99, -99, 18, 25)} onExplain={explain} />
+            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band(h.pvr, -99, -99, 250, 400)} onExplain={explain} />
             <Vital
-              label="PAOP"
-              value={h.wedge.toFixed(0)}
-              unit="mmHg"
-              {...band(h.wedge, -99, -99, 18, 25)}
-              title="Pulmonary artery occlusion pressure (left-sided filling pressure)"
-            />
-            <Vital label="PVR" value={h.pvr.toFixed(0)} unit="dyn·s·cm⁻⁵" {...band(h.pvr, -99, -99, 250, 400)} title="Pulmonary vascular resistance" />
-            <Vital
-              label="SvO₂"
-              value={(h.svo2 * 100).toFixed(0)}
-              unit="%"
+              spec={P.svo2}
+              value={h.svo2 * 100}
+              text={(h.svo2 * 100).toFixed(0)}
               {...band(h.svo2 * 100, 60, 50, 999, 999)}
-              title="Mixed venous oxygen saturation"
+              target={props.targets?.svo2}
+              onExplain={explain}
             />
+            <Vital spec={P.coupling} value={h.coupling} text={h.coupling.toFixed(2)} onExplain={explain} />
+            <NotModelled label="EtCO₂" note="Ventilation and gas exchange are not modelled in this version. A capnogram drawn without a gas model would be a picture, not a measurement." />
+            <NotModelled label="Temp" note="Thermal physiology is not modelled in this version." />
           </>
         )}
       </div>
+
       {trace && <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />}
+
+      <div class="risk-row">
+        <Risk label="Arrhythmia" value={props.frame.arrhythmiaRisk} note="Rises with β₁ drive and with heart rate. The model does not yet produce an arrhythmia; it tells you the substrate is being built." />
+        <Risk label="Digital/mesenteric" value={props.frame.ischaemiaRisk} note="Cumulative α₁ and V₁ₐ exposure. This is where the cost of a vasoconstrictor shows up that the blood pressure never does." />
+        {props.frame.pulmonaryOedema && (
+          <span class="risk flag" title={`Extravascular lung water ${props.frame.lungWater.toFixed(0)} mL, shunting ${(h.shunt * 100).toFixed(0)}% of pulmonary blood flow past flooded alveoli`}>
+            Pulmonary oedema · shunt {(h.shunt * 100).toFixed(0)}%
+          </span>
+        )}
+        {props.frame.oxygenDebt && <span class="risk flag" title="Oxygen consumption has become supply-dependent">Oxygen debt</span>}
+      </div>
+
       <div class="sweep">
         <div class="sweep-controls">
           <button
@@ -122,14 +202,27 @@ export function Monitor(props: { frame: Frame; showDetail?: boolean; static?: bo
             class={`btn tiny ${display.density === 'full' ? 'on' : ''}`}
             aria-pressed={display.density === 'full'}
             onClick={() => setDisplay({ density: display.density === 'full' ? 'focused' : 'full' })}
-            title="Focused shows eight numbers. Full adds PAOP, PVR and SvO₂."
           >
             {display.density === 'full' ? 'Full display' : 'Focused display'}
           </button>
         </div>
-        <span class="sweep-label">{trace ? 'Arterial pressure · 6 s sweep' : 'Trace hidden'}</span>
+        <span class="sweep-label">{trace ? 'ABP · 6 s' : 'Trace hidden'}</span>
         <span>{clockText(props.frame.state.t)}</span>
       </div>
     </div>
+  );
+}
+
+function Risk(props: { label: string; value: number; note: string }) {
+  const pct = Math.round(Math.max(0, Math.min(1, props.value)) * 100);
+  const level = pct >= 60 ? 'alarm' : pct >= 30 ? 'caution' : '';
+  return (
+    <span class={`risk ${level}`} title={props.note}>
+      {props.label}
+      <span class="risk-meter" aria-hidden="true">
+        <span style={`width:${pct}%`} />
+      </span>
+      <span class="risk-value">{pct}%</span>
+    </span>
   );
 }

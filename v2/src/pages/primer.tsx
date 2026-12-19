@@ -12,7 +12,7 @@ import { useSim } from '../store';
 import { DRUGS } from '../engine/pharmacology';
 import { DRUG_IDS } from '../engine/types';
 import { scenarioById } from '../engine/scenarios';
-import { Card, Disclaimer, RefLink, RefList } from '../ui/kit';
+import { Card, RefLink, RefList } from '../ui/kit';
 import { Monitor } from '../ui/Monitor';
 import { PvLoop } from '../ui/PvLoop';
 import { GuytonPlot } from '../ui/GuytonPlot';
@@ -67,7 +67,6 @@ export function PrimerPage() {
   return (
     <div class="page">
       <h1 class="visually-first">Cardiovascular physiology primer</h1>
-      <Disclaimer />
 
       <Card>
         <p class="lead">
@@ -76,13 +75,13 @@ export function PrimerPage() {
           them, and the haemodynamic fingerprint of each kind of shock. Then open a case and try to break it.
         </p>
         <div class="row-actions">
-          <a class="btn primary" href={href('/sim')}>
-            Open the simulator
+          <a class="btn primary" href={href('/cases')}>
+            Open a case
           </a>
-          <a class="btn" href={href('/scenarios')}>
+          <a class="btn" href={href('/cases')}>
             Go to the cases
           </a>
-          <a class="btn" href={href('/physiology')}>
+          <a class="btn" href={href('/sandbox')}>
             Physiology laboratory
           </a>
         </div>
@@ -287,13 +286,13 @@ export function PrimerPage() {
                     class="btn primary"
                     onClick={() => {
                       sim.loadScenario(scenario.id, scenario.params, scenario.title);
-                      navigate('/sim');
+                      navigate('/cases?case=' + scenario.id);
                     }}
                   >
                     Load this patient and titrate
                   </button>
                 )}
-                <a class="btn" href={href('/scenarios', { case: p.scenarioId })}>
+                <a class="btn" href={href('/cases', { case: p.scenarioId })}>
                   Read the full case
                 </a>
               </div>
@@ -315,7 +314,7 @@ export function PrimerPage() {
         title="5 · The same physiology, drawn live"
         lead="Two plots of the patient running right now. Change something and watch which curve moves."
       >
-        <Monitor frame={sim.frame} />
+        <Monitor frame={sim.frame} weightKg={sim.patient.weightKg} />
         <div class="two-up">
           <Card title="Pressure–volume loop, left ventricle">
             <PvLoop frame={sim.frame} />
@@ -335,7 +334,7 @@ export function PrimerPage() {
           </Card>
         </div>
         <div class="row-actions">
-          <a class="btn primary" href={href('/sim')}>
+          <a class="btn primary" href={href('/cases')}>
             Now go and titrate something
           </a>
         </div>

@@ -14,7 +14,7 @@
   --line-strong: #b4c4ce;
   --ink: #16252e;
   --ink-soft: #4b6271;
-  --ink-faint: #76909f;
+  --ink-faint: #637885;
   --accent: #0b6e8a;
   --accent-soft: #e2f0f5;
 
@@ -27,18 +27,27 @@
   --trace-cvp: #49bfc9;
 
   --good: #1d7a4c;
-  --warn: #a86a05;
+  --warn: #a66804;
   --bad: #b03232;
   --good-bg: #e3f3ea;
   --warn-bg: #faeed6;
   --bad-bg: #f8e3e3;
 
+  /* Saturated versions: strokes and fills on charts, where 3:1 against the background is the bar. */
   --dr-ne: #4f8ef7;
   --dr-epi: #e05c5c;
-  --dr-dob: #d98c2b;
+  --dr-dob: #c47d26;
   --dr-mil: #c062c9;
   --dr-vaso: #2fa39b;
   --dr-phe: #8a8f3f;
+  /* Text versions: darkened until each clears 4.5:1 on a white card, which none of the saturated
+     ones did — dobutamine sat at 2.71:1. Use these wherever a drug colour carries words. */
+  --dr-ne-text: #4175cd;
+  --dr-epi-text: #c55050;
+  --dr-dob-text: #a46a20;
+  --dr-mil-text: #a856b0;
+  --dr-vaso-text: #25827c;
+  --dr-phe-text: #767a36;
 
   --radius: 10px;
   --shadow: 0 1px 2px rgba(16, 37, 50, 0.08), 0 4px 18px rgba(16, 37, 50, 0.06);
@@ -56,7 +65,7 @@
     --line-strong: #2b4555;
     --ink: #e4eef4;
     --ink-soft: #9fb6c3;
-    --ink-faint: #6b8494;
+    --ink-faint: #7a94a4;
     --accent: #58b8d6;
     --accent-soft: #10303c;
 
@@ -73,6 +82,13 @@
     --dr-mil: #d684de;
     --dr-vaso: #46c3ba;
     --dr-phe: #b0b659;
+    /* The dark-theme hues already clear 4.5:1 on a raised card, so text and stroke are the same. */
+    --dr-ne-text: #6ba6ff;
+    --dr-epi-text: #ff7d7d;
+    --dr-dob-text: #f0a84a;
+    --dr-mil-text: #d684de;
+    --dr-vaso-text: #46c3ba;
+    --dr-phe-text: #b0b659;
 
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 18px rgba(0, 0, 0, 0.3);
   }
@@ -88,21 +104,30 @@
   --line-strong: #b4c4ce;
   --ink: #16252e;
   --ink-soft: #4b6271;
-  --ink-faint: #76909f;
+  --ink-faint: #637885;
   --accent: #0b6e8a;
   --accent-soft: #e2f0f5;
   --good: #1d7a4c;
-  --warn: #a86a05;
+  --warn: #a66804;
   --bad: #b03232;
   --good-bg: #e3f3ea;
   --warn-bg: #faeed6;
   --bad-bg: #f8e3e3;
+  /* Saturated versions: strokes and fills on charts, where 3:1 against the background is the bar. */
   --dr-ne: #4f8ef7;
   --dr-epi: #e05c5c;
-  --dr-dob: #d98c2b;
+  --dr-dob: #c47d26;
   --dr-mil: #c062c9;
   --dr-vaso: #2fa39b;
   --dr-phe: #8a8f3f;
+  /* Text versions: darkened until each clears 4.5:1 on a white card, which none of the saturated
+     ones did — dobutamine sat at 2.71:1. Use these wherever a drug colour carries words. */
+  --dr-ne-text: #4175cd;
+  --dr-epi-text: #c55050;
+  --dr-dob-text: #a46a20;
+  --dr-mil-text: #a856b0;
+  --dr-vaso-text: #25827c;
+  --dr-phe-text: #767a36;
   --shadow: 0 1px 2px rgba(16, 37, 50, 0.08), 0 4px 18px rgba(16, 37, 50, 0.06);
 }
 
@@ -116,7 +141,7 @@
   --line-strong: #2b4555;
   --ink: #e4eef4;
   --ink-soft: #9fb6c3;
-  --ink-faint: #6b8494;
+  --ink-faint: #7a94a4;
   --accent: #58b8d6;
   --accent-soft: #10303c;
   --good: #5cd394;
@@ -131,6 +156,12 @@
   --dr-mil: #d684de;
   --dr-vaso: #46c3ba;
   --dr-phe: #b0b659;
+  --dr-ne-text: #6ba6ff;
+  --dr-epi-text: #ff7d7d;
+  --dr-dob-text: #f0a84a;
+  --dr-mil-text: #d684de;
+  --dr-vaso-text: #46c3ba;
+  --dr-phe-text: #b0b659;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 18px rgba(0, 0, 0, 0.3);
 }
 
@@ -233,7 +264,7 @@ kbd {
 .brand small {
   font-weight: 450;
   color: var(--ink-faint);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.02em;
 }
 
@@ -307,7 +338,7 @@ footer.foot {
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -332,7 +363,7 @@ footer.foot {
 }
 
 .tiny {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .small {
@@ -401,7 +432,7 @@ a.btn.on {
 
 .btn.tiny {
   padding: 2px 7px;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
 }
 
 select,
@@ -473,7 +504,7 @@ input[type='range'] {
 }
 
 .vital .label {
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #7e9aab;
@@ -519,7 +550,7 @@ input[type='range'] {
 
 .monitor .sweep {
   color: #7e9aab;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -596,7 +627,7 @@ input[type='range'] {
 
 .pump-head .alt {
   color: var(--ink-faint);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .pump-head .spacer {
@@ -634,7 +665,7 @@ input[type='range'] {
   grid-template-columns: 2.6em 1fr 2.6em;
   gap: 2px 6px;
   align-items: center;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   margin-top: 6px;
 }
 
@@ -695,7 +726,7 @@ input[type='range'] {
 }
 
 .mech-step .step-title {
-  font-size: 0.73rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 700;
@@ -746,7 +777,7 @@ input[type='range'] {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
@@ -776,7 +807,7 @@ table.data td {
 }
 
 table.data th {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--ink-faint);
@@ -804,7 +835,7 @@ table.data tbody tr:last-child td {
   display: inline-block;
   border-radius: 999px;
   padding: 1px 8px;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 650;
   border: 1px solid var(--line-strong);
   color: var(--ink-soft);
@@ -952,7 +983,7 @@ table.data tbody th[scope='row'] small {
   display: block;
   font-weight: 450;
   color: var(--ink-faint);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 
 .scroller {
@@ -1122,4 +1153,654 @@ ul.spaced li {
 
 .scroller table.patterns {
   min-width: 820px;
+}
+
+
+/* ---------- accessibility floor (Apple Human Interface Guidelines) ---------- */
+
+/*
+ * 6.4 Focus. Version 1 had no :focus-visible rule in 908 lines of CSS, so keyboard, Full Keyboard
+ * Access and Switch Control users were given the browser default, which is invisible on the dark
+ * monitor. Every interactive element now shows a ring, and the ring is drawn outside the element
+ * so it is never clipped by a scroller.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.monitor :where(a, button, input, select):focus-visible {
+  outline-color: #9fd8ff;
+}
+
+/*
+ * 6.3 Target size. Apple recommends 44x44 pt and treats 28x28 pt as the floor. Controls that carry
+ * a tap target are given the floor at every width and the full 44 pt on a touch screen, where
+ * there is no cursor to aim with.
+ */
+.btn,
+.seg button,
+input[type='number'],
+select {
+  min-height: 32px;
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .seg button,
+  input[type='number'],
+  select {
+    min-height: 44px;
+  }
+
+  .btn.tiny {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}
+
+/* Hierarchy by weight and colour rather than by size, now that the type floor is 12px. */
+.tiny,
+.small {
+  font-weight: 450;
+}
+
+/* =====================================================================
+   Version 2 layout. Designed at 375 pt and widened from there.
+   ===================================================================== */
+
+/* ---------- the shell at phone width ---------- */
+
+.topbar {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  /* Two sticky bars cannot both own the top of the viewport. On a phone the monitor wins: the
+     navigation scrolls away and the patient stays. */
+  position: static;
+}
+
+.topbar-menu {
+  position: relative;
+}
+
+.topbar-menu .menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  min-width: 220px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- stage tabs ---------- */
+
+.stages {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.stage-tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.stage-tab.on {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-color: var(--accent);
+  font-weight: 650;
+}
+
+.stage-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---------- stage 1 ---------- */
+
+.admission {
+  display: grid;
+  gap: 10px;
+}
+
+.patient-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 0.86rem;
+}
+
+.patient-banner strong {
+  font-size: 0.95rem;
+}
+
+.patient-banner span {
+  color: var(--ink-soft);
+}
+
+.admission-start {
+  text-align: center;
+  padding: 12px 0 72px;
+}
+
+.btn.big {
+  min-height: 52px;
+  font-size: 1rem;
+  padding-inline: 24px;
+}
+
+.case-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.case-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  text-decoration: none;
+  color: inherit;
+  min-height: 44px;
+}
+
+.case-card:hover {
+  border-color: var(--accent);
+}
+
+@media (min-width: 760px) {
+  .case-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- stage 2: pinned monitor, scrolling sheet ---------- */
+
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  padding-bottom: 6px;
+  display: grid;
+  gap: 6px;
+}
+
+.manage-body {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 96px;
+}
+
+.manage-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pump-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.other-drugs {
+  margin-top: 10px;
+}
+
+.other-drugs summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.explain-strip {
+  position: sticky;
+  top: 0;
+  z-index: 19;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+}
+
+.explain-strip code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+}
+
+.explain-strip .btn {
+  margin-left: 8px;
+}
+
+/* ---------- transport ---------- */
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.transport-clock {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.transport-speed,
+.transport-skip {
+  display: flex;
+  gap: 4px;
+}
+
+.transport-run {
+  min-width: 96px;
+}
+
+@media (max-width: 759px) {
+  .transport {
+    position: fixed;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 30;
+    box-shadow: var(--shadow);
+    justify-content: space-between;
+  }
+
+  .transport-skip {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- drawer: a bottom sheet on a phone, a side panel on a desktop ---------- */
+
+.drawer {
+  position: fixed;
+  z-index: 50;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 72vh;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-head strong {
+  flex: 1 1 auto;
+  font-size: 0.95rem;
+}
+
+.drawer-handle {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.drawer-body {
+  overflow-y: auto;
+  padding: 12px;
+}
+
+@media (min-width: 1080px) {
+  .drawer {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    width: min(460px, 42vw);
+    max-height: none;
+    border-radius: 16px 0 0 16px;
+  }
+
+  .drawer-handle {
+    display: none;
+  }
+}
+
+/* ---------- range bars (brief section 4) ---------- */
+
+.vital {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vital.context .value {
+  color: #b9cedb;
+  font-weight: 500;
+}
+
+.vital.not-modelled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vital .nm {
+  font-size: 0.8rem;
+  color: #7e9aab;
+}
+
+.range-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  margin-top: 2px;
+}
+
+.range-bar.context {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 0 3px,
+    transparent 3px 7px
+  );
+}
+
+.range-bar .band {
+  position: absolute;
+  left: 25%;
+  width: 50%;
+  top: 0;
+  bottom: 0;
+  background: rgba(88, 214, 111, 0.45);
+  border-radius: 2px;
+}
+
+.range-bar .marker {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 8px;
+  background: #fff;
+  transform: translateX(-1px);
+}
+
+.range-bar .target-tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  background: #ffd45e;
+  transform: translateX(-1px);
+}
+
+/* ---------- risk row (brief 2.7) ---------- */
+
+.risk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+  font-size: 0.8rem;
+  color: #a9c2d1;
+}
+
+.risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.risk-meter {
+  display: inline-block;
+  width: 46px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.risk-meter span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+
+.risk.caution {
+  color: var(--warn);
+}
+
+.risk.alarm {
+  color: var(--bad);
+}
+
+.risk.flag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(240, 122, 122, 0.18);
+  color: #ffb3b3;
+}
+
+/* ---------- knowledge base ---------- */
+
+.kb-drug {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.kb-drug:first-child {
+  border-top: 0;
+  margin-top: 0;
+}
+
+.kb-drug h3 {
+  margin: 0 0 4px;
+  font-size: 0.98rem;
+}
+
+.fold {
+  border-top: 1px solid var(--line);
+}
+
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold-chevron {
+  color: var(--accent);
+}
+
+.fold-body {
+  padding: 0 0 10px 18px;
+}
+
+.occupancy-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.occupancy-key .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+/* ---------- wide screens ---------- */
+
+@media (min-width: 760px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+  }
+
+  .pinned {
+    top: 56px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .manage {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .pinned {
+    position: sticky;
+    top: 8px;
+  }
+
+  .explain-strip {
+    grid-column: 1 / -1;
+  }
+
+  .manage-body {
+    padding-bottom: 24px;
+  }
+
+  .admission {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admission > :last-child,
+  .admission-start {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- the one-time acknowledgement ---------- */
+
+.ack-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(7, 18, 26, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.ack {
+  max-width: 520px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.ack h2 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.ack p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* The dose stepper and its slider belong on one line; without this the buttons stack above and
+   below the track at narrow column widths. */
+.pump-fields .row {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.vital .label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.monitor-grid {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.admission > .span {
+  grid-column: 1 / -1;
 }

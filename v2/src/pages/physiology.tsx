@@ -4,7 +4,7 @@ import { Monitor } from '../ui/Monitor';
 import { PhysioPanel } from '../ui/PhysioPanel';
 import { TrendChart } from '../ui/TrendChart';
 import { GuytonPlot } from '../ui/GuytonPlot';
-import { Card, Disclaimer, RefList } from '../ui/kit';
+import { Card, RefList } from '../ui/kit';
 import { describeState } from '../engine/explain';
 import { NORMAL } from '../engine/config';
 import { useSim } from '../store';
@@ -59,10 +59,9 @@ export function PhysiologyPage() {
   return (
     <main class="page">
       <h1 class="visually-first">Physiology laboratory</h1>
-      <Disclaimer />
       <div class="sim-layout">
         <div class="sim-col">
-          <Monitor frame={sim.frame} />
+          <Monitor frame={sim.frame} weightKg={sim.patient.weightKg} />
           <Card title="Venous return and cardiac function">
             <GuytonPlot haemo={sim.frame.haemo} />
           </Card>

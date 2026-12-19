@@ -1,0 +1,527 @@
+// The case page: one page, three stages. Admission, manage, debrief.
+//
+// Version 1 opened by asking the learner to prescribe, with the patient on a different tab and
+// "adjust the patient's own physiology" sitting above the drugs. The patient comes first here, the
+// clock does not start until the learner says so, and the physiology laboratory is a drawer over
+// the simulator rather than a separate page — because you cannot learn anything from a slider you
+// cannot watch the monitor respond to.
+//
+// Designed at 375 pt and widened from there. On a phone the monitor is pinned and everything else
+// scrolls beneath it.
+
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Monitor } from '../ui/Monitor';
+import { Transport } from '../ui/Transport';
+import { DrugPanel } from '../ui/DrugPanel';
+import { KnowledgeBase } from '../ui/KnowledgeBase';
+import { MechanismPanel } from '../ui/MechanismPanel';
+import { PhysioPanel } from '../ui/PhysioPanel';
+import { TrendChart } from '../ui/TrendChart';
+import { Predict } from '../ui/Predict';
+import { Card, clockText, RefList } from '../ui/kit';
+import type { ParameterSpec } from '../ui/ranges';
+import { SCENARIOS, scenarioById, type Scenario } from '../engine/scenarios';
+import { receptorActivityByDrug, settle } from '../engine/simulate';
+import { DRUGS, norepinephrineEquivalent, rateToDose } from '../engine/pharmacology';
+import { DRUG_IDS, type DrugId } from '../engine/types';
+import { href } from '../router';
+import { useSim } from '../store';
+
+type Stage = 'admission' | 'manage' | 'debrief';
+
+export function CasePage(props: { query: URLSearchParams }) {
+  const sim = useSim();
+  const id = props.query.get('case');
+  const scenario = id ? scenarioById.get(id) : undefined;
+  const [stage, setStage] = useState<Stage>('admission');
+  const [drawer, setDrawer] = useState<'none' | 'physiology' | 'reference'>('none');
+  const [reference, setReference] = useState<DrugId | null>(null);
+  const [explaining, setExplaining] = useState<ParameterSpec | null>(null);
+
+  // A case that is already running (resumed from storage, or returned to) opens where it was.
+  useEffect(() => {
+    if (scenario && sim.scenarioId === scenario.id && sim.state.t > 0) setStage('manage');
+  }, [scenario?.id]);
+
+  if (!scenario) return <CaseIndex />;
+
+  const admit = () => {
+    sim.loadScenario(scenario.id, scenario.params, scenario.title);
+    sim.setRunning(true);
+    setStage('manage');
+  };
+
+  return (
+    <main class="page case">
+      <h1 class="visually-first">{scenario.title}</h1>
+
+      <nav class="stages" aria-label="Case stages">
+        {(['admission', 'manage', 'debrief'] as Stage[]).map((s, i) => (
+          <button
+            key={s}
+            type="button"
+            class={`stage-tab ${stage === s ? 'on' : ''}`}
+            aria-current={stage === s ? 'step' : undefined}
+            onClick={() => (s === 'manage' && sim.scenarioId !== scenario.id ? admit() : setStage(s))}
+          >
+            <span class="stage-num">{i + 1}</span>
+            {s === 'admission' ? 'Admission' : s === 'manage' ? 'Manage' : 'Debrief'}
+          </button>
+        ))}
+      </nav>
+
+      {stage === 'admission' && <Admission scenario={scenario} onStart={admit} />}
+      {stage === 'manage' && (
+        <Manage
+          scenario={scenario}
+          drawer={drawer}
+          setDrawer={setDrawer}
+          reference={reference}
+          setReference={setReference}
+          explaining={explaining}
+          setExplaining={setExplaining}
+          onDebrief={() => {
+            sim.setRunning(false);
+            setStage('debrief');
+          }}
+        />
+      )}
+      {stage === 'debrief' && <Debrief scenario={scenario} onAgain={() => { admit(); }} />}
+    </main>
+  );
+}
+
+/* ----------------------------------------------------------------- the index */
+
+function CaseIndex() {
+  return (
+    <main class="page narrow">
+      <h1 class="visually-first">Cases</h1>
+      <p class="lead">
+        Five patients. Each one opens with the chart and the first set of observations, before the clock starts and
+        before anything can be prescribed. Read the patient, then decide.
+      </p>
+      <div class="case-list">
+        {SCENARIOS.map((s) => (
+          <a class="case-card" key={s.id} href={href('/cases', { case: s.id })}>
+            <strong>{s.title}</strong>
+            <span class="small">{s.oneLine}</span>
+            <span class="tiny muted">{s.explore.map((d) => DRUGS[d].short).join(' · ')}</span>
+          </a>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+/* ------------------------------------------------------------- stage 1: admission */
+
+function Admission(props: { scenario: Scenario; onStart: () => void }) {
+  const { scenario } = props;
+  // The first set of numbers comes out of the model, settled, with the clock stopped. Nothing in
+  // the brief states a vital sign; a test enforces that.
+  const settled = useMemo(() => settle(scenario.params).frame, [scenario.id]);
+
+  return (
+    <div class="admission">
+      <Card title="Patient" class="stack">
+        <PatientBanner scenario={scenario} />
+        <ul class="tight small">
+          {scenario.presentation.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card title="At the bedside">
+        <ul class="tight small">
+          {scenario.bedside.map((b) => (
+            <li key={b}>{b}</li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card title="First set of observations" class="span" right={<span class="tiny muted">clock stopped</span>}>
+        <Monitor frame={settled} weightKg={scenario.params.weightKg} targets={scenario.targets} static showDetail />
+        <p class="note">
+          These are not written down anywhere. They are what the model produces when this patient&rsquo;s fifteen
+          parameters are settled, which is why the brief above describes examination findings and leaves the numbers
+          to the monitor.
+        </p>
+      </Card>
+
+      <Card title="What you are titrating to">
+        <ul class="tight small">
+          {scenario.targets.map !== undefined && (
+            <li>
+              <strong>MAP {scenario.targets.map} mmHg.</strong>
+            </li>
+          )}
+          {scenario.targets.cardiacIndex !== undefined && (
+            <li>
+              <strong>Cardiac index {scenario.targets.cardiacIndex} L/min/m².</strong>
+            </li>
+          )}
+          {scenario.targets.svo2 !== undefined && (
+            <li>
+              <strong>Mixed venous saturation {scenario.targets.svo2}%.</strong>
+            </li>
+          )}
+          <li>{scenario.targets.rationale}</li>
+        </ul>
+      </Card>
+
+      <Card title="Before you prescribe" class="span">
+        <p class="small">
+          <strong>The question this case asks:</strong> {asQuestion(scenario.problem)}
+        </p>
+        <p class="small muted">Worth trying, once the clock is running:</p>
+        <ul class="tight small">
+          {scenario.experiments.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+        <KnowledgeBase
+          drugs={scenario.explore}
+          lvContractility={scenario.params.lvContractility}
+          arterialTone={scenario.params.arterialTone}
+          weightKg={scenario.params.weightKg}
+        />
+      </Card>
+
+      <div class="admission-start">
+        <button type="button" class="btn primary big" onClick={props.onStart}>
+          Start the clock
+        </button>
+        <p class="tiny muted">
+          Nothing can be prescribed until the clock is running, and nothing happens to this patient until you do
+          something.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The scenario's `problem` field restated as something the learner has to answer. */
+function asQuestion(problem: string): string {
+  return `${problem} What does that mean for which drug you reach for, and what will tell you that you were right?`;
+}
+
+function PatientBanner(props: { scenario: Scenario }) {
+  const p = props.scenario.params;
+  return (
+    <div class="patient-banner">
+      <strong>{props.scenario.title}</strong>
+      <span>{p.weightKg} kg</span>
+      <span>{props.scenario.oneLine}</span>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- stage 2: manage */
+
+function Manage(props: {
+  scenario: Scenario;
+  drawer: 'none' | 'physiology' | 'reference';
+  setDrawer: (d: 'none' | 'physiology' | 'reference') => void;
+  reference: DrugId | null;
+  setReference: (d: DrugId | null) => void;
+  explaining: ParameterSpec | null;
+  setExplaining: (s: ParameterSpec | null) => void;
+  onDebrief: () => void;
+}) {
+  const sim = useSim();
+  const { scenario } = props;
+  const perDrug = receptorActivityByDrug(sim.state);
+  const [showPredict, setShowPredict] = useState(false);
+
+  const doses = {} as Record<DrugId, number>;
+  for (const id of DRUG_IDS) {
+    doses[id] = sim.pumps[id].on
+      ? rateToDose(DRUGS[id], sim.pumps[id].rateMlPerHour, sim.pumps[id].perMl, sim.patient.weightKg)
+      : 0;
+  }
+  const nee = norepinephrineEquivalent(doses, sim.patient.weightKg);
+
+  const baselineValues = {
+    map: sim.baseline.haemo.map,
+    hr: sim.baseline.haemo.heartRate,
+    co: sim.baseline.haemo.cardiacOutput,
+    svr: sim.baseline.haemo.svr,
+    sv: sim.baseline.haemo.strokeVolume,
+    cvp: sim.baseline.haemo.cvp,
+    wedge: sim.baseline.haemo.wedge,
+    lactate: sim.baseline.haemo.lactate,
+    svo2: sim.baseline.haemo.svo2 * 100,
+  };
+
+  return (
+    <div class="manage">
+      <div class="pinned">
+        <PatientBanner scenario={scenario} />
+        <Monitor
+          frame={sim.frame}
+          weightKg={sim.patient.weightKg}
+          targets={scenario.targets}
+          onExplain={(s) => props.setExplaining(s)}
+        />
+        <Transport />
+      </div>
+
+      {props.explaining && (
+        <div class="explain-strip" role="status">
+          <strong>{props.explaining.label}</strong> — {props.explaining.why}
+          {props.explaining.derivation && <code> {props.explaining.derivation}</code>}
+          <button type="button" class="btn tiny" onClick={() => props.setExplaining(null)}>
+            Close
+          </button>
+        </div>
+      )}
+
+      <div class="manage-body">
+        <Card title="Trends" right={<span class="tiny muted">dashed line = this patient at admission</span>}>
+          <TrendChart trend={sim.trend} baseline={baselineValues} />
+        </Card>
+
+        <Card
+          title="Infusions"
+          right={
+            nee > 0 ? (
+              <span class="tiny muted" title="Noradrenaline-equivalent dose: a rough common scale for vasopressor burden, and an explicit assumption of this model.">
+                NE-equivalent {nee.toFixed(2)} mcg/kg/min
+              </span>
+            ) : undefined
+          }
+        >
+          <div class="stack" style="gap:8px">
+            {scenario.explore.map((id) => (
+              <div class="pump-wrap" key={id}>
+                <DrugPanel id={id} perDrug={perDrug} compact />
+                <button
+                  type="button"
+                  class="btn tiny"
+                  onClick={() => {
+                    props.setReference(id);
+                    props.setDrawer('reference');
+                  }}
+                >
+                  Reference: {DRUGS[id].short}
+                </button>
+              </div>
+            ))}
+          </div>
+          <details class="other-drugs">
+            <summary>Other drugs, not what this case is about</summary>
+            <div class="stack" style="gap:8px">
+              {DRUG_IDS.filter((id) => !scenario.explore.includes(id)).map((id) => (
+                <DrugPanel id={id} perDrug={perDrug} key={id} />
+              ))}
+            </div>
+          </details>
+        </Card>
+
+        <Card title="Mechanism" right={<span class="tiny muted">read when something surprises you</span>}>
+          <MechanismPanel />
+        </Card>
+
+        <Card title="What has been done">
+          <div class="log">
+            {sim.log.length === 0 && <p class="tiny muted">Nothing yet.</p>}
+            {sim.log.map((e) => (
+              <div key={e.id} class="log-entry">
+                <span class="mono tiny">{clockText(e.t)}</span> {e.text}
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Predict before you act">
+          <button type="button" class="btn tiny" onClick={() => setShowPredict(!showPredict)}>
+            {showPredict ? 'Hide' : 'Open the prediction exercise'}
+          </button>
+          {showPredict && <Predict />}
+        </Card>
+
+        <div class="manage-actions">
+          <button type="button" class="btn" onClick={() => props.setDrawer(props.drawer === 'physiology' ? 'none' : 'physiology')}>
+            {props.drawer === 'physiology' ? 'Close physiology' : 'Physiology drawer'}
+          </button>
+          <button type="button" class="btn primary" onClick={props.onDebrief}>
+            Finish and debrief
+          </button>
+        </div>
+      </div>
+
+      {props.drawer !== 'none' && (
+        <div class="drawer" role="dialog" aria-label={props.drawer === 'physiology' ? 'Physiology laboratory' : 'Drug reference'}>
+          <div class="drawer-head">
+            <span class="drawer-handle" aria-hidden="true" />
+            <strong>{props.drawer === 'physiology' ? 'Physiology laboratory' : `Reference — ${props.reference ? DRUGS[props.reference].name : ''}`}</strong>
+            <button type="button" class="btn tiny" onClick={() => props.setDrawer('none')}>
+              Close
+            </button>
+          </div>
+          <div class="drawer-body">
+            {props.drawer === 'physiology' ? (
+              <>
+                <p class="note">
+                  The monitor above is live while you drag. That is the point of the drawer: in version 1 the
+                  physiology laboratory was a separate page, so you could change a parameter and never see the
+                  circulation answer.
+                </p>
+                <PhysioPanel />
+              </>
+            ) : (
+              props.reference && (
+                <KnowledgeBase
+                  drugs={[props.reference]}
+                  only={props.reference}
+                  lvContractility={sim.patient.lvContractility}
+                  arterialTone={sim.patient.arterialTone}
+                  weightKg={sim.patient.weightKg}
+                  doses={doses}
+                />
+              )
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------- stage 3: debrief */
+
+function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
+  const sim = useSim();
+  const { scenario } = props;
+  const h = sim.frame.haemo;
+  const b = sim.baseline.haemo;
+
+  const rows: Array<[string, string, string]> = [
+    ['MAP', b.map.toFixed(0), h.map.toFixed(0)],
+    ['Heart rate', b.heartRate.toFixed(0), h.heartRate.toFixed(0)],
+    ['Cardiac output', b.cardiacOutput.toFixed(2), h.cardiacOutput.toFixed(2)],
+    ['Stroke volume', b.strokeVolume.toFixed(0), h.strokeVolume.toFixed(0)],
+    ['SVR', b.svr.toFixed(0), h.svr.toFixed(0)],
+    ['CVP', b.cvp.toFixed(0), h.cvp.toFixed(0)],
+    ['PAOP', b.wedge.toFixed(0), h.wedge.toFixed(0)],
+    ['SpO₂', (b.sao2 * 100).toFixed(0), (h.sao2 * 100).toFixed(0)],
+    ['SvO₂', (b.svo2 * 100).toFixed(0), (h.svo2 * 100).toFixed(0)],
+    ['Lactate', b.lactate.toFixed(1), h.lactate.toFixed(1)],
+  ];
+
+  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t);
+
+  return (
+    <div class="debrief">
+      <Card title="What you did">
+        {sim.log.length === 0 ? (
+          <p class="small muted">Nothing was prescribed in this run.</p>
+        ) : (
+          <div class="log">
+            {sim.log.map((e) => (
+              <div key={e.id} class="log-entry">
+                <span class="mono tiny">{clockText(e.t)}</span> {e.text}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Where the patient started and where they finished">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th class="num">At admission</th>
+              <th class="num">Now</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, from, to]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td class="num">{from}</td>
+                <td class="num">{to}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="note">
+          Targets for this case: {scenario.targets.map !== undefined && `MAP ${scenario.targets.map} mmHg`}
+          {scenario.targets.cardiacIndex !== undefined && `, CI ${scenario.targets.cardiacIndex} L/min/m²`}
+          {scenario.targets.svo2 !== undefined && `, SvO₂ ${scenario.targets.svo2}%`}.
+        </p>
+      </Card>
+
+      <Card title="The points this case exists to make">
+        <ul class="spaced small">
+          {scenario.debrief.map((d) => (
+            <li key={d}>{d}</li>
+          ))}
+        </ul>
+        <RefList ids={scenario.refs} />
+      </Card>
+
+      <div class="manage-actions">
+        <button
+          type="button"
+          class="btn"
+          onClick={() => {
+            const blob = new Blob([markdown()], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pressorlab-${scenario.id}-debrief.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          Export the debrief
+        </button>
+        <button type="button" class="btn primary" onClick={props.onAgain}>
+          Run it again
+        </button>
+        <a class="btn" href={href('/cases')}>
+          Another case
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function buildDebriefMarkdown(
+  scenario: Scenario,
+  rows: Array<[string, string, string]>,
+  log: ReturnType<typeof useSim>['log'],
+  t: number,
+): string {
+  const lines: string[] = [
+    `# PressorLab V2 debrief — ${scenario.title}`,
+    '',
+    'An educational simulation. Not a medical device, and nothing in it is clinical advice.',
+    '',
+    `Elapsed simulated time: ${clockText(t)}`,
+    '',
+    '## The patient',
+    '',
+    ...scenario.presentation.map((p) => `- ${p}`),
+    '',
+    '## What was done',
+    '',
+    ...(log.length ? log.map((e) => `- ${clockText(e.t)} — ${e.text}`) : ['- Nothing was prescribed in this run.']),
+    '',
+    '## Haemodynamics',
+    '',
+    '| Variable | At admission | At the end |',
+    '| --- | ---: | ---: |',
+    ...rows.map(([l, a, b]) => `| ${l} | ${a} | ${b} |`),
+    '',
+    '## The points this case makes',
+    '',
+    ...scenario.debrief.map((d) => `- ${d}`),
+    '',
+  ];
+  return lines.join('\n');
+}

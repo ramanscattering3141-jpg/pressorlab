@@ -1,0 +1,94 @@
+// Contrast, measured from the stylesheet rather than argued about.
+//
+// Apple's Human Interface Guidelines ask for 4.5:1 up to 17 pt and 3:1 at 18 pt or bold. Version 1
+// failed both themes on its smallest text (--ink-faint at 3.35:1 in light) and failed every drug
+// colour used as text in the light theme, dobutamine worst at 2.71:1. This test reads the custom
+// properties out of app.css and fails the build if any of them regress.
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(resolve(import.meta.dirname, '../src/app.css'), 'utf8');
+
+function themeBlock(selector: string): Record<string, string> {
+  const start = css.indexOf(selector);
+  expect(start, selector).toBeGreaterThan(-1);
+  const block = css.slice(start, css.indexOf('}', start));
+  const out: Record<string, string> = {};
+  for (const m of block.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)) out[m[1]] = m[2];
+  return out;
+}
+
+function channel(c: number): number {
+  const v = c / 255;
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => channel(Number.parseInt(hex.slice(i, i + 2), 16)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const THEMES = [":root[data-theme='light'] {", ":root[data-theme='dark'] {"];
+
+/** Text colours that must clear 4.5:1, and the background they are drawn on. */
+const TEXT_ON_CARD = [
+  '--ink',
+  '--ink-soft',
+  '--ink-faint',
+  '--accent',
+  '--good',
+  '--warn',
+  '--bad',
+  '--dr-ne-text',
+  '--dr-epi-text',
+  '--dr-dob-text',
+  '--dr-mil-text',
+  '--dr-vaso-text',
+  '--dr-phe-text',
+];
+
+describe('colour contrast', () => {
+  for (const selector of THEMES) {
+    describe(selector.replace(' {', ''), () => {
+      const vars = themeBlock(selector);
+
+      for (const name of TEXT_ON_CARD) {
+        it(`${name} clears 4.5:1 on a raised card`, () => {
+          const colour = vars[name];
+          expect(colour, `${name} is missing from ${selector}`).toBeTruthy();
+          const ratio = contrast(colour, vars['--bg-raised']);
+          expect(Number(ratio.toFixed(2)), `${name} ${colour} on ${vars['--bg-raised']}`).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+
+      it('body text clears 4.5:1 on the page background', () => {
+        expect(contrast(vars['--ink'], vars['--bg'])).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it('chart strokes clear 3:1 on a raised card', () => {
+        // Strokes and fills are not text, so the non-text bar applies.
+        for (const name of ['--dr-ne', '--dr-epi', '--dr-dob', '--dr-mil', '--dr-vaso', '--dr-phe']) {
+          expect(contrast(vars[name], vars['--bg-raised']), `${name} ${vars[name]}`).toBeGreaterThanOrEqual(3);
+        }
+      });
+    });
+  }
+
+  it('has no type below the 12px floor', () => {
+    const tooSmall = [...css.matchAll(/font-size:\s*(0\.\d+)rem/g)]
+      .map((m) => Number(m[1]))
+      .filter((v) => v < 0.8);
+    expect(tooSmall, 'Apple puts the minimum custom type size at 11 pt; the base here is 15px, so 0.8rem is the floor').toEqual([]);
+  });
+
+  it('defines a visible focus ring', () => {
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/);
+  });
+});

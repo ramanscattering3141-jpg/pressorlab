@@ -25,8 +25,8 @@ export function AboutPage() {
         <p class="small">
           The intended order is the order of the navigation. Start with the{' '}
           <a href={href('/')}>primer</a> for the receptors, the variables and the shock patterns, move to the{' '}
-          <a href={href('/sim')}>simulator</a> to titrate, then to the <a href={href('/scenarios')}>cases</a> for a
-          patient to be wrong about. The <a href={href('/physiology')}>physiology laboratory</a> is there whenever you
+          <a href={href('/cases')}>simulator</a> to titrate, then to the <a href={href('/cases')}>cases</a> for a
+          patient to be wrong about. The <a href={href('/sandbox')}>physiology laboratory</a> is there whenever you
           want the circulation with the drugs out of the way.
         </p>
       </Card>
