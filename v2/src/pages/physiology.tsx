@@ -160,16 +160,19 @@ export function PhysiologyPage() {
             </ul>
           </Card>
 
-          <Card title="Where the structure comes from">
-            <p class="small">
-              The circulation is a lumped two-compartment loop. Venous return follows the gradient from mean
-              systemic filling pressure to right atrial pressure; each ventricle is a time-varying elastance
-              coupled to the arterial elastance of the circuit it ejects into; the two are joined by the
-              pulmonary compartment and by the shared septum.
-            </p>
-            <RefList ids={['guyton1955', 'magder2016', 'suga1974', 'sunagawa1983', 'sunagawa1985', 'smith2004']} />
-          </Card>
         </div>
+
+        {/* Seven references in a 320 pt column ran 700 px past the foot of the left one. The
+            provenance is read once and is not a control, so it goes the full width underneath. */}
+        <Card title="Where the structure comes from" class="sim-span">
+          <p class="small">
+            The circulation is a lumped two-compartment loop. Venous return follows the gradient from mean
+            systemic filling pressure to right atrial pressure; each ventricle is a time-varying elastance
+            coupled to the arterial elastance of the circuit it ejects into; the two are joined by the
+            pulmonary compartment and by the shared septum.
+          </p>
+          <RefList ids={['guyton1955', 'magder2016', 'suga1974', 'sunagawa1983', 'sunagawa1985', 'smith2004']} />
+        </Card>
       </div>
     </main>
   );

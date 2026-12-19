@@ -75,6 +75,10 @@ for (const [w, h, label] of [
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         camel: [...camel],
         nan: /\bNaN\b|\bInfinity\b|undefined /.test(text),
+        // A monitor label clipped to an ellipsis is a channel the learner cannot name.
+        clipped: [...document.querySelectorAll('.vital .label')]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.textContent),
         links: [...document.querySelectorAll('a[href^="#/"]')].map((a) => a.getAttribute('href')),
       };
     }, CAMEL_OK);
@@ -83,10 +87,10 @@ for (const [w, h, label] of [
     // for sideways scroll never ran at any width and a ten-pixel overflow of the case page went
     // through the suite unnoticed. Nothing here should scroll sideways at any of the three.
     const bad =
-      errors.length || !r.h1 || r.overflow > 1 || r.camel.length || dead.length || r.nan;
+      errors.length || !r.h1 || r.overflow > 1 || r.camel.length || dead.length || r.nan || r.clipped.length;
     if (bad) {
       failures++;
-      console.log(`✗ [${label}] #${s}`, { errors: [...errors], h1: r.h1, overflow: r.overflow, camel: r.camel, dead, nan: r.nan });
+      console.log(`✗ [${label}] #${s}`, { errors: [...errors], h1: r.h1, overflow: r.overflow, camel: r.camel, dead, nan: r.nan, clipped: r.clipped });
     }
   }
   await page.close();

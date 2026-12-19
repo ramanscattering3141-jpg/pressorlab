@@ -1967,7 +1967,9 @@ main .monitor .small {
 }
 
 .monitor-grid {
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  /* 96px clipped "LACTATE mmol/L" to "LACTATE…" on the widest screens, which is a poor thing to
+     abbreviate. 112px fits every label this monitor draws. */
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 }
 
 .admission > .span {
@@ -2171,4 +2173,9 @@ figure.trend .chart {
   .pump-head > .tiny {
     white-space: nowrap;
   }
+}
+
+/* A card that runs under both columns of the simulator layout. */
+.sim-span {
+  grid-column: 1 / -1;
 }
