@@ -226,6 +226,46 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Reload in the middle of a case. The session is saved to local storage and restored, and the
+// debrief is built from the log and the alarm history, so both have to come back. The alarm
+// history was the one that did not: it was not in the saved shape at all, so a reload emptied the
+// table under a heading that says every alarm this patient set off.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=cardiogenic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: '+15' }).click();
+  await page.waitForTimeout(1200);
+  const alarmRows = async () => {
+    await page.getByRole('button', { name: /Debrief/ }).first().click();
+    await page.waitForTimeout(600);
+    return page.locator('table').filter({ hasText: 'CHANNEL' }).locator('tbody tr').count();
+  };
+  const before = await alarmRows();
+  // The page saves on the way out; dispatching the same event the store listens for is what a tab
+  // switch does.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('pressorlab-v2-session') || 'null'));
+  await page.reload();
+  await page.waitForTimeout(1200);
+  const after = await alarmRows();
+  const clock = await page.locator('.transport').innerText().catch(() => '');
+  const ok = before > 0 && after === before && stored && stored.alarms.length === before && errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [resume]', { before, after, storedAlarms: stored && stored.alarms.length, clock: clock.slice(0, 20), errors });
+  } else {
+    console.log(`✓ [resume] ${before} alarm episodes survived a reload, and so did the log`);
+  }
+  await page.close();
+}
+
 // Consequence events: hold adrenaline in a septic patient and the rhythm changes, the monitor
 // says so, the log records it and the debrief explains what it cost.
 {

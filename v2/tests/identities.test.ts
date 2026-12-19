@@ -13,6 +13,7 @@ import { NORMAL, METAB, WOOD_TO_DYN } from '../src/engine/config';
 import { DRUGS } from '../src/engine/pharmacology';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { advance, bsa, evaluate, noInfusions, settle } from '../src/engine/simulate';
+import { describeState, warningsFor } from '../src/engine/explain';
 import { DRUG_IDS, type PatientParams } from '../src/engine/types';
 
 const PATIENTS: Array<{ name: string; params: PatientParams }> = [
@@ -152,3 +153,25 @@ describe('haemodynamic identities', () => {
     }
   });
 }, 300_000);
+
+// The explanation panel is allowed to say less than the monitor, never something different.
+describe('the explanation agrees with the monitor', () => {
+  it('uses this patient\u2019s body surface area for cardiac index', () => {
+    for (const weightKg of [45, 60, 80, 110, 140]) {
+      const params = { ...NORMAL, weightKg };
+      const { frame } = settle(params);
+      const stated = describeState(frame)[0];
+      const ci = frame.haemo.cardiacOutput / bsa(weightKg);
+      expect(stated, `${weightKg} kg`).toContain(`cardiac index about ${ci.toFixed(1)}`);
+    }
+  });
+
+  it('warns below the pressure its own sentence names', () => {
+    // A patient between 60 and 65 used to be told nothing at all.
+    const soft = { ...NORMAL, arterialTone: 0.55, baroreflexGain: 0.2 };
+    const { frame } = settle(soft);
+    const map = frame.haemo.map;
+    const warned = warningsFor(frame).some((w) => w.includes('Mean arterial pressure'));
+    expect(warned, `MAP ${map.toFixed(0)}`).toBe(map < 65);
+  });
+});

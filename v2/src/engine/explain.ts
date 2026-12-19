@@ -8,7 +8,7 @@
 
 import { DRUGS, formatDose } from './pharmacology';
 import { COUPLING } from './effects';
-import type { Frame } from './simulate';
+import { bsa, type Frame } from './simulate';
 import { RECEPTOR_LABEL, type DrugId, type Receptor } from './types';
 
 export interface ExplanationSection {
@@ -279,7 +279,10 @@ export function explainDoseChange(
 export function warningsFor(frame: Frame): string[] {
   const h = frame.haemo;
   const out: string[] = [];
-  if (h.map < 60) out.push(`Mean arterial pressure ${n(h.map)} mmHg: below the 65 mmHg the guidelines take as the initial target.`);
+  // The sentence names 65 mmHg, so the test has to be 65 mmHg. It used to fire below 60, which
+  // left a patient at 62 being told nothing while the sentence they were not shown said they were
+  // under target.
+  if (h.map < 65) out.push(`Mean arterial pressure ${n(h.map)} mmHg: below the 65 mmHg the guidelines take as the initial target.`);
   if (h.wedge > 22)
     out.push(
       `Pulmonary artery occlusion pressure ${n(h.wedge, 1)} mmHg: high enough for pulmonary oedema. The filling pressure buying this preload has a cost.`,
@@ -303,7 +306,9 @@ export function warningsFor(frame: Frame): string[] {
 export function describeState(frame: Frame): string[] {
   const h = frame.haemo;
   const out: string[] = [];
-  const ci = h.cardiacOutput / 1.9;
+  // This patient's body surface area, not an 80 kg adult's: the monitor divides by the same thing,
+  // and a 50 kg patient's index is 30% out if you divide by 1.9.
+  const ci = h.cardiacOutput / bsa(frame.effective.weightKg);
   out.push(
     `MAP ${n(h.map)} mmHg, cardiac index about ${ci.toFixed(1)} L/min/m², SVR ${n(h.svr)} dyn·s·cm⁻⁵, CVP ${n(h.cvp, 1)} mmHg, wedge ${n(h.wedge, 1)} mmHg.`,
   );

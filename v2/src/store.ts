@@ -195,7 +195,7 @@ const TREND_SECONDS = 1800;
  */
 
 const SAVE_KEY = 'pressorlab-v2-session';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 interface SavedSession {
   version: number;
@@ -205,6 +205,11 @@ interface SavedSession {
   scenarioId: string | null;
   log: LogEntry[];
   trend: TrendPoint[];
+  /**
+   * The alarm history. Added in save version 4: the debrief offers "every alarm this patient set
+   * off", and before this a reload quietly emptied the table while the claim stayed.
+   */
+  alarms: AlarmEpisode[];
   savedAt: number;
 }
 
@@ -229,6 +234,7 @@ function loadSession(): SavedSession | null {
     if (typeof parsed.state?.t !== 'number' || !parsed.patient || !parsed.pumps) return null;
     if (typeof parsed.state.lungWater !== 'number' || typeof parsed.state.lvPerfusion !== 'number') return null;
     if (!Array.isArray(parsed.state.actions) || typeof parsed.state.volumeDeltaMl !== 'number') return null;
+    if (!Array.isArray(parsed.alarms)) return null;
     return parsed;
   } catch {
     return null;
@@ -255,8 +261,8 @@ export function useSimulation(): Sim {
   const [speed, setSpeed] = useState<Speed>(5);
   const [trend, setTrend] = useState<TrendPoint[]>(restored?.trend ?? []);
   const [log, setLog] = useState<LogEntry[]>(restored?.log ?? []);
-  const [alarms, setAlarms] = useState<AlarmEpisode[]>([]);
-  const alarmIdRef = useRef(1);
+  const [alarms, setAlarms] = useState<AlarmEpisode[]>(restored?.alarms ?? []);
+  const alarmIdRef = useRef(Math.max(0, ...(restored?.alarms ?? []).map((a) => a.id)) + 1);
   const [scenarioId, setScenarioId] = useState<string | null>(restored?.scenarioId ?? null);
   const [prediction, setPrediction] = useState<Sim['prediction']>(null);
   const [baseline, setBaseline] = useState<Frame>(() => settle(NORMAL).frame);
@@ -275,9 +281,11 @@ export function useSimulation(): Sim {
   const scenarioRef = useRef(scenarioId);
   const logRef = useRef(log);
   const trendRef = useRef(trend);
+  const alarmsRef = useRef(alarms);
   scenarioRef.current = scenarioId;
   logRef.current = log;
   trendRef.current = trend;
+  alarmsRef.current = alarms;
   loadingRef.current = loading;
   patientRef.current = patient;
   pumpsRef.current = pumps;
@@ -359,6 +367,7 @@ export function useSimulation(): Sim {
         scenarioId: scenarioRef.current,
         log: logRef.current,
         trend: trendRef.current,
+        alarms: alarmsRef.current,
       });
     const timer = window.setInterval(save, 15000);
     window.addEventListener('pagehide', save);
