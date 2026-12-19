@@ -24,6 +24,25 @@ export function ModelPage() {
         effect of their own.
       </p>
 
+      <Card title="Where the numbers come from" class="stack">
+        <p class="small">
+          Every constant on this page, every dose–response parameter, every concentration the pumps offer and
+          every reference the evidence pages cite are collected in one sheet, generated from the source code
+          so that it cannot drift from what the engine actually runs. It also lists, by name, the values that
+          have no published source.
+        </p>
+        <p class="small">
+          <a
+            href="https://github.com/ramanscattering3141-jpg/pressorlab/blob/main/v2/docs/sources.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Sources for every value in the model
+          </a>{' '}
+          <span class="tiny muted">(opens on GitHub)</span>
+        </p>
+      </Card>
+
       <Card title="Core equations" class="stack">
         <ul class="tight small">
           <li>Cardiac output = heart rate × stroke volume ÷ 1000</li>

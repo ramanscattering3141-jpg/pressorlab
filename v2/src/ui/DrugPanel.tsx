@@ -9,7 +9,7 @@ import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS, doseToRate, formatDose, rateToDose, receptorEffect } from '../engine/pharmacology';
 import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
-import { doseReadout, useDoseUnits } from './units';
+import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
 import type { PumpSetting } from '../store';
 import { loadingDose, useSim } from '../store';
@@ -52,6 +52,13 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
   const institutional = institutionalCeiling(props.id);
   const ceiling = activeCeiling(drug, extended);
   const loadingNow = sim.loading[props.id] && sim.state.t < sim.loading[props.id]!.untilT;
+  // The dose control works in whatever unit the readout leads with, so what is typed is what the
+  // chart would say. The engine still only ever sees drug.doseUnit; readoutToDose does the one
+  // conversion, in one place.
+  const unitShown = readout.primary.unit;
+  const doseShown = toDisplayDose(drug, dose, weight, units);
+  const ceilingShown = toDisplayDose(drug, ceiling, weight, units);
+  const stepShown = toDisplayDose(drug, drug.doseRange.step, weight, units);
 
   const setRate = (mlPerHour: number) => sim.setPump(props.id, { rateMlPerHour: Math.max(0, mlPerHour) });
   const setDose = (d: number) =>
@@ -127,7 +134,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
 
       <div class="pump-fields">
         <label for={`conc-${props.id}`}>Concentration</label>
-        <span class="row" style="gap:6px">
+        <span class="row conc-row" style="gap:6px">
           <select
             id={`conc-${props.id}`}
             value={String(pump.perMl)}
@@ -168,37 +175,65 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
               type="button"
               class="btn tiny step"
               onClick={() => setDose(Math.max(0, dose - drug.doseRange.step))}
-              title={`Down one step (${drug.doseRange.step} ${drug.doseUnit})`}
+              title={`Down one step (${stepShown} ${unitShown})`}
               aria-label={`Decrease ${drug.name} dose by one step`}
             >
               −
             </button>
             <input
               id={`dose-${props.id}`}
-              type="range"
+              class="dose-entry"
+              type="number"
               min={0}
-              max={ceiling}
-              step={drug.doseRange.step}
-              value={dose}
-              onInput={(e) => setDose(Number((e.target as HTMLInputElement).value))}
+              max={ceilingShown}
+              step={stepShown}
+              value={doseShown}
+              aria-label={`${drug.name} dose in ${unitShown}`}
+              onChange={(e) => {
+                const el = e.target as HTMLInputElement;
+                const typed = Number(el.value);
+                if (!Number.isFinite(typed)) {
+                  el.value = String(doseShown);
+                  return;
+                }
+                // Typing is how a dose is actually entered on a pump, so the box is the authority on
+                // what the learner meant; it is only clamped to the range the slider can show, and
+                // the box is rewritten so a clamped entry is visibly clamped rather than silently.
+                const clamped = Math.min(ceilingShown, Math.max(0, typed));
+                if (clamped !== typed) el.value = String(clamped);
+                setDose(readoutToDose(drug, clamped, weight, units));
+              }}
             />
+            <span class="tiny muted">{unitShown}</span>
             <button
               type="button"
               class="btn tiny step"
               onClick={() => setDose(Math.min(ceiling, dose + drug.doseRange.step))}
-              title={`Up one step (${drug.doseRange.step} ${drug.doseUnit})`}
+              title={`Up one step (${stepShown} ${unitShown})`}
               aria-label={`Increase ${drug.name} dose by one step`}
             >
               +
             </button>
           </span>
+          <input
+            class="dose-slider"
+            type="range"
+            min={0}
+            max={ceilingShown}
+            step={stepShown}
+            value={doseShown}
+            aria-label={`${drug.name} dose slider, ${unitShown}`}
+            onInput={(e) => setDose(readoutToDose(drug, Number((e.target as HTMLInputElement).value), weight, units))}
+          />
           <span class="tiny muted">
-            0 – {formatDose(drug, ceiling)} {drug.doseUnit} ·{' '}
+            0 – {ceilingShown} {unitShown} ·{' '}
             {institutional
               ? extended
                 ? `extended range, above the ${institutional.institution} maximum of ${formatDose(drug, institutional.max)} ${drug.doseUnit}`
                 : `${institutional.institution} maximum (${institutional.source})`
-              : 'educational range; no institutional maximum has been entered for this drug, so the wider teaching range is shown'}
+              : drug.doseRange.rangeNote
+                ? drug.doseRange.rangeNote
+                : 'educational range; no institutional maximum has been entered for this drug, so the wider teaching range is shown'}
           </span>
         </span>
       </div>

@@ -14,12 +14,12 @@
 // thing that causes it and run it again.
 
 import { useState } from 'preact/hooks';
-import { DRUGS, formatDose, receptorEffect } from '../engine/pharmacology';
+import { DRUGS, receptorEffect } from '../engine/pharmacology';
 import { noInfusions, settle, type Frame } from '../engine/simulate';
 import { DRUG_IDS, RECEPTORS, RECEPTOR_LABEL, type DrugId } from '../engine/types';
 import { Card, Disclaimer } from '../ui/kit';
 import { GROUPS } from '../ui/PhysioPanel';
-import { doseReadout, useDoseUnits } from '../ui/units';
+import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits } from '../ui/units';
 import { useSim } from '../store';
 import type { PatientParams } from '../engine/types';
 import { href } from '../router';
@@ -125,12 +125,15 @@ export function ComparePage() {
                       −
                     </button>
                     <input
+                      class="dose-entry"
                       type="number"
                       min="0"
-                      step={d.doseRange.step}
-                      aria-label={`${d.name} dose, ${d.doseUnit}`}
-                      value={doses[id]}
-                      onInput={(e) => setDose(id, Number((e.target as HTMLInputElement).value))}
+                      step={toDisplayDose(d, d.doseRange.step, patient.weightKg, units)}
+                      aria-label={`${d.name} dose, ${doseReadout(d, doses[id], patient.weightKg, units).primary.unit}`}
+                      value={toDisplayDose(d, doses[id], patient.weightKg, units)}
+                      onInput={(e) =>
+                        setDose(id, readoutToDose(d, Number((e.target as HTMLInputElement).value), patient.weightKg, units))
+                      }
                     />
                     <button
                       type="button"
@@ -142,19 +145,16 @@ export function ComparePage() {
                     </button>
                   </span>
                   <span class="tiny muted dose-both">
-                    {d.doseUnit}
                     {(() => {
-                      // The box takes the drug's own unit, so the companion line is whichever of the
-                      // two readings is not that unit. For vasopressin and phenylephrine there is no
-                      // second unit and nothing is shown.
+                      // The box takes the unit the panel leads with, the same one the simulator uses,
+                      // and the companion is the other reading where the drug has one.
                       const r = doseReadout(d, doses[id], patient.weightKg, units);
-                      const other = [r.primary, r.secondary].find((x) => x && x.unit !== d.doseUnit);
-                      return other ? (
+                      return (
                         <>
-                          {' · '}
-                          {other.text} {other.unit}
+                          {r.primary.unit}
+                          {r.secondary ? ` · ${r.secondary.text} ${r.secondary.unit}` : null}
                         </>
-                      ) : null;
+                      );
                     })()}
                   </span>
                 </div>
@@ -280,7 +280,10 @@ export function ComparePage() {
                   <th key={id} class="num" style={`color:${DRUGS[id].colour}`}>
                     {DRUGS[id].short}
                     <div class="tiny muted">
-                      {formatDose(DRUGS[id], doses[id])} {DRUGS[id].doseUnit}
+                      {(() => {
+                        const r = doseReadout(DRUGS[id], doses[id], patient.weightKg, units);
+                        return `${r.primary.text} ${r.primary.unit}`;
+                      })()}
                     </div>
                   </th>
                 ))}

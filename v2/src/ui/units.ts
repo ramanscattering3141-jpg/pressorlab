@@ -4,6 +4,10 @@
 // and switching the preference must not move a single simulated number — v2/tests/units.test.ts
 // asserts exactly that.
 //
+// Vasopressin is the exception to the preference: it is charted in units per hour, because that is
+// the number on the pump and on the order, so it is shown in units/h whichever preference is set,
+// with units/min underneath because that is the unit every trial reports.
+//
 // The default is mcg/min, which is how most Canadian intensive care units chart a vasopressor.
 // Weight-based dosing is a preference, not the law, and a learner should be able to read both
 // without an interaction: converting between them in your head is precisely the error this tool
@@ -59,6 +63,7 @@ export interface DoseReadout {
 }
 
 function format(value: number, unit: string): string {
+  if (unit === 'units/h') return value.toFixed(2);
   if (unit === 'units/min') return value.toFixed(3);
   if (unit === 'mcg/min') return value.toFixed(value < 10 ? 1 : 0);
   return value < 1 ? value.toFixed(3) : value.toFixed(2);
@@ -67,11 +72,18 @@ function format(value: number, unit: string): string {
 /**
  * The same delivered dose, written both ways.
  *
- * Only the weight-based drugs have two forms. Vasopressin is units/min and phenylephrine is
- * mcg/min in both modes, because that is how they are given; pretending otherwise to make the
- * toggle look consistent would teach a convention that does not exist.
+ * Two drugs are not weight-based. Phenylephrine is mcg/min in both modes, because that is how it is
+ * given; pretending otherwise to make the toggle look consistent would teach a convention that does
+ * not exist. Vasopressin the engine holds in units/min, the unit the trials report, but it is
+ * charted and ordered in units per hour, so that is the figure the panel leads with.
  */
 export function doseReadout(drug: Drug, dose: number, weightKg: number, pref: DoseUnitPreference): DoseReadout {
+  if (drug.doseUnit === 'units/min') {
+    return {
+      primary: { value: dose * 60, text: format(dose * 60, 'units/h'), unit: 'units/h' },
+      secondary: { value: dose, text: format(dose, 'units/min'), unit: 'units/min' },
+    };
+  }
   if (drug.doseUnit !== 'mcg/kg/min') {
     return { primary: { value: dose, text: format(dose, drug.doseUnit), unit: drug.doseUnit }, secondary: null };
   }
@@ -84,6 +96,7 @@ export function doseReadout(drug: Drug, dose: number, weightKg: number, pref: Do
 
 /** A dose typed in the preferred unit, converted back to what the engine wants. */
 export function readoutToDose(drug: Drug, entered: number, weightKg: number, pref: DoseUnitPreference): number {
+  if (drug.doseUnit === 'units/min') return entered / 60;
   if (drug.doseUnit !== 'mcg/kg/min') return entered;
   return pref === 'per-kg-min' ? entered : entered / Math.max(1, weightKg);
 }
@@ -93,4 +106,21 @@ export function doseLine(drug: Drug, dose: number, weightKg: number, pref: DoseU
   const r = doseReadout(drug, dose, weightKg, pref);
   const primary = `${r.primary.text} ${r.primary.unit}`;
   return r.secondary ? `${primary} (${r.secondary.text} ${r.secondary.unit})` : primary;
+}
+
+/** The unit a dose is typed in, for a label or an aria-label. */
+export function displayUnit(drug: Drug, pref: DoseUnitPreference): string {
+  return doseReadout(drug, drug.doseRange.typicalStart, 70, pref).primary.unit;
+}
+
+/**
+ * A dose from the engine's unit into the one on screen, for a slider's bounds and step.
+ *
+ * Multiplying a step by a conversion factor leaves the usual binary-fraction debris (0.1 arrives as
+ * 0.10000000000000002), which an input with step="0.10000000000000002" will reject. Six significant
+ * figures is far finer than any dose anyone charts and rounds the debris away.
+ */
+export function toDisplayDose(drug: Drug, dose: number, weightKg: number, pref: DoseUnitPreference): number {
+  const v = doseReadout(drug, dose, weightKg, pref).primary.value;
+  return v === 0 ? 0 : Number(v.toPrecision(6));
 }

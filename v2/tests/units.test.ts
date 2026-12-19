@@ -5,7 +5,7 @@ import { DRUGS } from '../src/engine/pharmacology';
 import { NORMAL } from '../src/engine/config';
 import { noInfusions, settle } from '../src/engine/simulate';
 import { DRUG_IDS } from '../src/engine/types';
-import { doseReadout, readoutToDose, type DoseUnitPreference } from '../src/ui/units';
+import { doseReadout, readoutToDose, toDisplayDose, type DoseUnitPreference } from '../src/ui/units';
 
 const PREFS: DoseUnitPreference[] = ['per-min', 'per-kg-min'];
 
@@ -31,12 +31,39 @@ describe('dose units', () => {
     expect(shown.secondary?.value).toBeCloseTo(0.1, 10);
   });
 
-  it('leaves vasopressin and phenylephrine alone in both modes', () => {
-    for (const id of ['vasopressin', 'phenylephrine'] as const) {
+  it('leaves phenylephrine in mcg/min in both modes', () => {
+    for (const pref of PREFS) {
+      const shown = doseReadout(DRUGS.phenylephrine, 0.03, 80, pref);
+      expect(shown.primary.unit).toBe('mcg/min');
+      expect(shown.secondary).toBeNull();
+    }
+  });
+
+  it('shows vasopressin in units/h, with units/min underneath, in both modes', () => {
+    for (const pref of PREFS) {
+      const shown = doseReadout(DRUGS.vasopressin, 0.03, 80, pref);
+      expect(shown.primary.unit).toBe('units/h');
+      expect(shown.primary.value).toBeCloseTo(1.8, 10);
+      expect(shown.secondary?.unit).toBe('units/min');
+      expect(shown.secondary?.value).toBeCloseTo(0.03, 10);
+      expect(readoutToDose(DRUGS.vasopressin, 2.4, 80, pref)).toBeCloseTo(0.04, 12);
+    }
+  });
+
+  it('caps vasopressin at 2.4 units/h and says where that came from', () => {
+    const v = DRUGS.vasopressin;
+    expect(v.doseRange.max * 60).toBeCloseTo(2.4, 10);
+    expect(toDisplayDose(v, v.doseRange.step, 80, 'per-min')).toBe(0.1);
+    expect(v.doseRange.rangeNote ?? '').toMatch(/clinical author/);
+  });
+
+  it('a slider or a typed box in the shown unit round-trips for every drug', () => {
+    for (const id of DRUG_IDS) {
+      const drug = DRUGS[id];
       for (const pref of PREFS) {
-        const shown = doseReadout(DRUGS[id], 0.03, 80, pref);
-        expect(shown.primary.unit).toBe(DRUGS[id].doseUnit);
-        expect(shown.secondary).toBeNull();
+        const shown = toDisplayDose(drug, drug.doseRange.max, NORMAL.weightKg, pref);
+        const back = readoutToDose(drug, shown, NORMAL.weightKg, pref);
+        expect(back, `${id} ceiling in ${pref}`).toBeCloseTo(drug.doseRange.max, 6);
       }
     }
   });

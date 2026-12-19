@@ -122,6 +122,76 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Typing a dose. The box is the way a dose is actually entered, so it gets its own pass: type a
+// number into noradrenaline, and type one into vasopressin, which is shown in units/h while the
+// engine holds units/min — the conversion is the part that can silently be wrong.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(400);
+  // The monitor is pinned across the top half of a phone screen, so a control has to be brought
+  // into the bottom half before it can be tapped — which is what scrolling with a thumb does.
+  const bring = async (loc) => {
+    await loc.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      window.scrollBy({ top: r.top - window.innerHeight * 0.72 });
+    });
+    await page.waitForTimeout(150);
+  };
+  const others = page.locator('details.other-drugs summary');
+  if (await others.count()) {
+    // The monitor is pinned to the top on a phone, so a tap target has to be brought into the part
+    // of the screen below it before it can be clicked — which is what scrolling with a thumb does.
+    await bring(others.first());
+    await others.first().click();
+  }
+  const typeInto = async (name, value) => {
+    const pump = page.locator('.pump').filter({ has: page.locator('.name', { hasText: name }) }).first();
+    const start = pump.getByRole('button', { name: 'Start' });
+    if (await start.count()) {
+      await bring(start);
+      await start.click();
+    }
+    const box = pump.locator('input.dose-entry');
+    await bring(box);
+    await box.fill(String(value));
+    await box.blur();
+    await page.waitForTimeout(600);
+    return {
+      typed: await box.inputValue(),
+      readout: (await pump.locator('.dose-readout').innerText()).replace(/\s+/g, ' ').trim(),
+      rate: Number.parseFloat(await pump.locator('input[type=number][id^=rate]').inputValue()),
+    };
+  };
+  const ne = await typeInto(/^Norepinephrine$/, 12);
+  const vaso = await typeInto(/^Vasopressin$/, 2.4);
+  // Over the ceiling must be clamped to it, not accepted and not ignored.
+  const over = await typeInto(/^Vasopressin$/, 9);
+  const map = Number.parseFloat(await page.locator('.vital', { hasText: 'MAP' }).locator('.value').innerText());
+  const ok =
+    ne.typed === '12' &&
+    /\b12 mcg\/min/.test(ne.readout) &&
+    vaso.typed === '2.4' &&
+    /2\.40 units\/h/.test(vaso.readout) &&
+    /0\.040 units\/min/.test(vaso.readout) &&
+    Math.abs(vaso.rate - 6) < 0.05 &&
+    over.typed === '2.4' &&
+    map > 0 &&
+    errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [typed dose]', { ne, vaso, over, map, errors });
+  } else {
+    console.log(`✓ [typed dose] NE ${ne.readout} · vasopressin ${vaso.readout} at ${vaso.rate} mL/h, 9 U/h clamped to 2.4`);
+  }
+  await page.close();
+}
+
 // Transfusion in the haemorrhage case: the pressure and the haemoglobin both have to move, and
 // they have to move over the minutes the bag takes rather than the instant the button is pressed.
 {
@@ -171,7 +241,10 @@ for (const [w, h, label] of [
   await pump.scrollIntoViewIfNeeded();
   await pump.getByRole('button', { name: 'Start' }).click();
   await page.waitForTimeout(300);
-  await pump.locator('input[type=range]').fill('0.5');
+  // The dose control works in the unit on the chart, which is mcg/min by default: 40 mcg/min into
+  // an 80 kg patient is 0.5 mcg/kg/min.
+  await pump.locator('input.dose-entry').fill('40');
+  await pump.locator('input.dose-entry').blur();
   await page.waitForTimeout(300);
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: '+15' }).click();

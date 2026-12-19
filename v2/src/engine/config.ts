@@ -499,7 +499,10 @@ export function documentedConstants(): Array<{ group: string; key: string } & Do
   const groups: Array<[string, Record<string, Documented>]> = [
     ['Circulation', CIRC as unknown as Record<string, Documented>],
     ['Reflexes', REFLEX as unknown as Record<string, Documented>],
+    ['Myocardium', CARD as unknown as Record<string, Documented>],
     ['Metabolism', METAB as unknown as Record<string, Documented>],
+    ['Fluid, blood and diuretic', FLUID as unknown as Record<string, Documented>],
+    ['Consequence events', EVENTS as unknown as Record<string, Documented>],
     ['Resistances', RESISTANCE as unknown as Record<string, Documented>],
   ];
   const out: Array<{ group: string; key: string } & Documented> = [];

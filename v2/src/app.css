@@ -1349,7 +1349,47 @@ select {
   }
 }
 
+/* The dose is typed, not dragged. The box carries the number, the steppers do the one-step nudges,
+ * and the slider underneath is for sweeping a range to watch the response — which is the thing a
+ * thumb on a phone is bad at and a keyboard is good at. */
+/* The concentration and its "keep delivered dose" switch are two things, not one long line: on a
+ * 375pt phone they have to be allowed to stack, or the whole case page scrolls sideways. */
+.pump-fields .row.conc-row {
+  flex-wrap: wrap;
+}
+
+.pump-fields .conc-row select {
+  flex: 1 1 11em;
+  min-width: 9em;
+  max-width: 100%;
+}
+
+.pump-fields .conc-row > label {
+  flex: 1 1 12em;
+}
+
+.dose-entry {
+  width: 5.5em;
+  flex: 0 0 auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dose-slider {
+  display: block;
+  width: 100%;
+  margin: 4px 0 2px;
+}
+
 /* ---------- stage 2: pinned monitor, scrolling sheet ---------- */
+
+/* Anything scrolled to by the browser — a focused control reached by keyboard, a tapped summary —
+ * must land below the pinned patient banner rather than underneath it. */
+.card,
+.pump,
+details.other-drugs summary {
+  scroll-margin-top: 96px;
+}
 
 .pinned {
   position: sticky;
@@ -1709,6 +1749,24 @@ select {
   border-radius: 2px;
   margin-right: 4px;
   vertical-align: -1px;
+}
+
+/* On a phone the pinned monitor is most of the screen: 660-odd pixels of monitor on an 844 pixel
+ * display leaves nothing to titrate with, and on a 667 pixel phone it leaves less than nothing. So
+ * below 760px it is capped at half the viewport and scrolls inside itself — the vitals sit at the
+ * top of it, so the numbers that matter stay in view while the controls get the other half. */
+@media (max-width: 759px) {
+  .pinned {
+    max-height: 50dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .card,
+  .pump,
+  details.other-drugs summary {
+    scroll-margin-top: 54dvh;
+  }
 }
 
 /* ---------- wide screens ---------- */

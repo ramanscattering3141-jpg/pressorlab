@@ -32,8 +32,14 @@ export interface Drug {
   short: string;
   colour: string;
   doseUnit: DoseUnit;
-  /** Educational default dose range; institutions differ, so these are starting points only. */
-  doseRange: { min: number; max: number; step: number; typicalStart: number };
+  /**
+   * Educational default dose range; institutions differ, so these are starting points only.
+   *
+   * `rangeNote` records where a ceiling came from when it is not simply the wide teaching range —
+   * the same discipline config.ts applies to every physiological constant. It is shown under the
+   * dose control, so a learner can see whose number they are looking at.
+   */
+  doseRange: { min: number; max: number; step: number; typicalStart: number; rangeNote?: string };
   /** Concentrations the panel offers. The first is the default. */
   concentrations: Concentration[];
   concentrationUnit: 'mcg/mL' | 'units/mL';
@@ -175,7 +181,20 @@ export const DRUGS: Record<DrugId, Drug> = {
     short: 'Vaso',
     colour: 'var(--dr-vaso)',
     doseUnit: 'units/min',
-    doseRange: { min: 0, max: 0.06, step: 0.005, typicalStart: 0.03 },
+    // The engine works in units/min because that is the unit VASST and VANISH report. The panel
+    // shows and accepts units/h, because that is what is charted and what the pump is programmed
+    // with: 2.4 units/h is 0.04 units/min. The step is 0.1 units/h.
+    doseRange: {
+      min: 0,
+      max: 0.04,
+      step: 0.1 / 60,
+      typicalStart: 0.03,
+      rangeNote:
+        'Ceiling of 2.4 units/h set at the instruction of this project\u2019s clinical author. ' +
+        'It has not yet been matched to a named monograph or order set, so it is the project\u2019s ' +
+        'teaching ceiling rather than any institution\u2019s policy. VASST titrated to 0.03 units/min ' +
+        '(1.8 units/h) and VANISH to 0.06 units/min (3.6 units/h); both are described in the evidence section.',
+    },
     concentrations: [
       { perMl: 0.4, label: '0.4 units/mL (20 units in 50 mL)' },
       { perMl: 1, label: '1 unit/mL (20 units in 20 mL)' },

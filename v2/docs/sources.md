@@ -1,0 +1,313 @@
+# PressorLab V2 — sources for every value in the model
+
+This file is generated from the source code by `v2/tests/sources.test.ts`. Do not edit it by hand: edit the constant, its note or its citation, then regenerate. The test fails if the two disagree.
+
+This is an educational simulator, not a medical device and not a clinical decision-support system. Nothing below is a dosing recommendation.
+
+## How to read it
+
+Every physiological constant carries one of three labels.
+
+- **measured** (20 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
+- **derived** (9) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
+- **assumption** (51) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
+
+The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe.
+
+## 1. Clinical evidence
+
+Every reference the laboratory cites, 48 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+
+| Key | Kind | Citation | PubMed | DOI | Correction |
+| --- | --- | --- | --- | --- | --- |
+| `ssc2026` | guideline | Prescott HC, Antonelli M, Alhazzani W, et al. Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2026. Intensive Care Med 2026;52(5):863-936. | [41870560](https://pubmed.ncbi.nlm.nih.gov/41870560/) | [10.1007/s00134-026-08361-1](https://doi.org/10.1007/s00134-026-08361-1) | erratum: Publisher Correction. Intensive Care Med 2026;52(6):1411-1413 |
+| `ssc2026ccm` | guideline | Prescott HC, Antonelli M, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2026. Crit Care Med 2026;54(4):725-812. | [41869847](https://pubmed.ncbi.nlm.nih.gov/41869847/) | [10.1097/CCM.0000000000007075](https://doi.org/10.1097/CCM.0000000000007075) | — |
+| `ssc2026exec` | guideline | Prescott HC, Antonelli M, Alhazzani W, et al. Executive Summary: Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2026. Crit Care Med 2026;54(4):715-724. | [41869831](https://pubmed.ncbi.nlm.nih.gov/41869831/) | [10.1097/CCM.0000000000007089](https://doi.org/10.1097/CCM.0000000000007089) | — |
+| `ssc2021` | guideline | Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2021. Intensive Care Med 2021;47(11):1181-1247. | [34599691](https://pubmed.ncbi.nlm.nih.gov/34599691/) | [10.1007/s00134-021-06506-y](https://doi.org/10.1007/s00134-021-06506-y) | — |
+| `debacker2010` | rct | De Backer D, Biston P, Devriendt J, et al. Comparison of dopamine and norepinephrine in the treatment of shock. N Engl J Med 2010;362(9):779-89. | [20200382](https://pubmed.ncbi.nlm.nih.gov/20200382/) | [10.1056/NEJMoa0907118](https://doi.org/10.1056/NEJMoa0907118) | — |
+| `russell2008` | rct | Russell JA, Walley KR, Singer J, et al. Vasopressin versus norepinephrine infusion in patients with septic shock. N Engl J Med 2008;358(9):877-87. | [18305265](https://pubmed.ncbi.nlm.nih.gov/18305265/) | [10.1056/NEJMoa067373](https://doi.org/10.1056/NEJMoa067373) | — |
+| `gordon2016` | rct | Gordon AC, Mason AJ, Thirunavukkarasu N, et al. Effect of early vasopressin vs norepinephrine on kidney failure in patients with septic shock: the VANISH randomized clinical trial. JAMA 2016;316(5):509-18. | [27483065](https://pubmed.ncbi.nlm.nih.gov/27483065/) | [10.1001/jama.2016.10485](https://doi.org/10.1001/jama.2016.10485) | — |
+| `mathew2021` | rct | Mathew R, Di Santo P, Jung RG, et al. Milrinone as compared with dobutamine in the treatment of cardiogenic shock. N Engl J Med 2021;385(6):516-525. | [34347952](https://pubmed.ncbi.nlm.nih.gov/34347952/) | [10.1056/NEJMoa2026845](https://doi.org/10.1056/NEJMoa2026845) | — |
+| `levy2018` | rct | Levy B, Clere-Jehl R, Legras A, et al. Epinephrine versus norepinephrine for cardiogenic shock after acute myocardial infarction. J Am Coll Cardiol 2018;72(2):173-182. | [29976291](https://pubmed.ncbi.nlm.nih.gov/29976291/) | [10.1016/j.jacc.2018.04.051](https://doi.org/10.1016/j.jacc.2018.04.051) | — |
+| `annane2007` | rct | Annane D, Vignon P, Renault A, et al. Norepinephrine plus dobutamine versus epinephrine alone for management of septic shock: a randomised trial. Lancet 2007;370(9588):676-84. | [17720019](https://pubmed.ncbi.nlm.nih.gov/17720019/) | [10.1016/S0140-6736(07)61344-0](https://doi.org/10.1016/S0140-6736(07)61344-0) | erratum: Erratum. Lancet 2007;370(9592):1034 |
+| `myburgh2008` | rct | Myburgh JA, Higgins A, Jovanovska A, et al. A comparison of epinephrine and norepinephrine in critically ill patients. Intensive Care Med 2008;34(12):2226-34. | [18654759](https://pubmed.ncbi.nlm.nih.gov/18654759/) | [10.1007/s00134-008-1219-0](https://doi.org/10.1007/s00134-008-1219-0) | — |
+| `leopold2018` | meta-analysis | Léopold V, Gayat E, Pirracchio R, et al. Epinephrine and short-term survival in cardiogenic shock: an individual data meta-analysis of 2583 patients. Intensive Care Med 2018;44(6):847-856. | [29858926](https://pubmed.ncbi.nlm.nih.gov/29858926/) | [10.1007/s00134-018-5222-9](https://doi.org/10.1007/s00134-018-5222-9) | erratum: Correction. Intensive Care Med 2018;44(11):2022-2023 |
+| `morelli2008` | rct | Morelli A, Ertmer C, Rehberg S, et al. Phenylephrine versus norepinephrine for initial hemodynamic support of patients with septic shock: a randomized, controlled trial. Crit Care 2008;12(6):R143. | [19017409](https://pubmed.ncbi.nlm.nih.gov/19017409/) | [10.1186/cc7121](https://doi.org/10.1186/cc7121) | — |
+| `levy1997` | rct | Levy B, Bollaert PE, Charpentier C, et al. Comparison of norepinephrine and dobutamine to epinephrine for hemodynamics, lactate metabolism, and gastric tonometric variables in septic shock: a prospective, randomized study. Intensive Care Med 1997;23(3):282-7. | [9083230](https://pubmed.ncbi.nlm.nih.gov/9083230/) | [10.1007/s001340050329](https://doi.org/10.1007/s001340050329) | — |
+| `levy2005` | physiology | Levy B, Gibot S, Franck P, Cravoisy A, Bollaert PE Relation between muscle Na+K+ ATPase activity and raised lactate concentrations in septic shock: a prospective study. Lancet 2005;365(9462):871-5. | [15752531](https://pubmed.ncbi.nlm.nih.gov/15752531/) | [10.1016/S0140-6736(05)71045-X](https://doi.org/10.1016/S0140-6736(05)71045-X) | erratum: Erratum. Lancet 2005;366(9480):122 |
+| `lamontagne2020` | rct | Lamontagne F, Richards-Belle A, Thomas K, et al. Effect of reduced exposure to vasopressors on 90-day mortality in older critically ill patients with vasodilatory hypotension: a randomized clinical trial. JAMA 2020;323(10):938-949. | [32049269](https://pubmed.ncbi.nlm.nih.gov/32049269/) | [10.1001/jama.2020.0930](https://doi.org/10.1001/jama.2020.0930) | — |
+| `guyton1955` | physiology | Guyton AC Determination of cardiac output by equating venous return curves with cardiac response curves. Physiol Rev 1955;35(1):123-9. | [14356924](https://pubmed.ncbi.nlm.nih.gov/14356924/) | [10.1152/physrev.1955.35.1.123](https://doi.org/10.1152/physrev.1955.35.1.123) | — |
+| `magder2016` | review | Magder S Volume and its relationship to cardiac output and venous return. Crit Care 2016;20(1):271. | [27613307](https://pubmed.ncbi.nlm.nih.gov/27613307/) | [10.1186/s13054-016-1438-7](https://doi.org/10.1186/s13054-016-1438-7) | erratum: Erratum. Crit Care 2017;21(1):16 |
+| `suga1974` | physiology | Suga H, Sagawa K, Shoukas AA Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. Circ Res 1974;35(1):117-26. | [4841253](https://pubmed.ncbi.nlm.nih.gov/4841253/) | [10.1161/01.res.35.1.117](https://doi.org/10.1161/01.res.35.1.117) | — |
+| `sunagawa1983` | physiology | Sunagawa K, Maughan WL, Burkhoff D, Sagawa K Left ventricular interaction with arterial load studied in isolated canine ventricle. Am J Physiol 1983;245(5 Pt 1):H773-80. | [6638199](https://pubmed.ncbi.nlm.nih.gov/6638199/) | [10.1152/ajpheart.1983.245.5.H773](https://doi.org/10.1152/ajpheart.1983.245.5.H773) | — |
+| `sunagawa1985` | physiology | Sunagawa K, Maughan WL, Sagawa K Optimal arterial resistance for the maximal stroke work studied in isolated canine left ventricle. Circ Res 1985;56(4):586-95. | [3978773](https://pubmed.ncbi.nlm.nih.gov/3978773/) | [10.1161/01.res.56.4.586](https://doi.org/10.1161/01.res.56.4.586) | — |
+| `smith2004` | physiology | Smith BW, Chase JG, Nokes RI, Shaw GM, Wake G Minimal haemodynamic system model including ventricular interaction and valve dynamics. Med Eng Phys 2004;26(2):131-9. | [15036180](https://pubmed.ncbi.nlm.nih.gov/15036180/) | [10.1016/j.medengphy.2003.10.001](https://doi.org/10.1016/j.medengphy.2003.10.001) | — |
+| `persichini2012` | physiology | Persichini R, Silva S, Teboul JL, et al. Effects of norepinephrine on mean systemic pressure and venous return in human septic shock. Crit Care Med 2012;40(12):3146-53. | [22926333](https://pubmed.ncbi.nlm.nih.gov/22926333/) | [10.1097/CCM.0b013e318260c6c3](https://doi.org/10.1097/CCM.0b013e318260c6c3) | — |
+| `monnet2011` | physiology | Monnet X, Jabot J, Maizel J, Richard C, Teboul JL Norepinephrine increases cardiac preload and reduces preload dependency assessed by passive leg raising in septic shock patients. Crit Care Med 2011;39(4):689-94. | [21263328](https://pubmed.ncbi.nlm.nih.gov/21263328/) | [10.1097/CCM.0b013e318206d2a3](https://doi.org/10.1097/CCM.0b013e318206d2a3) | — |
+| `hamzaoui2010` | physiology | Hamzaoui O, Georger JF, Monnet X, et al. Early administration of norepinephrine increases cardiac preload and cardiac output in septic patients with life-threatening hypotension. Crit Care 2010;14(4):R142. | [20670424](https://pubmed.ncbi.nlm.nih.gov/20670424/) | [10.1186/cc9207](https://doi.org/10.1186/cc9207) | — |
+| `thiele2011a` | review | Thiele RH, Nemergut EC, Lynch C 3rd The physiologic implications of isolated alpha(1) adrenergic stimulation. Anesth Analg 2011;113(2):284-96. | [21519050](https://pubmed.ncbi.nlm.nih.gov/21519050/) | [10.1213/ANE.0b013e3182124c0e](https://doi.org/10.1213/ANE.0b013e3182124c0e) | — |
+| `thiele2011b` | review | Thiele RH, Nemergut EC, Lynch C 3rd The clinical implications of isolated alpha(1) adrenergic stimulation. Anesth Analg 2011;113(2):297-304. | [21519053](https://pubmed.ncbi.nlm.nih.gov/21519053/) | [10.1213/ANE.0b013e3182120ca5](https://doi.org/10.1213/ANE.0b013e3182120ca5) | — |
+| `cannesson2012` | physiology | Cannesson M, Jian Z, Chen G, Vu TQ, Hatib F Effects of phenylephrine on cardiac output and venous return depend on the position of the heart on the Frank-Starling relationship. J Appl Physiol (1985) 2012;113(2):281-9. | [22556399](https://pubmed.ncbi.nlm.nih.gov/22556399/) | [10.1152/japplphysiol.00126.2012](https://doi.org/10.1152/japplphysiol.00126.2012) | — |
+| `rebet2016` | physiology | Rebet O, Andremont O, Gérard JL, et al. Preload dependency determines the effects of phenylephrine on cardiac output in anaesthetised patients: a prospective observational study. Eur J Anaesthesiol 2016;33(9):638-44. | [27164015](https://pubmed.ncbi.nlm.nih.gov/27164015/) | [10.1097/EJA.0000000000000470](https://doi.org/10.1097/EJA.0000000000000470) | — |
+| `kalmar2018` | physiology | Kalmar AF, Allaert S, Pletinckx P, et al. Phenylephrine increases cardiac output by raising cardiac preload in patients with anesthesia induced hypotension. J Clin Monit Comput 2018;32(6):969-976. | [29569112](https://pubmed.ncbi.nlm.nih.gov/29569112/) | [10.1007/s10877-018-0126-3](https://doi.org/10.1007/s10877-018-0126-3) | — |
+| `currigan2014` | pharmacology | Currigan DA, Hughes RJ, Wright CE, Angus JA, Soeding PF Vasoconstrictor responses to vasopressor agents in human pulmonary and radial arteries: an in vitro study. Anesthesiology 2014;121(5):930-6. | [25198173](https://pubmed.ncbi.nlm.nih.gov/25198173/) | [10.1097/ALN.0000000000000430](https://doi.org/10.1097/ALN.0000000000000430) | — |
+| `ghignone1984` | physiology | Ghignone M, Girling L, Prewitt RM Volume expansion versus norepinephrine in treatment of a low cardiac output complicating an acute increase in right ventricular afterload in dogs. Anesthesiology 1984;60(2):132-5. | [6198941](https://pubmed.ncbi.nlm.nih.gov/6198941/) | [10.1097/00000542-198402000-00009](https://doi.org/10.1097/00000542-198402000-00009) | — |
+| `ruffolo1987` | pharmacology | Ruffolo RR Jr The pharmacology of dobutamine. Am J Med Sci 1987;294(4):244-8. | [3310640](https://pubmed.ncbi.nlm.nih.gov/3310640/) | [10.1097/00000441-198710000-00005](https://doi.org/10.1097/00000441-198710000-00005) | — |
+| `bailey1994` | pharmacology | Bailey JM, Levy JH, Kikura M, Szlam F, Hug CC Jr Pharmacokinetics of intravenous milrinone in patients undergoing cardiac surgery. Anesthesiology 1994;81(3):616-22. | [8092507](https://pubmed.ncbi.nlm.nih.gov/8092507/) | [10.1097/00000542-199409000-00014](https://doi.org/10.1097/00000542-199409000-00014) | — |
+| `woolfrey1995` | pharmacology | Woolfrey SG, Hegbrant J, Thysell H, et al. Dose regimen adjustment for milrinone in congestive heart failure patients with moderate and severe renal failure. J Pharm Pharmacol 1995;47(8):651-5. | [8583366](https://pubmed.ncbi.nlm.nih.gov/8583366/) | [10.1111/j.2042-7158.1995.tb05853.x](https://doi.org/10.1111/j.2042-7158.1995.tb05853.x) | — |
+| `cox2013` | pharmacology | Cox ZL, Calcutt MW, Morrison TB, et al. Elevation of plasma milrinone concentrations in stage D heart failure associated with renal dysfunction. J Cardiovasc Pharmacol Ther 2013;18(5):433-8. | [23695773](https://pubmed.ncbi.nlm.nih.gov/23695773/) | [10.1177/1074248413489773](https://doi.org/10.1177/1074248413489773) | — |
+| `russell2019` | review | Russell JA Vasopressor therapy in critically ill patients with shock. Intensive Care Med 2019;45(11):1503-1517. | [31646370](https://pubmed.ncbi.nlm.nih.gov/31646370/) | [10.1007/s00134-019-05801-z](https://doi.org/10.1007/s00134-019-05801-z) | — |
+| `hollenberg2011` | review | Hollenberg SM Vasoactive drugs in circulatory shock. Am J Respir Crit Care Med 2011;183(7):847-55. | [21097695](https://pubmed.ncbi.nlm.nih.gov/21097695/) | [10.1164/rccm.201006-0972CI](https://doi.org/10.1164/rccm.201006-0972CI) | — |
+| `overgaard2008` | review | Overgaard CB, Džavík V Inotropes and vasopressors: review of physiology and clinical use in cardiovascular disease. Circulation 2008;118(10):1047-56. | [18765387](https://pubmed.ncbi.nlm.nih.gov/18765387/) | [10.1161/CIRCULATIONAHA.107.728840](https://doi.org/10.1161/CIRCULATIONAHA.107.728840) | — |
+| `jentzer2021` | review | Jentzer JC, Hollenberg SM Vasopressor and inotrope therapy in cardiac critical care. J Intensive Care Med 2021;36(8):843-856. | [32281470](https://pubmed.ncbi.nlm.nih.gov/32281470/) | [10.1177/0885066620917630](https://doi.org/10.1177/0885066620917630) | — |
+| `berlin2015` | review | Berlin DA, Bakker J Starling curves and central venous pressure. Crit Care 2015;19(1):55. | [25880040](https://pubmed.ncbi.nlm.nih.gov/25880040/) | [10.1186/s13054-015-0776-1](https://doi.org/10.1186/s13054-015-0776-1) | — |
+| `dunser2009` | physiology | Dünser MW, Takala J, Ulmer H, et al. Arterial blood pressure during early sepsis and outcome. Intensive Care Med 2009;35(7):1225-33. | [19189077](https://pubmed.ncbi.nlm.nih.gov/19189077/) | [10.1007/s00134-009-1427-2](https://doi.org/10.1007/s00134-009-1427-2) | — |
+| `serpaneto2012` | meta-analysis | Serpa Neto A, Nassar AP, Cardoso SO, et al. Vasopressin and terlipressin in adult vasodilatory shock: a systematic review and meta-analysis of nine randomized controlled trials. Crit Care 2012;16(4):R154. | [22889256](https://pubmed.ncbi.nlm.nih.gov/22889256/) | [10.1186/cc11469](https://doi.org/10.1186/cc11469) | — |
+| `vincent2013` | review | Vincent JL, De Backer D. Circulatory shock. N Engl J Med 2013;369(18):1726-34. | [24171518](https://pubmed.ncbi.nlm.nih.gov/24171518/) | [10.1056/NEJMra1208943](https://doi.org/10.1056/NEJMra1208943) | — |
+| `cecconi2014` | guideline | Cecconi M, De Backer D, Antonelli M, et al. Consensus on circulatory shock and hemodynamic monitoring. Task force of the European Society of Intensive Care Medicine. Intensive Care Med 2014;40(12):1795-815. | [25392034](https://pubmed.ncbi.nlm.nih.gov/25392034/) | [10.1007/s00134-014-3525-z](https://doi.org/10.1007/s00134-014-3525-z) | — |
+| `burkhoff2005` | physiology | Burkhoff D, Mirsky I, Suga H. Assessment of systolic and diastolic ventricular properties via pressure-volume analysis: a guide for clinical, translational, and basic researchers. Am J Physiol Heart Circ Physiol 2005;289(2):H501-12. | [16014610](https://pubmed.ncbi.nlm.nih.gov/16014610/) | [10.1152/ajpheart.00138.2005](https://doi.org/10.1152/ajpheart.00138.2005) | — |
+| `vanmerrienboer2010` | review | van Merriënboer JJ, Sweller J. Cognitive load theory in health professional education: design principles and strategies. Med Educ 2010;44(1):85-93. | [20078759](https://pubmed.ncbi.nlm.nih.gov/20078759/) | [10.1111/j.1365-2923.2009.03498.x](https://doi.org/10.1111/j.1365-2923.2009.03498.x) | — |
+| `young2014` | review | Young JQ, Van Merrienboer J, Durning S, Ten Cate O. Cognitive Load Theory: implications for medical education: AMEE Guide No. 86. Med Teach 2014;36(5):371-84. | [24593808](https://pubmed.ncbi.nlm.nih.gov/24593808/) | [10.3109/0142159X.2014.889290](https://doi.org/10.3109/0142159X.2014.889290) | — |
+
+## 2. Drugs: dose–response, dosing conventions and concentrations
+
+### Norepinephrine (noradrenaline)
+
+| Receptor | Emax | EC50 (mcg/kg/min) | Hill |
+| --- | --- | --- | --- |
+| α₁ | 1 | 0.3 | 1.2 |
+| α₂ | 0.6 | 0.6 | 1.2 |
+| β₁ | 0.7 | 0.5 | 1.2 |
+| β₂ | 0.08 | 1.2 | 1.2 |
+
+- Engine dose unit: mcg/kg/min. Range 0–2, step 0.01, typical start 0.05.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 16 mcg/mL (4 mg in 250 mL); 32 mcg/mL (8 mg in 250 mL); 64 mcg/mL (16 mg in 250 mL); 128 mcg/mL (32 mg in 250 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 1.6 min, effect-site ke0 1.2/min, renal clearance fraction 0. Cleared in minutes by reuptake and by COMT and MAO, so a change of rate takes effect within a few minutes and washes out just as quickly.
+
+### Epinephrine (adrenaline)
+
+| Receptor | Emax | EC50 (mcg/kg/min) | Hill |
+| --- | --- | --- | --- |
+| α₁ | 1 | 0.25 | 1.3 |
+| α₂ | 0.7 | 0.4 | 1.3 |
+| β₁ | 1 | 0.04 | 1.2 |
+| β₂ | 1 | 0.05 | 1.2 |
+
+- Engine dose unit: mcg/kg/min. Range 0–1, step 0.01, typical start 0.03.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 16 mcg/mL (4 mg in 250 mL); 32 mcg/mL (8 mg in 250 mL); 64 mcg/mL (16 mg in 250 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 1.5 min, effect-site ke0 1.3/min, renal clearance fraction 0. Like norepinephrine, cleared within minutes by reuptake, COMT and MAO.
+
+### Dobutamine
+
+| Receptor | Emax | EC50 (mcg/kg/min) | Hill |
+| --- | --- | --- | --- |
+| α₁ | 0.3 | 18 | 1.2 |
+| β₁ | 1 | 7 | 1.2 |
+| β₂ | 0.45 | 12 | 1.2 |
+
+- Engine dose unit: mcg/kg/min. Range 0–20, step 0.5, typical start 2.5.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 1000 mcg/mL (250 mg in 250 mL); 2000 mcg/mL (500 mg in 250 mL); 4000 mcg/mL (1 g in 250 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 2.9 min, effect-site ke0 0.9/min, renal clearance fraction 0. Half-life of about two minutes; cleared by COMT and conjugation, so the effect follows the rate within minutes.
+
+### Milrinone
+
+| Receptor | Emax | EC50 (mcg/kg/min) | Hill |
+| --- | --- | --- | --- |
+| PDE-3 | 1 | 0.35 | 1.4 |
+
+- Engine dose unit: mcg/kg/min. Range 0–0.75, step 0.0125, typical start 0.25.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 200 mcg/mL (20 mg in 100 mL); 100 mcg/mL (10 mg in 100 mL); 400 mcg/mL (40 mg in 100 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 110 min, effect-site ke0 0.6/min, renal clearance fraction 0.85. Eliminated largely unchanged by the kidney. Without a loading dose it takes hours to reach a steady state, and in renal dysfunction it accumulates and its effects persist long after the infusion is stopped.
+- Loading dose: 50 mcg/kg over 10 min. A 50 mcg/kg load over 10 minutes brings the effect on within the hour instead of over several hours, at the cost of a sharper fall in blood pressure.
+
+### Vasopressin (argipressin, antidiuretic hormone)
+
+| Receptor | Emax | EC50 (units/min) | Hill |
+| --- | --- | --- | --- |
+| V₁ₐ | 1 | 0.03 | 1.4 |
+
+- Engine dose unit: units/min. Range 0–0.04, step 0.00166667, typical start 0.03.
+- Ceiling: Ceiling of 2.4 units/h set at the instruction of this project’s clinical author. It has not yet been matched to a named monograph or order set, so it is the project’s teaching ceiling rather than any institution’s policy. VASST titrated to 0.03 units/min (1.8 units/h) and VANISH to 0.06 units/min (3.6 units/h); both are described in the evidence section.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 0.4 units/mL (20 units in 50 mL); 1 unit/mL (20 units in 20 mL); 0.2 units/mL (20 units in 100 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 20 min, effect-site ke0 0.35/min, renal clearance fraction 0.3. Half-life of the order of 10–20 minutes, so it takes longer to take effect and longer to wash out than the catecholamines. It is given at a fixed dose rather than titrated in most protocols.
+
+### Phenylephrine
+
+| Receptor | Emax | EC50 (mcg/min) | Hill |
+| --- | --- | --- | --- |
+| α₁ | 1 | 120 | 1.3 |
+| α₂ | 0.15 | 350 | 1.3 |
+
+- Engine dose unit: mcg/min. Range 0–400, step 5, typical start 30.
+- Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
+- Concentrations offered: 100 mcg/mL (10 mg in 100 mL); 200 mcg/mL (20 mg in 100 mL); 40 mcg/mL (10 mg in 250 mL). All configurable; no institution’s standard concentration is presented as universal.
+- Pharmacokinetics: plasma time constant 4 min, effect-site ke0 1.4/min, renal clearance fraction 0.2. Not a catecholamine: it is not a substrate for COMT, so it lasts somewhat longer than norepinephrine, but an infusion still reaches a steady state within about ten minutes.
+
+## 3. Physiological constants
+
+All 80 of them, exactly as the `What the model assumes` panel in the application lists them.
+
+### Circulation
+
+Compliances, resistances, elastances, and the pulmonary circulation.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `systemicCompliance` | 110 | mL/mmHg | measured | Total systemic (mostly venous) compliance in an adult, of the order of 1.5–2 mL/mmHg per kg. Magder 2016. |
+| `pulmonaryCompliance` | 20 | mL/mmHg | derived | Compliance of the pulmonary vascular bed, set so that a wedge pressure of about 8 mmHg holds a normal pulmonary blood volume. |
+| `pulmonaryKneePressure` | 18 | mmHg | assumption | Left atrial pressure above which the pulmonary vascular bed stops behaving linearly. Below it the compartment takes volume at pulmonaryCompliance; above it compliance falls, so each further millilitre costs more pressure. Calibrated so that the wedge pressures the model reaches on high-dose vasoconstriction stay inside the range seen clinically instead of climbing past 40 mmHg. |
+| `pulmonaryStiffK` | 0.02 | per mL | assumption | Exponent of the stiffening limb above the knee. Chosen with pulmonaryKneePressure so that the healthy adult on 1 mcg/kg/min of norepinephrine reaches a congested but survivable wedge pressure rather than an impossible one. |
+| `filtrationThreshold` | 18 | mmHg | measured | Left atrial pressure above which net filtration out of the pulmonary capillaries exceeds the normal lymphatic return, of the order of 18–20 mmHg at a normal plasma oncotic pressure. The threshold falls when the capillary membrane leaks, which this model does not represent. |
+| `filtrationCoefficient` | 1.6 | mL/min per mmHg | assumption | Net filtration per mmHg of filling pressure above the threshold. Calibrated so that a sustained wedge pressure in the high twenties floods the lung over tens of minutes rather than seconds or hours. |
+| `lymphMaxFlow` | 8 | mL/min | measured | Ceiling on pulmonary lymphatic clearance. Lung lymph flow is a fraction of a millilitre a minute at rest and rises roughly tenfold with chronic elevation of filling pressure; it cannot keep pace with acute filtration, which is why acute pulmonary oedema happens at pressures a chronically congested patient tolerates. |
+| `lymphRate` | 0.03 | per min | assumption | First-order clearance of accumulated lung water by the lymphatics, below the ceiling above. Gives a clearance half-time of the order of twenty minutes once the filling pressure is brought down. |
+| `shuntHalfWater` | 320 | mL | assumption | Extravascular lung water at which the model produces half of its maximum shunt. Calibrated so that the wedge pressures reached in cardiogenic shock desaturate the patient visibly without the model being able to claim a precise relationship between lung water and shunt fraction, which is not established. |
+| `maxShunt` | 0.45 | fraction of pulmonary blood flow | assumption | Ceiling the model puts on shunt from alveolar flooding. Real floods can do worse; the ceiling keeps the model inside the range the rest of it was calibrated over. |
+| `maxRecruitableFraction` | 0.32 | fraction of unstressed volume | assumption | The most of the unstressed volume that venoconstriction can move into the stressed compartment, however hard the vessels are squeezed. The splanchnic reservoir is finite: an unbounded multiplier on unstressed volume let a pure vasoconstrictor recruit preload without limit, which is what made norepinephrine improve every column in cardiogenic shock. The ceiling is of the order of the splanchnic blood volume, several hundred millilitres in an adult, but the exact recruitable fraction in a human is not established. |
+| `recruitmentScale` | 0.3 | dimensionless | assumption | How quickly venous recruitment approaches its ceiling as venous tone rises. Calibrated so that ordinary doses recruit most of what is available and escalating further adds little, which is the clinical observation behind the ceiling. |
+| `resistanceToVenousReturn` | 1.4 | mmHg/(L/min) | measured | Pmsf ≈ 10 mmHg and Pra ≈ 3 mmHg at a cardiac output of 5 L/min give (10 − 3)/5 ≈ 1.4. Guyton 1955; Magder 2016. |
+| `unstressedFraction` | 0.7 | fraction of blood volume | measured | About 70% of the blood volume is unstressed at rest, so only ~30% generates mean systemic filling pressure. |
+| `lvV0` | 10 | mL | measured | LV volume-axis intercept of the end-systolic pressure–volume relation. |
+| `rvV0` | 15 | mL | assumption | RV volume-axis intercept; the RV pressure–volume relation is less well characterised than the LV. |
+| `lvEdpvrP0` | 0.36 | mmHg | derived | Scale of the exponential end-diastolic pressure–volume relation. With the exponent below it puts the normal LV at about 125 mL at a filling pressure of 8 mmHg, 145 mL at 16 mmHg and 175 mL at 40 mmHg — that is, the curve flattens, so a rising filling pressure buys less and less extra volume. |
+| `lvEdpvrK` | 0.0315 | per mL | derived | Exponent of the LV end-diastolic pressure–volume relation. |
+| `lvV0Diastolic` | 25 | mL | derived | Unstressed diastolic LV volume (the volume at zero transmural filling pressure). |
+| `rvEdpvrP0` | 0.3 | mmHg | assumption | As for the LV but a more compliant chamber. |
+| `rvEdpvrK` | 0.025 | per mL | assumption | As for the LV but a more compliant chamber. |
+| `rvV0Diastolic` | 30 | mL | assumption | Unstressed diastolic RV volume. |
+| `pulmonaryVenousResistance` | 0.3 | mmHg/(L/min) | derived | Resistance between the pulmonary capillaries and the left atrium. |
+| `fillingTimeConstant` | 0.16 | s | derived | Time constant of ventricular filling; sets the heart rate above which short diastole limits end-diastolic volume. |
+| `systolicFraction` | 0.35 | fraction of the cycle at 75 beats/min | measured | Systole occupies roughly a third of the cycle at rest and shortens less than diastole as rate rises. |
+| `ventricularInterdependence` | 0.55 | fractional rise in LV stiffness per 100 mL of RV dilation | assumption | The septum is shared. A distended right ventricle, within a pericardium that does not stretch acutely, shifts the septum leftwards and makes the left ventricle stiffer at any given volume. The magnitude here is an assumption; the direction is not. |
+| `rvDilationThreshold` | 150 | mL | assumption | RV end-diastolic volume above which the model starts applying the septal effect. |
+| `tricuspidDilationVolume` | 170 | mL | assumption | Right ventricular end-diastolic volume above which the tricuspid annulus is taken to have dilated enough for the valve to leak. Set above rvDilationThreshold so that the septal effect appears first and the regurgitation second, which is the order a dilating right ventricle gets into trouble in. The real relationship is with annular diameter and leaflet tethering, neither of which this model has. |
+| `tricuspidScaleVolume` | 60 | mL | assumption | How much further the ventricle must dilate for the leak to reach half its maximum. With tricuspidMaxRegurgitation it makes a saturating curve rather than a cliff. |
+| `tricuspidMaxRegurgitation` | 0.45 | fraction | assumption | The largest share of right ventricular stroke volume this model will send backwards into the right atrium. Severe functional regurgitation can exceed this; the cap keeps the solution well behaved at the extremes rather than claiming a physiological limit. |
+| `arterialComplianceRef` | 1.6 | mL/mmHg | measured | Total arterial compliance in a healthy adult; it sets pulse pressure for a given stroke volume. Falls with age and with vasoconstriction. |
+
+### Reflexes
+
+Gains and time constants of the baroreflex arc.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `errorScale` | 30 | mmHg | assumption | The deviation from the set point that saturates the reflex. |
+| `setpointMap` | 85 | mmHg | assumption | Operating point of the arterial baroreflex in this model. |
+| `tau` | 12 | s | measured | Time constant of the heart-rate limb of the baroreflex: seconds, not minutes. |
+| `hrGain` | 0.3 | fraction of intrinsic rate per unit reflex output | assumption | How much the heart rate moves for a full reflex excursion. Chosen so that a 20 mmHg fall in MAP raises the rate by roughly 15–25 beats/min at normal gain. |
+| `vagalBlunting` | 3.5 | dimensionless | assumption | How much direct β stimulation blunts the reflex slowing limb. The baroreflex slows the heart through the vagus, and vagal reserve against a heart already driven hard by circulating catecholamine is small and bounded — a reflex can oppose β₁ chronotropy but it cannot beat it. Without this term the model slowed the heart as adrenaline was escalated, which is the opposite of what adrenaline does. The asymmetry is well described; this coefficient is a calibration, set so that adrenaline’s heart rate stops falling with dose while reflex bradycardia on a pure α agonist is untouched. |
+| `toneGain` | 0.35 | fraction of arterial tone per unit reflex output | assumption | Reflex change in arteriolar tone. |
+| `venousGain` | 0.2 | fraction of venous tone per unit reflex output | assumption | Reflex venoconstriction, which recruits unstressed volume. |
+
+### Myocardium
+
+Contractility, and myocardial oxygen supply against demand.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `lvSupplyDemandRef` | 4.72 | mmHg·s per (beats·mmHg/min ÷ 1000) | derived | Left ventricular supply/demand ratio of the resting healthy adult in this model, measured from it: diastolic pressure minus left atrial pressure, times the diastolic fraction of the cycle, divided by the rate–pressure product in thousands. A test asserts the healthy adult still sits at 1.0 of this reference, so if the circulation is recalibrated this number must move with it. |
+| `rvSupplyDemandRef` | 6.38 | mmHg per (beats·mmHg/min ÷ 1000) | derived | The same ratio for the right ventricle, which is perfused throughout the cycle while its pressures are low: mean arterial pressure minus right atrial pressure, over the rate–pressure product of the pulmonary circulation. Measured from the resting healthy adult in this model. |
+| `coronaryReserve` | 0.5 | fraction of the resting supply/demand ratio | assumption | How far below the healthy adult’s resting supply/demand ratio a ventricle goes before contractility suffers. Coronary flow reserve is several-fold in a normal bed, so a heart working harder than at rest is not thereby ischaemic; autoregulation covers it until the reserve is spent. The value was chosen by measurement, not by argument: at 0.65 the untreated cardiogenic patient spiralled to a mean pressure of 40 mmHg with no drug given, because the derating lowers the diastolic pressure that supplies the derating. At 0.5 the loop is a guard rail rather than a routine influence — it fires in profound hypotension and in the right ventricle, and it is inert in the scenarios at their own baselines, which were calibrated without it. Read that as a limitation of the loop, not as a claim that the ratio matters only below half. |
+| `ischaemicExponent` | 0.6 | dimensionless | assumption | How steeply contractility falls as the supply/demand ratio drops below the reference. The existence of the relationship is not in doubt; its steepness in a given patient is not established, and this exponent is a calibration. |
+| `ischaemicFloor` | 0.45 | fraction of baseline contractility | assumption | The most contractility this model will take away from a ventricle through demand ischaemia. A floor keeps the model inside the range it was calibrated over; a real ischaemic arrest has no floor. |
+| `perfusionTau` | 90 | s | assumption | Time constant over which contractility follows a change in myocardial oxygen balance. Demand ischaemia and its recovery take minutes, not seconds; stunning takes far longer than this model represents. |
+
+### Metabolism
+
+Oxygen delivery, extraction, and lactate.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `hbO2Capacity` | 1.34 | mL O₂ per g Hb | measured | Oxygen carried by fully saturated haemoglobin. |
+| `dissolvedO2` | 0.003 | mL O₂ per dL per mmHg | measured | Dissolved oxygen; small, and ignored except at high PaO₂. |
+| `maxExtraction` | 0.75 | fraction of delivered oxygen | measured | The highest oxygen extraction ratio the whole body can reach, used here to stop mixed venous saturation from falling below the roughly 20–25% seen in the worst low-output states. Lactate production is driven by the critical oxygen delivery index below, not by this ceiling. |
+| `lactatePerO2Debt` | 4 | mmol per 100 mL O₂ debt | assumption | Conversion from oxygen debt to lactate production, set so that the degrees of hypoperfusion the model produces give the lactate concentrations seen clinically. Anaerobic glycolysis yields about one lactate per ATP against roughly six ATP per oxygen aerobically, so the order of magnitude is right, but real lactate kinetics in shock are not this simple — clearance falls at the same time as production rises, and adrenergic drive raises lactate without any hypoxia at all. |
+| `lactateClearanceRate` | 0.06 | per min | measured | First-order clearance giving a half-life of the order of 10–20 minutes with normal liver and kidney function. |
+| `lactateBaseline` | 1 | mmol/L | measured | Normal arterial lactate. |
+| `criticalDo2Index` | 330 | mL/min/m² | measured | Oxygen delivery index below which consumption becomes supply-dependent, of the order of 300–350 mL/min/m² in critically ill adults. The threshold is not sharp: it differs between organs and between patients, and splanchnic beds become hypoperfused before the whole body does. |
+| `lactatePerDo2Deficit` | 0.04 | mmol/min per mL/min of deficit | assumption | Lactate produced per millilitre per minute of oxygen delivery below the critical threshold, set so that the degrees of hypoperfusion the model produces give the lactate concentrations seen clinically. The number is a calibration, not a measurement. |
+| `regionalCriticalDo2Index` | 500 | mL/min/m² | assumption | Oxygen delivery index below which the model treats regional beds — splanchnic first — as hypoperfused, even though whole-body delivery is still above the critical threshold. Splanchnic perfusion fails before global perfusion does, so a patient with an adequate cardiac index can still be making lactate in the gut. The existence of that gap is well described; the value here is a calibration, chosen so that the healthy adult sits at the threshold and a resuscitated septic patient moves visibly below their starting point. Version 2 added this because the patient’s own illness-driven lactate production was a fixed input: a septic patient’s lactate did not move however well they were resuscitated, which is the opposite of the lesson lactate clearance is used to teach. |
+| `regionalLactateFloor` | 0.35 | fraction of the patient’s own production | assumption | The share of illness-driven lactate production that perfusion cannot fix: cytopathic and inflammatory production, and impaired clearance. Keeping it separate is the point — a learner should be able to see that resuscitation takes some of the lactate away and not all of it. |
+| `referenceCreatinineClearance` | 100 | mL/min | measured | The creatinine clearance against which renal drug elimination is scaled: a normal adult. A patient at half of it eliminates the renally cleared fraction half as fast. Written as a constant in version 2; it was previously a literal inside an expression that looked like a calculation and was not. |
+| `maxHeartRate` | 170 | beats/min | assumption | Ceiling the model puts on sinus rate, to keep it inside the range the rest of the model was calibrated over. |
+
+### Fluid, blood and diuretic
+
+What a bag of crystalloid, a unit of red cells and a dose of furosemide do.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `crystalloidRetention` | 0.25 | fraction | assumption | The share of an infused balanced crystalloid still inside the vessels once it has finished redistributing. Volume-kinetic studies in healthy volunteers put it at roughly a fifth to a quarter, and it is higher during hypovolaemia and lower under anaesthesia; this model uses one number for every patient and every state, which is the main simplification here. Exposed as an assumption because the spread between studies is wide. |
+| `crystalloidTau` | 30 | min | assumption | Time constant of that redistribution. Chosen so that most of the transient rise in filling pressure after a 500 mL bolus has gone within about an hour, which is what makes repeated boluses in the septic case give less and less each time. |
+| `redCellFraction` | 0.6 | fraction | measured | Haematocrit of a unit of packed red cells, usually quoted between 0.55 and 0.65 depending on the additive solution. The rest of the bag is volume like any other. |
+| `unitVolumeMl` | 300 | mL | measured | Volume of one adult unit of packed red cells, commonly 280–340 mL with an additive solution. |
+| `haematocritPerHb` | 0.003 | fraction per g/L | assumption | The rule of three: haematocrit is about three times the haemoglobin in g/dL, which is 0.003 per g/L in the units this model uses. Used only to turn the patient's starting haemoglobin into a starting red cell volume, so that dilution by crystalloid and correction by transfusion can be computed as a ratio. It is an approximation and it breaks at the extremes. |
+| `diureticPeakMlPerMin` | 10 | mL/min | assumption | Peak urine flow produced by a 40 mg intravenous dose of a loop diuretic in a patient who responds to it and whose kidney is perfused. Picked so that the hour after the dose yields something of the order of half a litre to a litre, which is the range a ward would expect. Real responses vary enormously with renal function, previous exposure and salt balance, and none of that is modelled. |
+| `diureticOnsetTau` | 6 | min | assumption | Rise time of the effect after an intravenous dose. With diureticDecayTau it makes a difference-of-exponentials curve that peaks around twenty to thirty minutes, which is where an intravenous loop diuretic is usually said to peak. |
+| `diureticDecayTau` | 60 | min | assumption | Fall of the effect, giving an action that is largely over in about two to three hours. |
+| `diureticReferenceDoseMg` | 40 | mg | assumption | The dose that produces the peak flow above. Larger doses do more, but with diminishing returns, so the dose enters through a saturating function rather than proportionally. |
+| `renalPerfusionFloor` | 50 | mmHg | assumption | Renal perfusion pressure, mean arterial minus central venous, below which this model gives no diuresis whatever the dose. It stands in for the loss of filtration when the kidney is not perfused, and it is the reason a diuretic does nothing to the congested patient in cardiogenic shock until the pressure is dealt with. A real kidney autoregulates down to around this pressure and the threshold moves with chronic hypertension, which is not modelled. |
+| `renalPerfusionRef` | 75 | mmHg | assumption | Renal perfusion pressure at which the diuretic achieves its full effect. Between this and renalPerfusionFloor the response is scaled linearly. |
+
+### Consequence events
+
+The thresholds at which a titration starts to cost something.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `ectopyIndex` | 1.4 | index | assumption | Arrhythmia index at which ventricular ectopy appears. Dobutamine at the upper end of its range and adrenaline at a moderate dose both reach it; noradrenaline at any dose in this model does not, which is the comparison it exists to make. |
+| `fibrillationIndex` | 2.1 | index | assumption | Arrhythmia index at which the model converts the patient to atrial fibrillation. Set just above where dobutamine at the top of its range reaches in an already tachycardic patient, and below where adrenaline reaches at moderate doses in the same patient, so that the two drugs separate. |
+| `fibrillationHoldMin` | 10 | min | assumption | How long the index must stay above the threshold before the rhythm changes. Long enough that a momentary excursion during a dose change converts nobody, and that a learner who notices the ectopy and backs off still has time. |
+| `atrialKickLoss` | 0.15 | fraction | measured | Share of ventricular filling lost when atrial contraction is lost, commonly quoted as 15–30% and largest in a stiff ventricle. This model applies the same fraction to both ventricles and does not make the rate irregular, which is the other half of what atrial fibrillation costs. |
+| `ectopyClearFraction` | 0.85 | fraction | assumption | Hysteresis on the ectopy threshold: the index must fall to this share of it before the ectopy is called settled. Without it an index sitting on the threshold would flicker. |
+| `digitalIndex` | 3 | index | assumption | Ischaemia index at which digital ischaemia becomes apparent. The index is cumulative vasoconstrictor exposure as well as current occupancy, so it is reached by a high dose held rather than by a high dose given. |
+| `digitalHoldMin` | 10 | min | assumption | How long the index must stay above the digital threshold before the finding appears. |
+| `mesentericIndex` | 6 | index | assumption | Ischaemia index at which the model declares mesenteric ischaemia. Reached in this model only by sustained high-dose pure vasoconstriction, which is the point it is making. |
+| `mesentericHoldMin` | 15 | min | assumption | How long the index must stay above the mesenteric threshold before the gut is declared ischaemic. |
+| `mesentericLactate` | 1.5 | mmol/min | assumption | Lactate an ischaemic gut adds to the circulation. Chosen so that the lactate rises visibly and does not come back when the vasoconstrictor is reduced, which is the difference between a risk and a consequence. |
+| `mesentericRecoveryMin` | 120 | min | assumption | How long an ischaemic gut goes on producing lactate after the vasoconstriction is relieved. Long, because it is meant to outlast the session: a gut that has been ischaemic is not fixed by turning the infusion down. |
+
+### Resistances
+
+The baseline systemic and pulmonary resistances the normal adult is built around.
+
+| Constant | Value | Unit | Certainty | Where it comes from |
+| --- | --- | --- | --- | --- |
+| `systemic` | 15 | mmHg/(L/min) | derived | A MAP of 85 mmHg, a CVP of 4 mmHg and a cardiac output of 5.4 L/min give (85 − 4)/5.4 ≈ 15, i.e. an SVR of about 1200 dyn·s·cm⁻⁵. |
+| `pulmonary` | 1.6 | mmHg/(L/min) | measured | A mean pulmonary artery pressure of 15 mmHg, a wedge of 8 mmHg and a cardiac output of 5.4 L/min give about 1.3–1.9, i.e. a PVR of 100–150 dyn·s·cm⁻⁵. |
+
+### The default adult
+
+| Parameter | Value |
+| --- | --- |
+| `weightKg` | 80 |
+| `bloodVolumeL` | 5.6 |
+| `venousCapacitance` | 1 |
+| `lvContractility` | 2.3 |
+| `rvContractility` | 0.65 |
+| `lvStiffness` | 1 |
+| `arterialTone` | 1 |
+| `pulmonaryTone` | 1 |
+| `intrinsicHeartRate` | 72 |
+| `baroreflexGain` | 1 |
+| `vo2` | 250 |
+| `haemoglobin` | 140 |
+| `sao2` | 0.97 |
+| `lactateProduction` | 0 |
+| `lactateClearance` | 1 |
+| `creatinineClearance` | 100 |
+
+## 4. What has no source
+
+Stated plainly, because a teaching tool that hides this is worse than one with gaps:
+
+- No institutional dose ceiling has been sourced for any drug. The table in `v2/src/ui/ceilings.ts` is empty on purpose, and stays empty until the maxima are read off the monographs and order sets of a named institution and signed off by a named reviewer.
+- Vasopressin’s 2.4 units/h ceiling was set on the instruction of this project’s clinical author. It is the project’s teaching ceiling, not any institution’s policy.
+- The content has a named author, clinical reviewer and review date in `v2/src/content/provenance.ts`. They are still empty, so the footer says the content is not clinically reviewed.
+- Receptor parameters are dose–response shapes, not measured affinities or occupancies.
+- Every constant labelled `assumption` above is ours. The note says what it was chosen to achieve.
