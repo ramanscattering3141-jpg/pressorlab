@@ -8,7 +8,7 @@ This is an educational simulator, not a medical device and not a clinical decisi
 
 Every physiological constant carries one of three labels.
 
-- **measured** (20 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
+- **measured** (19 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
 - **derived** (9) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
 - **assumption** (51) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
@@ -150,7 +150,7 @@ Every reference the laboratory cites, 48 in all. Each was looked up on PubMed �
 
 ## 3. Physiological constants
 
-All 80 of them, exactly as the `What the model assumes` panel in the application lists them.
+All 79 of them, exactly as the `What the model assumes` panel in the application lists them.
 
 ### Circulation
 
@@ -223,8 +223,7 @@ Oxygen delivery, extraction, and lactate.
 
 | Constant | Value | Unit | Certainty | Where it comes from |
 | --- | --- | --- | --- | --- |
-| `hbO2Capacity` | 1.34 | mL O₂ per g Hb | measured | Oxygen carried by fully saturated haemoglobin. |
-| `dissolvedO2` | 0.003 | mL O₂ per dL per mmHg | measured | Dissolved oxygen; small, and ignored except at high PaO₂. |
+| `hbO2Capacity` | 1.34 | mL O₂ per g Hb | measured | Oxygen carried by fully saturated haemoglobin, Hüfner’s constant. Arterial content in this model is this and nothing else: dissolved oxygen is not represented, which costs about 1.5% of content at a normal arterial oxygen tension and more on high inspired oxygen. There is no arterial oxygen tension in the model to compute it from, and inventing one to add a 1.5% term would be a worse kind of wrong. A constant for it used to sit here unused, which made the sources sheet claim the model did something it did not. |
 | `maxExtraction` | 0.75 | fraction of delivered oxygen | measured | The highest oxygen extraction ratio the whole body can reach, used here to stop mixed venous saturation from falling below the roughly 20–25% seen in the worst low-output states. Lactate production is driven by the critical oxygen delivery index below, not by this ceiling. |
 | `lactatePerO2Debt` | 4 | mmol per 100 mL O₂ debt | assumption | Conversion from oxygen debt to lactate production, set so that the degrees of hypoperfusion the model produces give the lactate concentrations seen clinically. Anaerobic glycolysis yields about one lactate per ATP against roughly six ATP per oxygen aerobically, so the order of magnitude is right, but real lactate kinetics in shock are not this simple — clearance falls at the same time as production rises, and adrenergic drive raises lactate without any hypoxia at all. |
 | `lactateClearanceRate` | 0.06 | per min | measured | First-order clearance giving a half-life of the order of 10–20 minutes with normal liver and kidney function. |

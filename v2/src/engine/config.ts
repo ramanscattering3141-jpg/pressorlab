@@ -401,8 +401,12 @@ export const CARD = {
 
 /** Metabolic constants. */
 export const METAB = {
-  hbO2Capacity: d(1.34, 'mL O₂ per g Hb', 'measured', 'Oxygen carried by fully saturated haemoglobin.'),
-  dissolvedO2: d(0.003, 'mL O₂ per dL per mmHg', 'measured', 'Dissolved oxygen; small, and ignored except at high PaO₂.'),
+  hbO2Capacity: d(
+    1.34,
+    'mL O₂ per g Hb',
+    'measured',
+    'Oxygen carried by fully saturated haemoglobin, Hüfner\u2019s constant. Arterial content in this model is this and nothing else: dissolved oxygen is not represented, which costs about 1.5% of content at a normal arterial oxygen tension and more on high inspired oxygen. There is no arterial oxygen tension in the model to compute it from, and inventing one to add a 1.5% term would be a worse kind of wrong. A constant for it used to sit here unused, which made the sources sheet claim the model did something it did not.',
+  ),
   maxExtraction: d(
     0.75,
     'fraction of delivered oxygen',

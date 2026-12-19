@@ -291,26 +291,32 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
   const systolic = map + (pulse * 2) / 3;
   const diastolic = Math.max(5, map - pulse / 3);
 
-  // Oxygen transport.
   // Oxygen transport. Consumption is met until extraction reaches its ceiling; beyond that the
   // body takes what it can and runs an oxygen debt, which is where lactate comes from.
+  //
   // Shunted blood leaves the lung at mixed venous saturation, and mixed venous saturation depends
-  // on arterial saturation, so the two are solved together by a short fixed-point iteration. Three
-  // passes are enough: the loop gain is the shunt fraction, which is below 0.5 by construction.
+  // on arterial saturation, so the two are solved together by fixed-point iteration. The loop gain
+  // is the shunt fraction, at most 0.45 by construction, so it converges geometrically; it stops
+  // when the saturation stops moving, and then everything else is computed once more from the
+  // saturation that is reported. Computing them inside the loop left the published DO₂ and SvO₂
+  // belonging to the previous pass's SaO₂, so the three numbers on the monitor did not quite
+  // satisfy the Fick equation a learner would check them with.
   const shunt = Math.min(0.95, Math.max(0, p.shunt));
+  const oxygenAt = (arterial: number) => {
+    const cao2 = METAB.hbO2Capacity.value * (p.haemoglobin / 10) * arterial * 10; // mL O₂ per litre
+    const delivery = coLv * cao2;
+    const achieved = Math.min(p.vo2, delivery * METAB.maxExtraction.value);
+    const extraction = delivery > 0 ? achieved / delivery : METAB.maxExtraction.value;
+    return { do2: delivery, oxygenDebt: p.vo2 - achieved, svo2: Math.max(0.03, arterial * (1 - extraction)) };
+  };
   let sao2 = p.sao2;
-  let svo2 = Math.max(0.03, sao2 * 0.7);
-  let do2 = 0;
-  let oxygenDebt = 0;
-  for (let i = 0; i < 4; i++) {
-    const cao2 = METAB.hbO2Capacity.value * (p.haemoglobin / 10) * sao2 * 10; // mL O₂ per litre
-    do2 = coLv * cao2;
-    const achievedVo2 = Math.min(p.vo2, do2 * METAB.maxExtraction.value);
-    oxygenDebt = p.vo2 - achievedVo2;
-    const extraction = do2 > 0 ? achievedVo2 / do2 : METAB.maxExtraction.value;
-    svo2 = Math.max(0.03, sao2 * (1 - extraction));
-    sao2 = (1 - shunt) * p.sao2 + shunt * svo2;
+  for (let i = 0; i < 30; i++) {
+    const next = (1 - shunt) * p.sao2 + shunt * oxygenAt(sao2).svo2;
+    const moved = Math.abs(next - sao2);
+    sao2 = next;
+    if (moved < 1e-9) break;
   }
+  const { do2, oxygenDebt, svo2 } = oxygenAt(sao2);
 
   // Myocardial oxygen balance. Supply is the pressure across the coronary bed during the part of
   // the cycle it is open; demand is the rate–pressure product. Both ventricles, both reported.
