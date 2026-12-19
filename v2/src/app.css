@@ -238,7 +238,8 @@ kbd {
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  /* Above the pinned patient banner, which is also sticky and would otherwise slide over it. */
+  z-index: 25;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1733,7 +1734,8 @@ select {
 
   .pinned {
     position: sticky;
-    top: 8px;
+    /* Clear of the sticky topbar, which stays above it. */
+    top: 56px;
   }
 
   .explain-strip {

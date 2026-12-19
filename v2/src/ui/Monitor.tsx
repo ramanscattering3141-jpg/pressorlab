@@ -299,16 +299,16 @@ export function Monitor(props: {
           >
             {display.density === 'full' ? 'Full display' : 'Focused display'}
           </button>
+          <button
+            type="button"
+            class={`btn tiny ${silenced ? 'on' : ''}`}
+            aria-pressed={silenced}
+            onClick={() => setSilenceUntil(silenced ? 0 : props.frame.state.t + 120)}
+            title="Silence the alarm colours for two minutes of simulated time. The limits still apply, the log still records every crossing, and the numbers do not change."
+          >
+            {silenced ? `Silenced ${Math.ceil(silenceUntil - props.frame.state.t)} s` : 'Silence alarms'}
+          </button>
         </div>
-        <button
-          type="button"
-          class={`btn tiny ${silenced ? 'on' : ''}`}
-          aria-pressed={silenced}
-          onClick={() => setSilenceUntil(silenced ? 0 : props.frame.state.t + 120)}
-          title="Silence the alarm colours for two minutes of simulated time. The limits still apply, the log still records every crossing, and the numbers do not change."
-        >
-          {silenced ? `Silenced ${Math.ceil(silenceUntil - props.frame.state.t)} s` : 'Silence alarms'}
-        </button>
         {realism.measurementNoise && (
           <span class="sweep-label" title="Readings carry seeded measurement noise. The circulation underneath is unchanged; turn it off in Settings.">
             noise · seed {realism.seed}
