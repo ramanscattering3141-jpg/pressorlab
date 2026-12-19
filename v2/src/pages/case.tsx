@@ -27,6 +27,7 @@ import { receptorActivityByDrug, settle } from '../engine/simulate';
 import { DRUGS, norepinephrineEquivalent, rateToDose } from '../engine/pharmacology';
 import { DRUG_IDS, type DrugId, type SimEvent } from '../engine/types';
 import { href } from '../router';
+import { PROVENANCE } from '../content/provenance';
 import { useSim } from '../store';
 
 type Stage = 'admission' | 'manage' | 'debrief';
@@ -537,6 +538,10 @@ function buildDebriefMarkdown(
     `# PressorLab V2 debrief — ${scenario.title}`,
     '',
     'An educational simulation. Not a medical device, and nothing in it is clinical advice.',
+    '',
+    PROVENANCE.reviewer === null
+      ? `PressorLab ${PROVENANCE.version} (build ${PROVENANCE.commit}). This content has not been reviewed by a clinician.`
+      : `PressorLab ${PROVENANCE.version} (build ${PROVENANCE.commit}). Content reviewed by ${PROVENANCE.reviewer.name} on ${PROVENANCE.reviewedOn}.`,
     '',
     `Elapsed simulated time: ${clockText(t)}`,
     '',

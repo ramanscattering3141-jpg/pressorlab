@@ -30,7 +30,12 @@ export interface Ref {
   correction?: {
     kind: 'erratum' | 'retraction' | 'expression of concern';
     citation: string;
-    pmid: string;
+    /**
+     * The correction's own PubMed record, when it has one. Two of the Lancet errata below are
+     * indexed only on the parent paper's record and have no identifier of their own; they are
+     * cited without a link rather than given a plausible-looking one.
+     */
+    pmid?: string;
     doi?: string;
   };
   /** Short name the pages use in running text, where the study has one. */
@@ -173,7 +178,6 @@ export const REFS: Record<string, Ref> = {
     correction: {
       kind: 'erratum',
       citation: 'Erratum. Lancet 2007;370(9592):1034',
-      pmid: '',
     },
     id: 'annane2007',
     authors: 'Annane D, Vignon P, Renault A, et al.',
@@ -251,7 +255,6 @@ export const REFS: Record<string, Ref> = {
     correction: {
       kind: 'erratum',
       citation: 'Erratum. Lancet 2005;366(9480):122',
-      pmid: '',
     },
     id: 'levy2005',
     authors: 'Levy B, Gibot S, Franck P, Cravoisy A, Bollaert PE',

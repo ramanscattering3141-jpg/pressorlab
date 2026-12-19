@@ -1850,3 +1850,7 @@ table.data.compact th,
 table.data.compact td {
   padding: 3px 6px;
 }
+
+.warn-text {
+  color: var(--warn);
+}

@@ -3,6 +3,7 @@ import { href, useLocation } from './router';
 import { scenarioById } from './engine/scenarios';
 import { SimContext, useSimulation } from './store';
 import { applyTheme, loadTheme, type Theme } from './ui/theme';
+import { PROVENANCE } from './content/provenance';
 import { setExtendedRange, useExtendedRange } from './ui/ceilings';
 import { setDoseUnits, useDoseUnits, type DoseUnitPreference } from './ui/units';
 import { Seg } from './ui/kit';
@@ -175,7 +176,10 @@ export function App() {
         <footer class="foot">
           PressorLab is an educational simulation of cardiovascular physiology and pharmacology. It is not a
           medical device, and nothing in it is clinical advice. ·{' '}
-          <a href={href('/about')}>About and limitations</a> · <a href={href('/model')}>What the model assumes</a>
+          <a href={href('/about')}>About and limitations</a> · <a href={href('/model')}>What the model assumes</a> ·{' '}
+          <span class="tiny">
+            v{PROVENANCE.version} ({PROVENANCE.commit}){PROVENANCE.reviewer === null && ' · not clinically reviewed'}
+          </span>
         </footer>
       </div>
     </SimContext.Provider>

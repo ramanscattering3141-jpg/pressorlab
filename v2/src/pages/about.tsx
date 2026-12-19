@@ -1,5 +1,6 @@
 import { Card, Disclaimer, RefLink, RefList } from '../ui/kit';
 import { REFS } from '../content/refs';
+import { CHANGELOG, PROVENANCE } from '../content/provenance';
 import { href } from '../router';
 
 export function AboutPage() {
@@ -13,6 +14,47 @@ export function AboutPage() {
         patient, and they must not be used to guide treatment, choose a drug or set a dose for anyone. It is
         not a medical device and not a clinical decision-support system.
       </Disclaimer>
+
+      <Card title="Who wrote this and who has checked it">
+        {PROVENANCE.reviewer === null ? (
+          <p class="small warn-text">
+            <strong>This content has not been reviewed by a clinician.</strong> It cites trials and guidelines, and
+            citations can imply a review that has not happened, so it is worth saying plainly: nobody has yet read
+            this material against current practice and put their name to it. Until somebody has, treat every claim
+            here as a starting point for checking the primary source rather than as a statement that has been
+            checked for you.
+          </p>
+        ) : (
+          <p class="small">
+            Reviewed by {PROVENANCE.reviewer.name}, {PROVENANCE.reviewer.role}, on {PROVENANCE.reviewedOn}.
+          </p>
+        )}
+        {PROVENANCE.author && (
+          <p class="small">
+            Written by {PROVENANCE.author.name}, {PROVENANCE.author.role}.
+          </p>
+        )}
+        <p class="tiny muted">
+          Version {PROVENANCE.version} · build {PROVENANCE.commit} of {PROVENANCE.builtOn}. The dose ranges shown
+          are educational ranges; no institutional maximum has been entered, and one will only be entered from a
+          named institution's own monograph or order set with the source recorded beside it.
+        </p>
+      </Card>
+
+      <Card title="What has changed">
+        {CHANGELOG.map((entry) => (
+          <div key={entry.version} class="stack" style="gap:4px">
+            <h3 class="small">
+              {entry.version} <span class="tiny muted">{entry.date}</span>
+            </h3>
+            <ul class="tight small">
+              {entry.changes.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </Card>
 
       <Card title="What it is for">
         <p class="small">
