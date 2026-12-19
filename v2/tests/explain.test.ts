@@ -124,3 +124,23 @@ describe('warnings and state description', () => {
     }
   });
 });
+
+describe('an empty receptor list has two different causes', () => {
+  // Seconds after a pump is started the effect site is nearly empty, so no receptor clears the
+  // 2% threshold. The panel used to blame the dose for that, which is the wrong lesson: the dose
+  // is whatever the learner set, and what has not happened yet is equilibration.
+  it('blames the clock while the effect site is still filling', () => {
+    const { explanation } = change(NORMAL, 'dobutamine', 200, 0.02);
+    const first = explanation.sections[0].body.join(' ').toLowerCase();
+    expect(first).toContain('effect site is still filling');
+    expect(first).not.toContain('at this dose');
+  });
+
+  it('blames the dose once the effect site has caught up', () => {
+    // Low enough that occupancy stays under the threshold however long it runs.
+    const { explanation } = change(NORMAL, 'dobutamine', 0.05, 40);
+    const first = explanation.sections[0].body.join(' ').toLowerCase();
+    expect(first).toContain('at this dose');
+    expect(first).not.toContain('still filling');
+  });
+});

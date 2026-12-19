@@ -119,10 +119,17 @@ export function explainDoseChange(
   // 1. Receptors
   const receptorLines: string[] = [];
   if (active.length === 0) {
+    // Two quite different reasons for an empty receptor list, and saying the wrong one teaches the
+    // wrong lesson. Seconds after a pump is started the effect site is still filling, so occupancy
+    // is low because of time, not because the dose is small. Only once the site has caught up with
+    // the commanded dose is it fair to say the dose itself is below the curve.
+    const atSite = after.state.effect[id] ?? 0;
     receptorLines.push(
       newDose === 0
         ? `The infusion is off and ${drug.name.toLowerCase()} is clearing from the effect site. Its receptor occupancy is falling towards zero.`
-        : `At this dose receptor occupancy is still negligible. The dose–response curve has not begun to rise.`,
+        : atSite < 0.5 * newDose
+          ? `The effect site is still filling: it holds the equivalent of ${formatDose(drug, atSite)} ${drug.doseUnit} against the ${doseText} being delivered, so occupancy has not risen yet. Give it a minute of simulated time.`
+          : `At this dose receptor occupancy is still negligible. The dose–response curve has not begun to rise.`,
     );
   } else {
     for (const [r, v] of active) {

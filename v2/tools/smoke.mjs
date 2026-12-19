@@ -531,6 +531,32 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Every warning once. The mechanism card used to print the explanation's copy of the warnings
+// underneath its own, in a different colour, so each finding appeared twice as two findings.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=cardiogenic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(400);
+  const pump = page.locator('.pump', { hasText: 'Dobutamine' }).first();
+  await pump.getByRole('button', { name: 'Start' }).click();
+  await page.waitForTimeout(2500);
+  const alerts = await page.locator('.mech .alert').allInnerTexts();
+  const seen = new Set();
+  const dupes = alerts.filter((a) => (seen.has(a.trim()) ? true : (seen.add(a.trim()), false)));
+  if (dupes.length || !alerts.length || errors.length) {
+    failures++;
+    console.log('\u2717 [mechanism warnings]', { alerts: alerts.length, dupes, errors });
+  } else {
+    console.log(`\u2713 [mechanism warnings] ${alerts.length} shown, none repeated`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);

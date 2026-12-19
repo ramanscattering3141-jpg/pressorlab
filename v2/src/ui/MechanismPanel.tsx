@@ -50,15 +50,10 @@ export function MechanismPanel(props: { compact?: boolean }) {
               ))}
             </div>
           ))}
-          {explanation.warnings.length > 0 && (
-            <div class="alertlist" style="margin-top:8px">
-              {explanation.warnings.map((w) => (
-                <div key={w} class="alert bad">
-                  {w}
-                </div>
-              ))}
-            </div>
-          )}
+          {/* The explanation carries its own copy of the warnings, read off the same frame as the
+              block at the top of this card. Printing both put every warning on the screen twice, in
+              two different colours, as though they were two different findings. The top block is
+              the one kept: it is there whether or not an infusion has been changed. */}
         </>
       ) : (
         <>
