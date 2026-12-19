@@ -3,6 +3,8 @@ import { href, useLocation } from './router';
 import { scenarioById } from './engine/scenarios';
 import { SimContext, useSimulation } from './store';
 import { applyTheme, loadTheme, type Theme } from './ui/theme';
+import { setExtendedRange, useExtendedRange } from './ui/ceilings';
+import { setDoseUnits, useDoseUnits, type DoseUnitPreference } from './ui/units';
 import { Seg } from './ui/kit';
 import { Acknowledgement } from './ui/Ack';
 import { PrimerPage } from './pages/primer';
@@ -29,6 +31,8 @@ export function App() {
   const sim = useSimulation();
   const loc = useLocation();
   const [theme, setTheme] = useState<Theme>(loadTheme);
+  const units = useDoseUnits();
+  const extended = useExtendedRange();
   const [menuOpen, setMenuOpen] = useState(false);
   const applied = useRef(new Set<string>());
 
@@ -123,6 +127,32 @@ export function App() {
                   value={theme}
                   onChange={(t) => setTheme(t as Theme)}
                 />
+                <Seg
+                  label="Dose units"
+                  options={[
+                    { value: 'per-min', label: 'mcg/min' },
+                    { value: 'per-kg-min', label: 'mcg/kg/min' },
+                  ]}
+                  value={units}
+                  onChange={(u) => setDoseUnits(u as DoseUnitPreference)}
+                />
+                <p class="tiny muted" style="margin:0">
+                  Both units are always shown; this chooses which one leads. Vasopressin stays units/min and
+                  phenylephrine stays mcg/min, because that is how they are given. Changing this changes nothing
+                  the patient does.
+                </p>
+                <label class="tiny" style="display:flex; gap:6px; align-items:flex-start">
+                  <input
+                    type="checkbox"
+                    checked={extended}
+                    onChange={(e) => setExtendedRange((e.target as HTMLInputElement).checked)}
+                  />
+                  <span>
+                    Extended dose range — allow doses above the institutional maximum, for teaching what happens
+                    past it. No institutional maxima have been entered yet, so every drug currently shows its
+                    wider educational range whether this is on or off.
+                  </span>
+                </label>
                 <button
                   type="button"
                   class="btn"

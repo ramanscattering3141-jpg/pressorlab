@@ -18,6 +18,7 @@ import { MechanismPanel } from '../ui/MechanismPanel';
 import { PhysioPanel } from '../ui/PhysioPanel';
 import { TrendChart } from '../ui/TrendChart';
 import { Predict } from '../ui/Predict';
+import { doseLine, getDoseUnits, useDoseUnits } from '../ui/units';
 import { Card, clockText, RefList } from '../ui/kit';
 import type { ParameterSpec } from '../ui/ranges';
 import { SCENARIOS, scenarioById, type Scenario } from '../engine/scenarios';
@@ -325,14 +326,8 @@ function Manage(props: {
         </Card>
 
         <Card title="What has been done">
-          <div class="log">
-            {sim.log.length === 0 && <p class="tiny muted">Nothing yet.</p>}
-            {sim.log.map((e) => (
-              <div key={e.id} class="log-entry">
-                <span class="mono tiny">{clockText(e.t)}</span> {e.text}
-              </div>
-            ))}
-          </div>
+          {sim.log.length === 0 && <p class="tiny muted">Nothing yet.</p>}
+          <LogList entries={sim.log} weightKg={sim.patient.weightKg} />
         </Card>
 
         <Card title="Predict before you act">
@@ -411,7 +406,7 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
     ['Lactate', b.lactate.toFixed(1), h.lactate.toFixed(1)],
   ];
 
-  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t);
+  const markdown = () => buildDebriefMarkdown(scenario, rows, sim.log, sim.state.t, sim.patient.weightKg);
 
   return (
     <div class="debrief">
@@ -419,13 +414,7 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
         {sim.log.length === 0 ? (
           <p class="small muted">Nothing was prescribed in this run.</p>
         ) : (
-          <div class="log">
-            {sim.log.map((e) => (
-              <div key={e.id} class="log-entry">
-                <span class="mono tiny">{clockText(e.t)}</span> {e.text}
-              </div>
-            ))}
-          </div>
+          <LogList entries={sim.log} weightKg={sim.patient.weightKg} />
         )}
       </Card>
 
@@ -491,12 +480,38 @@ function Debrief(props: { scenario: Scenario; onAgain: () => void }) {
   );
 }
 
+
+/**
+ * A log line, with the dose written in whichever unit the learner has chosen and the other beside it.
+ * The log stores the delivered dose; only the rendering follows the preference.
+ */
+function logText(e: ReturnType<typeof useSim>['log'][number], weightKg: number, pref: ReturnType<typeof useDoseUnits>): string {
+  if (e.kind !== 'drug' || !e.drug || e.newDose === undefined) return e.text;
+  if (e.newDose <= 0) return e.text;
+  return `${e.text} to ${doseLine(DRUGS[e.drug], e.newDose, weightKg, pref)}`;
+}
+
+function LogList(props: { entries: ReturnType<typeof useSim>['log']; weightKg: number }) {
+  const pref = useDoseUnits();
+  return (
+    <div class="log">
+      {props.entries.map((e) => (
+        <div key={e.id} class="log-entry">
+          <span class="mono tiny">{clockText(e.t)}</span> {logText(e, props.weightKg, pref)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function buildDebriefMarkdown(
   scenario: Scenario,
   rows: Array<[string, string, string]>,
   log: ReturnType<typeof useSim>['log'],
   t: number,
+  weightKg: number,
 ): string {
+  const pref = getDoseUnits();
   const lines: string[] = [
     `# PressorLab V2 debrief — ${scenario.title}`,
     '',
@@ -510,7 +525,9 @@ function buildDebriefMarkdown(
     '',
     '## What was done',
     '',
-    ...(log.length ? log.map((e) => `- ${clockText(e.t)} — ${e.text}`) : ['- Nothing was prescribed in this run.']),
+    ...(log.length
+      ? log.map((e) => `- ${clockText(e.t)} — ${logText(e, weightKg, pref)}`)
+      : ['- Nothing was prescribed in this run.']),
     '',
     '## Haemodynamics',
     '',

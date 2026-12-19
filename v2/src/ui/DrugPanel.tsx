@@ -8,6 +8,8 @@
 import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS, doseToRate, formatDose, rateToDose, receptorEffect } from '../engine/pharmacology';
+import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
+import { doseReadout, useDoseUnits } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
 import type { PumpSetting } from '../store';
 import { loadingDose, useSim } from '../store';
@@ -36,6 +38,8 @@ function Receptors(props: { id: DrugId; activity: Record<Receptor, number> }) {
 
 export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Receptor, number>>; compact?: boolean }) {
   const sim = useSim();
+  const units = useDoseUnits();
+  const extended = useExtendedRange();
   const drug = DRUGS[props.id];
   const pump: PumpSetting = sim.pumps[props.id];
   const [keepDose, setKeepDose] = useState(true);
@@ -44,6 +48,9 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
   const dose = rateToDose(drug, pump.rateMlPerHour, pump.perMl, weight);
   const content = DRUG_CONTENT[props.id];
   const load = loadingDose(props.id, weight);
+  const readout = doseReadout(drug, dose, weight, units);
+  const institutional = institutionalCeiling(props.id);
+  const ceiling = activeCeiling(drug, extended);
   const loadingNow = sim.loading[props.id] && sim.state.t < sim.loading[props.id]!.untilT;
 
   const setRate = (mlPerHour: number) => sim.setPump(props.id, { rateMlPerHour: Math.max(0, mlPerHour) });
@@ -70,7 +77,21 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
         {drug.altName && <span class="alt">{drug.altName}</span>}
         <span class="spacer" />
         <span class="dose-readout">
-          {pump.on ? formatDose(drug, dose) : '—'} <span class="tiny muted">{drug.doseUnit}</span>
+          {pump.on ? (
+            <>
+              <span>
+                {readout.primary.text} <span class="tiny muted">{readout.primary.unit}</span>
+              </span>
+              {readout.secondary && (
+                <span class="tiny muted second">
+                  {readout.secondary.text} {readout.secondary.unit}
+                </span>
+              )}
+              <span class="tiny muted second">{pump.rateMlPerHour.toFixed(1)} mL/h</span>
+            </>
+          ) : (
+            <span class="tiny muted">not running</span>
+          )}
         </span>
       </div>
 
@@ -156,7 +177,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
               id={`dose-${props.id}`}
               type="range"
               min={0}
-              max={drug.doseRange.max}
+              max={ceiling}
               step={drug.doseRange.step}
               value={dose}
               onInput={(e) => setDose(Number((e.target as HTMLInputElement).value))}
@@ -164,7 +185,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             <button
               type="button"
               class="btn tiny step"
-              onClick={() => setDose(Math.min(drug.doseRange.max, dose + drug.doseRange.step))}
+              onClick={() => setDose(Math.min(ceiling, dose + drug.doseRange.step))}
               title={`Up one step (${drug.doseRange.step} ${drug.doseUnit})`}
               aria-label={`Increase ${drug.name} dose by one step`}
             >
@@ -172,7 +193,12 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             </button>
           </span>
           <span class="tiny muted">
-            0 – {drug.doseRange.max} {drug.doseUnit} · educational range, institutions differ
+            0 – {formatDose(drug, ceiling)} {drug.doseUnit} ·{' '}
+            {institutional
+              ? extended
+                ? `extended range, above the ${institutional.institution} maximum of ${formatDose(drug, institutional.max)} ${drug.doseUnit}`
+                : `${institutional.institution} maximum (${institutional.source})`
+              : 'educational range; no institutional maximum has been entered for this drug, so the wider teaching range is shown'}
           </span>
         </span>
       </div>
@@ -181,8 +207,8 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
 
       {pump.on && effectLevel > 0 && Math.abs(effectLevel - dose) / Math.max(dose, 1e-9) > 0.05 && (
         <div class="tiny muted">
-          Effect site is at {formatDose(drug, effectLevel)} {drug.doseUnit} and still moving towards{' '}
-          {formatDose(drug, dose)}.
+          Effect site is at {doseReadout(drug, effectLevel, weight, units).primary.text} {readout.primary.unit} and
+          still moving towards {readout.primary.text}.
         </div>
       )}
 

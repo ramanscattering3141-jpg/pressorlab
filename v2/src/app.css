@@ -1804,3 +1804,22 @@ select {
 .admission > .span {
   grid-column: 1 / -1;
 }
+
+.refline .correction {
+  margin-top: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--warn);
+  color: var(--ink-soft);
+}
+
+/* Both dose units and the pump rate, stacked under the leading figure. A learner should never have
+   to convert in their head, and the rate is what is actually programmed into the pump. */
+.dose-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+.dose-readout .second {
+  font-weight: 400;
+}
