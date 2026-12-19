@@ -6,7 +6,7 @@ import { GUIDELINES, TRIALS, guidelinesByDrug, trialsByDrug, type TrialCard } fr
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS } from '../engine/pharmacology';
 import { DRUG_IDS, RECEPTOR_LABEL, type DrugId, type Receptor } from '../engine/types';
-import { ref } from '../content/refs';
+import { pubmedUrl, ref } from '../content/refs';
 import { Card, Pill, RefLine, RefList } from '../ui/kit';
 import { href } from '../router';
 
@@ -171,8 +171,13 @@ export function EvidencePage(props: { query: URLSearchParams }) {
         evidence behind it. The numbering and wording below are the Surviving Sepsis Campaign's own.
       </p>
       <div class="stack">
-        {guidelines.map((g) => {
+        {guidelines.map((g, i) => {
           const r = ref(g.refId);
+          // Most of these recommendations come from one document, and printing its citation and
+          // its publisher's correction under each of them filled a third of the page with the
+          // same four lines. The citation appears on the first card of each run from a source,
+          // which keeps a mixed list honest and a single-source list readable.
+          const firstFromThisSource = i === 0 || guidelines[i - 1].refId !== g.refId;
           return (
             <Card key={`${g.refId}-${g.number}`} title={`${r.shortName ?? r.journal} · recommendation ${g.number}`}>
               <div class="row" style="margin-bottom:4px">
@@ -182,7 +187,16 @@ export function EvidencePage(props: { query: URLSearchParams }) {
               </div>
               <p class="small">{g.text}</p>
               {g.remark && <p class="tiny muted">{g.remark}</p>}
-              <RefLine id={g.refId} />
+              {firstFromThisSource ? (
+                <RefLine id={g.refId} />
+              ) : (
+                <p class="tiny muted">
+                  {r.shortName ?? r.journal}, cited in full above ·{' '}
+                  <a href={pubmedUrl(r)} target="_blank" rel="noreferrer">
+                    PMID {r.pmid}
+                  </a>
+                </p>
+              )}
             </Card>
           );
         })}
