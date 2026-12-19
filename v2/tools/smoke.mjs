@@ -380,12 +380,26 @@ for (const [w, h, label] of [
   await page.waitForTimeout(800);
   const after = await readCo();
   const staleGone = await page.locator('.warn-text').count();
-  const ok = Number.isFinite(before) && after < before && stale === 1 && staleGone === 0 && errors.length === 0;
+  // Columns follow the order the drugs are listed in, whatever order they were clicked in. Turn
+  // adrenaline off and on and its column must come back where it was, not at the end.
+  const results = page.locator('table.data').filter({ hasText: 'Cardiac output' }).first();
+  const order = async () => (await results.locator('thead th').allInnerTexts()).slice(2).map((t) => t.split('\n')[0].trim());
+  const orderBefore = await order();
+  const epi = page.locator('.compare-drug button[aria-pressed]', { hasText: /^Epi$/ }).first();
+  await epi.click();
+  await page.waitForTimeout(100);
+  await epi.click();
+  await page.getByRole('button', { name: /Run comparison/ }).click();
+  await page.waitForTimeout(800);
+  const orderAfter = await order();
+  const sameOrder = orderBefore.length > 1 && orderBefore.join('|') === orderAfter.join('|');
+  const ok =
+    Number.isFinite(before) && after < before && stale === 1 && staleGone === 0 && sameOrder && errors.length === 0;
   if (!ok) {
     failures++;
-    console.log('✗ [compare]', { before, after, stale, staleGone, errors });
+    console.log('✗ [compare]', { before, after, stale, staleGone, orderBefore, orderAfter, errors });
   } else {
-    console.log(`✓ [compare] editing the ventricle moved the table, CO ${before} → ${after}`);
+    console.log(`✓ [compare] editing the ventricle moved the table, CO ${before} → ${after}; columns stayed ${orderAfter.join(', ')}`);
   }
   await page.close();
 }

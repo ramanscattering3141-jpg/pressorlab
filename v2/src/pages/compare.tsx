@@ -54,6 +54,10 @@ export function ComparePage() {
     for (const id of DRUG_IDS) d[id] = DRUGS[id].doseRange.typicalStart;
     return d;
   });
+  // The columns run in the order the drugs are listed, not the order they happened to be clicked.
+  // Clicking Epi off and on again used to move its column to the end of the table, which makes two
+  // readings of the same comparison look like two different comparisons.
+  const chosen = DRUG_IDS.filter((id) => selected.includes(id));
   const [results, setResults] = useState<{ baseline: Frame; byDrug: Partial<Record<DrugId, Frame>>; patientNote: string } | null>(
     null,
   );
@@ -66,7 +70,7 @@ export function ComparePage() {
     setTimeout(() => {
       const baseline = settle(patient).frame;
       const byDrug: Partial<Record<DrugId, Frame>> = {};
-      for (const id of selected) {
+      for (const id of chosen) {
         const inf = noInfusions();
         inf[id] = { on: true, dose: doses[id] };
         byDrug[id] = settle(patient, inf, 25).frame;
@@ -186,7 +190,7 @@ export function ComparePage() {
                 </tr>
               </thead>
               <tbody>
-                {selected.map((id) => (
+                {chosen.map((id) => (
                   <tr key={id}>
                     <td style={`color:${DRUGS[id].colour}; font-weight:600`}>{DRUGS[id].short}</td>
                     {RECEPTORS.map((r) => {
@@ -276,7 +280,7 @@ export function ComparePage() {
               <tr>
                 <th>Variable</th>
                 <th class="num">Baseline</th>
-                {selected.map((id) => (
+                {chosen.map((id) => (
                   <th key={id} class="num" style={`color:${DRUGS[id].colour}`}>
                     {DRUGS[id].short}
                     <div class="tiny muted">
@@ -296,7 +300,7 @@ export function ComparePage() {
                     {row.label} {row.unit && <span class="tiny muted">{row.unit}</span>}
                   </td>
                   <td class="num">{row.read(results.baseline).toFixed(row.dp)}</td>
-                  {selected.map((id) => {
+                  {chosen.map((id) => {
                     const f = results.byDrug[id];
                     if (!f) return <td key={id} class="num">—</td>;
                     const v = row.read(f);
