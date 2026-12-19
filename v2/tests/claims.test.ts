@@ -186,3 +186,34 @@ describe('the lungs, drug by drug', () => {
     expect(high.svr, 'high dose: alpha-1 wins').toBeGreaterThan(off.svr);
   });
 });
+
+describe('what pure alpha-1 does', () => {
+  // content/drugs.ts, phenylephrine, "the heart": "Reflex bradycardia is therefore more pronounced
+  // than with norepinephrine." Compared at the pressure each drug produces, not at a dose, since
+  // the two are not in the same units and the reflex answers to the pressure.
+  it('phenylephrine slows the heart more than noradrenaline does for the same pressure', () => {
+    const off = measure('normal', NORMAL, 'phenylephrine', 0);
+    for (const [phenyl, noradrenaline] of [
+      [30, 0.05],
+      [60, 0.1],
+      [200, 0.2],
+    ] as const) {
+      const p = measure('normal', NORMAL, 'phenylephrine', phenyl);
+      const n = measure('normal', NORMAL, 'norepinephrine', noradrenaline);
+      expect(Math.abs(p.map - n.map), `the pair ${phenyl}/${noradrenaline} is not matched on pressure`).toBeLessThan(6);
+      expect(p.hr, `at MAP about ${p.map}`).toBeLessThan(n.hr);
+      expect(p.hr).toBeLessThan(off.hr);
+    }
+  });
+
+  // content/drugs.ts, phenylephrine, "the vessels": "Venoconstriction raises mean systemic filling
+  // pressure and venous return. In a preload-responsive patient this can raise cardiac output."
+  it('phenylephrine can raise the output of a preload-responsive patient', () => {
+    const params = patient('haemorrhage');
+    const off = measure('haemorrhage', params, 'phenylephrine', 0);
+    const on = measure('haemorrhage', params, 'phenylephrine', 30);
+    expect(on.sv, 'the stroke volume is the preload gain').toBeGreaterThan(off.sv);
+    expect(on.co).toBeGreaterThan(off.co);
+    expect(on.cvp).toBeGreaterThan(off.cvp);
+  });
+});

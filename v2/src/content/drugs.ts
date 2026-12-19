@@ -285,7 +285,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     ],
     limitations: [
       'There is very little outcome evidence. The main randomised comparison in septic shock, against norepinephrine, enrolled 32 patients and was designed to compare haemodynamics, not survival (Morelli 2008).',
-      'The 2026 Surviving Sepsis Campaign guidelines make no recommendation about phenylephrine at all — it is not mentioned in the adult guideline.',
+      'No Surviving Sepsis Campaign recommendation supports phenylephrine in septic shock. Its place there rests on the physiology and on Morelli’s 32 patients, not on a guideline.',
       'In any low-output state it raises the number on the monitor and reduces the thing the number exists to measure.',
     ],
     refs: ['thiele2011a', 'thiele2011b', 'morelli2008', 'cannesson2012', 'rebet2016', 'kalmar2018', 'ssc2026'],
