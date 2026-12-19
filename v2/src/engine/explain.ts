@@ -298,29 +298,54 @@ export function explainDoseChange(
 }
 
 /** Warnings read off the simulated state. */
+/**
+ * Where the mechanism panel starts warning about a channel.
+ *
+ * The monitor has its own two-tier alarm limits, and these are deliberately not the same numbers:
+ * a medium alarm says "look at this", a warning here says "this is now doing harm", so except for
+ * the mean arterial pressure — where the sentence names the 65 mmHg target and so has to fire at
+ * it — each sits between the monitor's medium and high limit for that channel. The engine cannot
+ * import the monitor's table without the interface leaking into it, so the relationship is held by
+ * a test instead: tests/warnings.test.ts fails if one of these drifts out of its band.
+ */
+export const WARN_AT = {
+  /** mmHg. The initial target the guidelines take, and the monitor's own low alarm. */
+  map: 65,
+  /** mmHg, pulmonary artery occlusion pressure. */
+  wedge: 22,
+  /** mmHg, central venous pressure. */
+  cvp: 14,
+  /** Fraction, mixed venous saturation. */
+  svo2: 0.55,
+  /** Beats per minute. */
+  heartRate: 140,
+  /** Ea/Ees. The monitor does not show this one, so it has no alarm limit to sit between. */
+  coupling: 2,
+} as const;
+
 export function warningsFor(frame: Frame): string[] {
   const h = frame.haemo;
   const out: string[] = [];
   // The sentence names 65 mmHg, so the test has to be 65 mmHg. It used to fire below 60, which
   // left a patient at 62 being told nothing while the sentence they were not shown said they were
   // under target.
-  if (h.map < 65) out.push(`Mean arterial pressure ${n(h.map)} mmHg: below the 65 mmHg the guidelines take as the initial target.`);
-  if (h.wedge > 22)
+  if (h.map < WARN_AT.map) out.push(`Mean arterial pressure ${n(h.map)} mmHg: below the ${WARN_AT.map} mmHg the guidelines take as the initial target.`);
+  if (h.wedge > WARN_AT.wedge)
     out.push(
       `Pulmonary artery occlusion pressure ${n(h.wedge, 1)} mmHg: high enough for pulmonary oedema. The filling pressure buying this preload has a cost.`,
     );
-  if (h.cvp > 14) out.push(`CVP ${n(h.cvp, 1)} mmHg: venous congestion at this level impairs renal and hepatic perfusion.`);
+  if (h.cvp > WARN_AT.cvp) out.push(`CVP ${n(h.cvp, 1)} mmHg: venous congestion at this level impairs renal and hepatic perfusion.`);
   if (frame.oxygenDebt)
     out.push(
       `Oxygen delivery has fallen below what consumption requires (${n(h.oxygenDebt)} mL/min of unmet demand). Lactate will rise until flow or oxygen content improves.`,
     );
-  if (h.svo2 < 0.55) out.push(`Mixed venous saturation ${n(h.svo2 * 100)}%: tissue extraction is high, so delivery is marginal for the demand.`);
+  if (h.svo2 < WARN_AT.svo2) out.push(`Mixed venous saturation ${n(h.svo2 * 100)}%: tissue extraction is high, so delivery is marginal for the demand.`);
   if (frame.arrhythmiaRisk > 1.2)
     out.push(`Substantial β₁ stimulation at a rate of ${n(h.heartRate)} beats/min: arrhythmia risk and myocardial oxygen demand are both raised.`);
   if (frame.ischaemiaRisk > 1.5)
     out.push(`Sustained, intense vasoconstriction: digital, mesenteric and myocardial ischaemia become a real concern at this exposure.`);
-  if (h.heartRate > 140) out.push(`Heart rate ${n(h.heartRate)} beats/min: diastole is short enough that filling is being limited by rate itself.`);
-  if (h.coupling > 2) out.push(`Ea/Ees ${h.coupling.toFixed(2)}: the ventricle is badly matched to its load and is working inefficiently.`);
+  if (h.heartRate > WARN_AT.heartRate) out.push(`Heart rate ${n(h.heartRate)} beats/min: diastole is short enough that filling is being limited by rate itself.`);
+  if (h.coupling > WARN_AT.coupling) out.push(`Ea/Ees ${h.coupling.toFixed(2)}: the ventricle is badly matched to its load and is working inefficiently.`);
   return out;
 }
 
