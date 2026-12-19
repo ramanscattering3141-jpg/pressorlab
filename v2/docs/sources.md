@@ -124,7 +124,7 @@ Every reference the laboratory cites, 51 in all. Each was looked up on PubMed �
 - Engine dose unit: mcg/kg/min. Range 0–0.75, step 0.0125, typical start 0.25.
 - Institutional ceiling: **none recorded**. The wider teaching range is shown instead, and the interface says so.
 - Concentrations offered: 200 mcg/mL (20 mg in 100 mL); 100 mcg/mL (10 mg in 100 mL); 400 mcg/mL (40 mg in 100 mL). All configurable; no institution’s standard concentration is presented as universal.
-- Pharmacokinetics: plasma time constant 110 min, effect-site ke0 0.6/min, renal clearance fraction 0.85. Eliminated largely unchanged by the kidney. Without a loading dose it takes hours to reach a steady state, and in renal dysfunction it accumulates and its effects persist long after the infusion is stopped.
+- Pharmacokinetics: plasma time constant 110 min, effect-site ke0 0.6/min, renal clearance fraction 0.85. Eliminated largely unchanged by the kidney. Without a loading dose it takes hours to reach a steady state, and in renal dysfunction its effects persist long after the infusion is stopped. SIMPLIFICATION: renal function scales the time constant in both directions here, so a poor clearance makes the drug slow to arrive and very slow to leave, but it does not raise the steady-state level a given infusion rate reaches. Real accumulation does raise the concentration (Woolfrey 1995; Cox 2013); this model carries the kinetics of it and not the magnitude.
 - Loading dose: 50 mcg/kg over 10 min. A 50 mcg/kg load over 10 minutes brings the effect on within the hour instead of over several hours, at the cost of a sharper fall in blood pressure.
 
 ### Vasopressin (argipressin, antidiuretic hormone)

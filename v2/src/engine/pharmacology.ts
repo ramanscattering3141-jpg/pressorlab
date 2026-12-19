@@ -165,7 +165,14 @@ export const DRUGS: Record<DrugId, Drug> = {
       plasmaTau: 110,
       ke0: 0.6,
       renalFraction: 0.85,
-      note: 'Eliminated largely unchanged by the kidney. Without a loading dose it takes hours to reach a steady state, and in renal dysfunction it accumulates and its effects persist long after the infusion is stopped.',
+      note:
+        'Eliminated largely unchanged by the kidney. Without a loading dose it takes hours to reach a ' +
+        'steady state, and in renal dysfunction its effects persist long after the infusion is stopped. ' +
+        'SIMPLIFICATION: renal function scales the time constant in both directions here, so a poor ' +
+        'clearance makes the drug slow to arrive and very slow to leave, but it does not raise the ' +
+        'steady-state level a given infusion rate reaches. Real accumulation does raise the ' +
+        'concentration (Woolfrey 1995; Cox 2013); this model carries the kinetics of it and not the ' +
+        'magnitude.',
     },
     loading: {
       mcgPerKg: 50,

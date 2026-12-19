@@ -217,3 +217,55 @@ describe('what pure alpha-1 does', () => {
     expect(on.cvp).toBeGreaterThan(off.cvp);
   });
 });
+
+describe('the lactate that is not a perfusion signal', () => {
+  // content/drugs.ts, adrenaline, "inside the cell": "Aerobic glycolysis accelerates, pyruvate
+  // production outruns its oxidation, and lactate rises — in a patient whose perfusion may be
+  // perfectly adequate (Levy 2005)"; and, under limitations, "A rising lactate on epinephrine
+  // cannot be interpreted the way a rising lactate on norepinephrine can."
+  //
+  // This is the one place the simulator deliberately breaks the rule a learner is taught to apply,
+  // so it is worth a test that says so: the lactate must rise while every measure of perfusion
+  // improves, and noradrenaline at a comparable pressure must not do the same thing.
+  it('adrenaline raises the lactate while the perfusion gets better', () => {
+    const off = measure('normal', NORMAL, 'epinephrine', 0);
+    const on = measure('normal', NORMAL, 'epinephrine', 0.1);
+    expect(on.lactate).toBeGreaterThan(off.lactate + 0.2);
+    expect(on.co, 'flow is up').toBeGreaterThan(off.co);
+    expect(on.svo2, 'and extraction is down, so this is not hypoperfusion').toBeGreaterThan(off.svo2);
+  });
+
+  it('noradrenaline does not do it', () => {
+    const off = measure('normal', NORMAL, 'norepinephrine', 0);
+    const on = measure('normal', NORMAL, 'norepinephrine', 0.5);
+    expect(Math.abs(on.lactate - off.lactate)).toBeLessThan(0.1);
+  });
+});
+
+describe('milrinone and the kidney', () => {
+  // engine/pharmacology.ts and content/drugs.ts both used to say milrinone "accumulates" in renal
+  // dysfunction. The model scales the time constant, not the concentration, and both notes now say
+  // so. This test holds the documented simplification in place: slower in and much slower out, same
+  // steady state. If the model is ever given real accumulation, this test fails and the notes that
+  // apologise for not having it have to go.
+  const run = (creatinineClearance: number) => {
+    const params = { ...NORMAL, creatinineClearance };
+    const inf = noInfusions();
+    inf.milrinone = { on: true, dose: 0.5 };
+    const loaded = advance(params, settle(params).state, inf, 24 * 60 * 60);
+    const washed = advance(params, loaded, noInfusions(), 2 * 60 * 60);
+    return { steady: loaded.effect.milrinone, left: washed.effect.milrinone };
+  };
+
+  it('a poor clearance does not raise the level a given rate reaches', () => {
+    const good = run(100);
+    const poor = run(30);
+    expect(poor.steady).toBeLessThanOrEqual(good.steady + 1e-6);
+  });
+
+  it('but it does make the washout much slower', () => {
+    const good = run(100);
+    const poor = run(30);
+    expect(poor.left / poor.steady).toBeGreaterThan(good.left / good.steady);
+  });
+});
