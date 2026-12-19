@@ -5,7 +5,7 @@ import { Slider } from './kit';
 import { useSim } from '../store';
 import type { PatientParams } from '../engine/types';
 
-interface Control {
+export interface Control {
   key: keyof PatientParams;
   label: string;
   min: number;
@@ -15,7 +15,12 @@ interface Control {
   hint: string;
 }
 
-const GROUPS: Array<{ title: string; note: string; controls: Control[] }> = [
+/**
+ * Exported so that anywhere else that edits the patient — the comparison page, for one — uses the
+ * same labels, limits, steps and units as the physiology laboratory. One description of a
+ * parameter, not two that can drift.
+ */
+export const GROUPS: Array<{ title: string; note: string; controls: Control[] }> = [
   {
     title: 'Filling the circulation',
     note: 'Together these set the mean systemic filling pressure, which is the upstream pressure for venous return.',

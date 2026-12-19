@@ -1,15 +1,28 @@
 // Medication comparison: the same patient, one drug at a time, run to a steady state.
 //
 // Each column is a separate run of the engine from the identical starting physiology, so the
-// differences between columns are the drugs and nothing else. Change the patient on the physiology
-// page and run it again to see the same drugs behave differently.
+// differences between columns are the drugs and nothing else.
+//
+// Everything this page takes IN is editable here: the dose of each drug, and all sixteen of the
+// patient's own parameters, in the same units and against the same limits the physiology
+// laboratory uses. The patient is held locally, so experimenting here cannot disturb a case that
+// is running in another tab of the application.
+//
+// What is NOT editable is the result table. Those numbers are what the model computed from the
+// inputs above; typing a mean arterial pressure into a cell would make the page a spreadsheet and
+// would make every column a claim with nothing behind it. To move a number in the table, move the
+// thing that causes it and run it again.
 
 import { useState } from 'preact/hooks';
 import { DRUGS, formatDose, receptorEffect } from '../engine/pharmacology';
 import { noInfusions, settle, type Frame } from '../engine/simulate';
 import { DRUG_IDS, RECEPTORS, RECEPTOR_LABEL, type DrugId } from '../engine/types';
 import { Card, Disclaimer } from '../ui/kit';
+import { GROUPS } from '../ui/PhysioPanel';
+import { doseReadout, useDoseUnits } from '../ui/units';
 import { useSim } from '../store';
+import type { PatientParams } from '../engine/types';
+import { href } from '../router';
 
 const ROWS: Array<{ label: string; unit: string; dp: number; read: (f: Frame) => number; good: 'up' | 'down' | 'none' }> = [
   { label: 'MAP', unit: 'mmHg', dp: 0, read: (f) => f.haemo.map, good: 'none' },
@@ -29,7 +42,13 @@ const ROWS: Array<{ label: string; unit: string; dp: number; read: (f: Frame) =>
 
 export function ComparePage() {
   const sim = useSim();
+  const units = useDoseUnits();
   const [selected, setSelected] = useState<DrugId[]>(['norepinephrine', 'vasopressin', 'epinephrine']);
+  // The patient this page runs on. It starts as whoever is loaded and is then this page's own, so
+  // that trying a different ventricle here does not change a case in progress.
+  const [patient, setPatient] = useState<PatientParams>(sim.patient);
+  const [from, setFrom] = useState(sim.scenarioId ? `scenario: ${sim.scenarioId}` : 'the patient currently loaded');
+  const [dirty, setDirty] = useState(false);
   const [doses, setDoses] = useState<Record<DrugId, number>>(() => {
     const d = {} as Record<DrugId, number>;
     for (const id of DRUG_IDS) d[id] = DRUGS[id].doseRange.typicalStart;
@@ -45,24 +64,35 @@ export function ComparePage() {
     // Deliberately synchronous: the engine is fast enough, and a deterministic result that appears
     // all at once is easier to read than one that fills in.
     setTimeout(() => {
-      const baseline = settle(sim.patient).frame;
+      const baseline = settle(patient).frame;
       const byDrug: Partial<Record<DrugId, Frame>> = {};
       for (const id of selected) {
         const inf = noInfusions();
         inf[id] = { on: true, dose: doses[id] };
-        byDrug[id] = settle(sim.patient, inf, 25).frame;
+        byDrug[id] = settle(patient, inf, 25).frame;
       }
-      setResults({
-        baseline,
-        byDrug,
-        patientNote: sim.scenarioId ? `scenario: ${sim.scenarioId}` : 'the patient currently loaded',
-      });
+      setResults({ baseline, byDrug, patientNote: from });
+      setDirty(false);
       setBusy(false);
     }, 0);
   };
 
-  const toggle = (id: DrugId) =>
+  const toggle = (id: DrugId) => {
+    setDirty(true);
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const setDose = (id: DrugId, value: number) => {
+    setDirty(true);
+    setDoses({ ...doses, [id]: Math.max(0, Number.isFinite(value) ? value : 0) });
+  };
+
+  const edit = (key: keyof PatientParams, value: number) => {
+    if (!Number.isFinite(value)) return;
+    setDirty(true);
+    setFrom('a patient edited on this page');
+    setPatient((prev) => ({ ...prev, [key]: value }));
+  };
 
   return (
     <main class="page">
@@ -75,18 +105,58 @@ export function ComparePage() {
               const d = DRUGS[id];
               const on = selected.includes(id);
               return (
-                <div key={id} class="row" style={`gap:8px; --drug:${d.colour}`}>
-                  <button type="button" class={`btn tiny ${on ? 'on' : ''}`} onClick={() => toggle(id)} style="min-width:7.5em">
+                <div key={id} class="compare-drug" style={`--drug:${d.colour}`}>
+                  <button
+                    type="button"
+                    class={`btn tiny ${on ? 'on' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => toggle(id)}
+                    style="min-width:7.5em"
+                  >
                     {d.short}
                   </button>
-                  <input
-                    type="number"
-                    min="0"
-                    step={d.doseRange.step}
-                    value={doses[id]}
-                    onChange={(e) => setDoses({ ...doses, [id]: Math.max(0, Number((e.target as HTMLInputElement).value)) })}
-                  />
-                  <span class="tiny muted">{d.doseUnit}</span>
+                  <span class="row" style="gap:4px; align-items:center; flex-wrap:nowrap">
+                    <button
+                      type="button"
+                      class="btn tiny step"
+                      aria-label={`Decrease the ${d.name} dose by one step`}
+                      onClick={() => setDose(id, Math.max(0, doses[id] - d.doseRange.step))}
+                    >
+                      −
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      step={d.doseRange.step}
+                      aria-label={`${d.name} dose, ${d.doseUnit}`}
+                      value={doses[id]}
+                      onInput={(e) => setDose(id, Number((e.target as HTMLInputElement).value))}
+                    />
+                    <button
+                      type="button"
+                      class="btn tiny step"
+                      aria-label={`Increase the ${d.name} dose by one step`}
+                      onClick={() => setDose(id, doses[id] + d.doseRange.step)}
+                    >
+                      +
+                    </button>
+                  </span>
+                  <span class="tiny muted dose-both">
+                    {d.doseUnit}
+                    {(() => {
+                      // The box takes the drug's own unit, so the companion line is whichever of the
+                      // two readings is not that unit. For vasopressin and phenylephrine there is no
+                      // second unit and nothing is shown.
+                      const r = doseReadout(d, doses[id], patient.weightKg, units);
+                      const other = [r.primary, r.secondary].find((x) => x && x.unit !== d.doseUnit);
+                      return other ? (
+                        <>
+                          {' · '}
+                          {other.text} {other.unit}
+                        </>
+                      ) : null;
+                    })()}
+                  </span>
                 </div>
               );
             })}
@@ -140,8 +210,67 @@ export function ComparePage() {
         </Card>
       </div>
 
+      <Card
+        title="The patient these columns are run on"
+        right={
+          <button
+            type="button"
+            class="btn tiny"
+            onClick={() => {
+              setPatient(sim.patient);
+              setFrom(sim.scenarioId ? `scenario: ${sim.scenarioId}` : 'the patient currently loaded');
+              setDirty(true);
+            }}
+          >
+            Reload the patient from the simulator
+          </button>
+        }
+      >
+        <p class="tiny muted">
+          Every number here is editable, and every one of them is an input to the model rather than an output
+          of it. They are this page's own copy, so changing one cannot disturb a case you have running. The
+          same parameters, with the same limits, are on sliders in the{' '}
+          <a href={href('/sandbox')}>physiology laboratory</a>.
+        </p>
+        <div class="patient-edit">
+          {GROUPS.map((g) => (
+            <div key={g.title}>
+              <div class="card-title" style="margin-bottom:2px">
+                {g.title}
+              </div>
+              {g.controls.map((c) => (
+                <label key={c.key} class="patient-field">
+                  <span class="tiny" title={c.hint}>
+                    {c.label}
+                  </span>
+                  <input
+                    type="number"
+                    min={c.min}
+                    max={c.max}
+                    step={c.step}
+                    value={Number((patient[c.key] as number).toFixed(4))}
+                    onInput={(e) => edit(c.key, Number((e.target as HTMLInputElement).value))}
+                  />
+                  <span class="tiny muted">{c.format(patient[c.key] as number)}</span>
+                </label>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Card>
+
       {results && (
-        <Card title="Result" class="scroll-x" >
+        <Card
+          title="Result"
+          class="scroll-x"
+          right={
+            dirty ? (
+              <span class="tiny warn-text">The inputs have changed since this was run</span>
+            ) : (
+              <span class="tiny muted">computed, not editable</span>
+            )
+          }
+        >
           <table class="data">
             <thead>
               <tr>
@@ -185,7 +314,9 @@ export function ComparePage() {
             </tbody>
           </table>
           <p class="tiny muted" style="margin-top:6px">
-            Run on {results.patientNote}. Nothing here is a recommendation: a column that raises the pressure
+            Run on {results.patientNote}. These cells are what the model computed from the inputs above; they
+            cannot be typed into, because a number in this table only means anything if something produced it.
+            To move one, move its cause and run it again. Nothing here is a recommendation: a column that raises the pressure
             most is not therefore the best drug, and the oxygen columns are often where the difference lies.
           </p>
         </Card>

@@ -1908,3 +1908,53 @@ figure.trend .chart {
   flex: 1;
   height: 56px;
 }
+
+/* Comparison page. The dose row and the patient grid are both editable, so both get targets of a
+   usable size and wrap rather than squeeze at 375 pt. */
+.compare-drug {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.compare-drug input[type='number'] {
+  width: 6.5em;
+}
+.compare-drug .dose-both {
+  flex: 1 1 8em;
+}
+.patient-edit {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 760px) {
+  .patient-edit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1080px) {
+  .patient-edit {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.patient-field {
+  display: grid;
+  grid-template-columns: 1fr 5.5em;
+  grid-template-areas: 'label input' 'value input';
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+.patient-field > span:first-child {
+  grid-area: label;
+}
+.patient-field > span:last-child {
+  grid-area: value;
+}
+.patient-field input {
+  grid-area: input;
+  width: 100%;
+}

@@ -224,6 +224,39 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// The comparison page: the inputs are editable and the result follows them.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/compare`);
+  await page.getByRole('button', { name: /Run comparison/ }).click();
+  await page.waitForTimeout(800);
+  const readCo = async () =>
+    Number.parseFloat(
+      (await page.locator('table.data tbody tr', { hasText: 'Cardiac output' }).locator('td').nth(2).innerText()).trim(),
+    );
+  const before = await readCo();
+  // Halve the left ventricle and run it again: every column has to move.
+  const lv = page.locator('.patient-field', { hasText: 'LV contractility' }).locator('input');
+  await lv.fill('1.0');
+  const stale = await page.locator('.warn-text').count();
+  await page.getByRole('button', { name: /Run comparison/ }).click();
+  await page.waitForTimeout(800);
+  const after = await readCo();
+  const staleGone = await page.locator('.warn-text').count();
+  const ok = Number.isFinite(before) && after < before && stale === 1 && staleGone === 0 && errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [compare]', { before, after, stale, staleGone, errors });
+  } else {
+    console.log(`✓ [compare] editing the ventricle moved the table, CO ${before} → ${after}`);
+  }
+  await page.close();
+}
+
 // The arterial trace toggle: it hides the trace, keeps the numbers, and survives a reload.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
