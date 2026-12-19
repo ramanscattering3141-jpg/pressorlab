@@ -6,7 +6,9 @@
 // engine's own receptor curves. Nothing clinical is written here.
 
 import { useState } from 'preact/hooks';
-import { DRUGS, formatDose } from '../engine/pharmacology';
+import { DRUGS } from '../engine/pharmacology';
+import { activeCeiling, useExtendedRange } from './ceilings';
+import { doseReadout, useDoseUnits } from './units';
 import { DRUG_CONTENT } from '../content/drugs';
 import { guidelinesByDrug } from '../content/evidence';
 import { RECEPTOR_LABEL, type DrugId } from '../engine/types';
@@ -73,6 +75,8 @@ export function KnowledgeBase(props: {
   only?: DrugId;
 }) {
   const ids = props.only ? [props.only] : props.drugs;
+  const units = useDoseUnits();
+  const extended = useExtendedRange();
   return (
     <div class="kb">
       {ids.map((id) => {
@@ -88,7 +92,7 @@ export function KnowledgeBase(props: {
             <p class="small">{c.summary}</p>
 
             <Fold title="What it is" open>
-              <DoseOccupancy id={id} currentDose={props.doses?.[id]} />
+              <DoseOccupancy id={id} currentDose={props.doses?.[id]} weightKg={props.weightKg} />
               <ul class="tight small">
                 {Object.entries(c.receptorNotes).map(([r, note]) => (
                   <li key={r}>
@@ -144,8 +148,21 @@ export function KnowledgeBase(props: {
                   what matters, not the bag.
                 </li>
                 <li>
-                  Usual starting dose {formatDose(drug, drug.doseRange.typicalStart)}; the range here runs to{' '}
-                  {formatDose(drug, drug.doseRange.max)}.
+                  {/* This used to print the bare numbers in the engine's unit and no unit at all:
+                      "Usual starting dose 0.05; the range here runs to 2." */}
+                  Usual starting dose{' '}
+                  {doseReadout(drug, drug.doseRange.typicalStart, props.weightKg, units).primary.text}{' '}
+                  {doseReadout(drug, drug.doseRange.typicalStart, props.weightKg, units).primary.unit}
+                  {doseReadout(drug, drug.doseRange.typicalStart, props.weightKg, units).secondary && (
+                    <span class="muted">
+                      {' '}
+                      ({doseReadout(drug, drug.doseRange.typicalStart, props.weightKg, units).secondary!.text}{' '}
+                      {doseReadout(drug, drug.doseRange.typicalStart, props.weightKg, units).secondary!.unit})
+                    </span>
+                  )}
+                  ; the range here runs to{' '}
+                  {doseReadout(drug, activeCeiling(drug, extended), props.weightKg, units).primary.text}{' '}
+                  {doseReadout(drug, activeCeiling(drug, extended), props.weightKg, units).primary.unit}.
                 </li>
                 <li>
                   Titrated against a haemodynamic target. Effect-site equilibration in this model has a half-time of

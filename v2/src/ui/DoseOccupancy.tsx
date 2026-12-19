@@ -6,6 +6,7 @@
 
 import { DRUGS, receptorEffect } from '../engine/pharmacology';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
+import { displayUnit, toDisplayDose, useDoseUnits } from './units';
 
 const COLOUR: Record<Receptor, string> = {
   a1: 'var(--dr-phe)',
@@ -30,8 +31,11 @@ const DASH: Record<Receptor, string> = {
   pde3: '4 2 1 2',
 };
 
-export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?: number }) {
+export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?: number; weightKg: number }) {
   const drug = DRUGS[props.id];
+  // The curves are drawn in the engine's own unit, because that is what the Hill functions take.
+  // Only the axis is relabelled, so the chart reads in the same unit as the pump beside it.
+  const units = useDoseUnits();
   const max = drug.doseRange.max;
   const W = 300;
   const H = props.height ?? 130;
@@ -54,11 +58,11 @@ export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?
         ))}
         {[0, max / 2, max].map((d) => (
           <text key={d} x={x(d)} y={H - pad.b + 12} text-anchor="middle" font-size="11" fill="var(--ink-faint)">
-            {Number(d.toFixed(3))}
+            {Number(toDisplayDose(drug, d, props.weightKg, units).toPrecision(3))}
           </text>
         ))}
         <text x={pad.l} y={H - 2} font-size="11" fill="var(--ink-faint)">
-          dose, {drug.doseUnit} · activation, %
+          dose, {displayUnit(drug, units)} · activation, %
         </text>
         {active.map((r) => {
           const pts: string[] = [];
