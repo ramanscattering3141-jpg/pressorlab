@@ -7,7 +7,7 @@
 
 import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
-import { DRUGS, doseToRate, formatDose, rateToDose, receptorEffect } from '../engine/pharmacology';
+import { DRUGS, doseToRate, rateToDose, receptorEffect } from '../engine/pharmacology';
 import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
 import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits, SLIDER_STEPS, sliderDose, sliderPosition } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
@@ -276,7 +276,9 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             0 – {ceilingShown} {unitShown} ·{' '}
             {institutional
               ? extended
-                ? `extended range, above the ${institutional.institution} maximum of ${formatDose(drug, institutional.max)} ${drug.doseUnit}`
+                ? `extended range, above the ${institutional.institution} maximum of ${
+                    doseReadout(drug, institutional.max, weight, units).primary.text
+                  } ${doseReadout(drug, institutional.max, weight, units).primary.unit}`
                 : `${institutional.institution} maximum (${institutional.source})`
               : drug.doseRange.rangeNote
                 ? firstSentence(drug.doseRange.rangeNote)

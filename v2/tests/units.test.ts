@@ -1,5 +1,7 @@
 // The dose-unit preference is a presentation change. It must not move a simulated number.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DRUGS } from '../src/engine/pharmacology';
 import { NORMAL } from '../src/engine/config';
@@ -119,5 +121,36 @@ describe('the dose slider track', () => {
     expect(sliderPosition(4, ceiling) / SLIDER_STEPS).toBeGreaterThan(0.12);
     // and the top of the range is still reachable at the top of the track.
     expect(sliderDose(SLIDER_STEPS, ceiling, 0.1)).toBe(160);
+  });
+});
+
+describe('nothing on screen speaks the engine’s dose unit', () => {
+  // The engine holds noradrenaline in mcg/kg/min and vasopressin in units/min. The interface
+  // shows mcg/min and units/h. Three separate controls were found printing the engine's number
+  // or the engine's unit straight to the page — the prediction box, which made 4 mean 320, the
+  // reference drawer, which printed "0.05" with no unit at all, and the dose–receptor chart's
+  // axis. Every one of them is a silent factor-of-eighty error in front of a learner, so the
+  // rule is checked here rather than remembered.
+  const files = readdirSync(resolve(__dirname, '../src/ui'))
+    .filter((f) => f.endsWith('.tsx'))
+    .map((f) => ({ f, text: readFileSync(resolve(__dirname, '../src/ui', f), 'utf8') }));
+
+  it('finds some files to check', () => {
+    expect(files.length).toBeGreaterThan(8);
+  });
+
+  it('never renders drug.doseUnit', () => {
+    for (const { f, text } of files) {
+      // Comments may discuss it; JSX may not render it.
+      const rendered = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      expect(rendered.includes('{drug.doseUnit}') || rendered.includes('{d.doseUnit}'), f).toBe(false);
+    }
+  });
+
+  it('never calls formatDose, which formats the engine’s number', () => {
+    for (const { f, text } of files) {
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      expect(/\bformatDose\s*\(/.test(code), f).toBe(false);
+    }
   });
 });
