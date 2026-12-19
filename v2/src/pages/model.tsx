@@ -51,7 +51,10 @@ export function ModelPage() {
           <li>Venous return = (mean systemic filling pressure − right atrial pressure) ÷ resistance to venous return</li>
           <li>Stroke volume = [Ees × (EDV − V₀) − downstream pressure] ÷ (Ees + Ea), with Ea = R ÷ (T − t<sub>s</sub>/2)</li>
           <li>End-diastolic pressure = stiffness × P₀ × (e^(k(V − V₀)) − 1)</li>
-          <li>DO₂ = cardiac output × (1.34 × haemoglobin × SaO₂ + dissolved O₂); SvO₂ = SaO₂ − VO₂ ÷ (CO × content)</li>
+          <li>
+            DO₂ = cardiac output × 1.34 × haemoglobin × SaO₂, with no dissolved-oxygen term; SvO₂ = SaO₂ ×
+            (1 − VO₂ ÷ DO₂), with extraction capped
+          </li>
         </ul>
         <p class="tiny muted">
           Right atrial pressure is found by bisection on the pressure at which right ventricular output equals

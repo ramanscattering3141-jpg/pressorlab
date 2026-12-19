@@ -131,8 +131,11 @@ export function AboutPage() {
       <Card title="Limitations worth keeping in mind">
         <ul class="tight small">
           <li>
-            A lumped model has no regional circulation. It cannot tell you anything about gut, kidney or brain
-            perfusion, which is where several of these drugs do their real damage.
+            A lumped model has no regional circulation. Two regions are gestured at — the gut, through an
+            oxygen-delivery index below which lactate is produced, and the kidney, through a perfusion pressure
+            below which a diuretic does nothing — but neither has a blood flow of its own, the fingers are only a
+            cumulative exposure to vasoconstriction, and there is no cerebral circulation at all. Regional
+            perfusion is where several of these drugs do their real damage, and this is not a model of it.
           </li>
           <li>
             Dose–response parameters are fitted to produce clinically described behaviour. They are not
@@ -143,8 +146,11 @@ export function AboutPage() {
             contributes. Real lactate kinetics are more complicated and considerably less obedient.
           </li>
           <li>
-            Nothing adapts. There is no tolerance, no receptor downregulation, no acidosis-induced
-            catecholamine resistance, and the patient never gets better on their own.
+            Nothing adapts, and the illness never resolves. There is no tolerance, no receptor downregulation and
+            no acidosis-induced catecholamine resistance. Some injuries do recover when the cause is removed —
+            contractility derated by a poor myocardial supply-and-demand ratio, and the lactate from an ischaemic
+            gut — but the septic patient stays septic and the infarcted ventricle stays infarcted for as long as
+            you watch them.
           </li>
           <li>
             The full list of constants, with how well established each one is, is on{' '}
