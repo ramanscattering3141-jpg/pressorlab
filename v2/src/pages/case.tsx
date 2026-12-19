@@ -283,7 +283,13 @@ function Manage(props: {
 
       <div class="manage-body">
         <Card title="Trends" right={<span class="tiny muted">dashed line = this patient at admission</span>}>
-          <TrendChart trend={sim.trend} baseline={baselineValues} />
+          <TrendChart
+            trend={sim.trend}
+            baseline={baselineValues}
+            markers={sim.log
+              .filter((e) => e.kind === 'drug' || e.kind === 'physiology' || e.kind === 'note')
+              .map((e) => ({ t: e.t, label: e.text }))}
+          />
         </Card>
 
         <Card

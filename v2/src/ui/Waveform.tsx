@@ -53,7 +53,19 @@ export function Waveform(props: { haemo: Haemodynamics; arterialTone: number; t:
   const guides = [0, 50, 100, 150].filter((g) => g >= lo && g <= hi);
 
   return (
-    <svg class="waveform" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Arterial pressure waveform">
+    <svg class="waveform" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none"       role="img"
+      aria-label={
+        // A waveform is a picture of four numbers the monitor already shows, plus one thing it does
+        // not: how steep the upstroke is. Say all five rather than announcing that a picture exists.
+        `Arterial pressure waveform. Systolic ${props.haemo.systolic.toFixed(0)}, diastolic ${props.haemo.diastolic.toFixed(
+          0,
+        )}, mean ${props.haemo.map.toFixed(0)} millimetres of mercury, pulse pressure ${(
+          props.haemo.systolic - props.haemo.diastolic
+        ).toFixed(0)}, at ${props.haemo.heartRate.toFixed(0)} beats per minute. The upstroke is ${
+          props.arterialTone > 1.3 ? 'steep and the dicrotic notch high' : props.arterialTone < 0.8 ? 'slow and the notch low' : 'normal'
+        }.`
+      }
+    >
       {guides.map((g) => (
         <g key={g}>
           <line x1="0" x2={w} y1={y(g)} y2={y(g)} stroke="#1e3a49" stroke-width="1" />

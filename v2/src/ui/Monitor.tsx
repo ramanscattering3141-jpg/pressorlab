@@ -33,12 +33,32 @@ function cue(level: Level, low: boolean): string {
   return low ? '▼' : '▲';
 }
 
-function band(v: number, cautionLow: number, alarmLow: number, cautionHigh: number, alarmHigh: number) {
-  if (v <= alarmLow) return { level: 'alarm' as Level, low: true };
-  if (v >= alarmHigh) return { level: 'alarm' as Level, low: false };
-  if (v <= cautionLow) return { level: 'caution' as Level, low: true };
-  if (v >= cautionHigh) return { level: 'caution' as Level, low: false };
-  return { level: '' as Level, low: false };
+/**
+ * Where a value sits against its alarm limits, and a note of it for the announcement.
+ *
+ * The collector is filled while the monitor renders, by the same calls that colour the numbers, so
+ * what a screen reader is told and what a sighted user sees can never drift apart. `collect` is
+ * reset at the top of each render of the monitor and read at the bottom of the same render.
+ */
+let collected: string[] = [];
+
+function band(
+  label: string,
+  v: number,
+  cautionLow: number,
+  alarmLow: number,
+  cautionHigh: number,
+  alarmHigh: number,
+) {
+  const out = (level: Level, low: boolean) => {
+    if (level) collected.push(`${label} ${low ? 'low' : 'high'}${level === 'caution' ? ' (caution)' : ''}`);
+    return { level, low };
+  };
+  if (v <= alarmLow) return out('alarm' as Level, true);
+  if (v >= alarmHigh) return out('alarm' as Level, false);
+  if (v <= cautionLow) return out('caution' as Level, true);
+  if (v >= cautionHigh) return out('caution' as Level, false);
+  return out('' as Level, false);
 }
 
 function RangeBar(props: { spec: ParameterSpec; value: number; target?: number }) {
@@ -111,6 +131,24 @@ function NotModelled(props: { label: string; note: string }) {
   );
 }
 
+/**
+ * What a screen reader is told. It is a sentence, not a stream: the text only changes when the set
+ * of alarms or the patient's events changes, so the reader announces a crossing rather than
+ * reading the monitor out every frame.
+ */
+function Announcement(props: { frame: Frame }) {
+  const events = props.frame.state.events;
+  const alarms = collected.length ? collected.join(', ') : 'all values within their limits';
+  const last = events.length ? ` Latest event: ${events[events.length - 1].text}.` : '';
+  const rhythm = props.frame.state.rhythm === 'sinus' ? '' : ` Rhythm: ${props.frame.state.rhythm}.`;
+  return (
+    <p class="sr-only" role="status" aria-live="polite">
+      {alarms}.{rhythm}
+      {last}
+    </p>
+  );
+}
+
 export function Monitor(props: {
   frame: Frame;
   weightKg: number;
@@ -126,16 +164,17 @@ export function Monitor(props: {
   const ci = h.cardiacOutput / bsa(props.weightKg);
   const P = PARAMETERS;
   const explain = props.onExplain;
+  collected = [];
 
   return (
     <div class="monitor">
       <div class="monitor-grid">
-        <Vital spec={P.heartRate} value={h.heartRate} text={h.heartRate.toFixed(0)} {...band(h.heartRate, 50, 40, 120, 150)} onExplain={explain} />
+        <Vital spec={P.heartRate} value={h.heartRate} text={h.heartRate.toFixed(0)} {...band('Heart rate', h.heartRate, 50, 40, 120, 150)} onExplain={explain} />
         <Vital
           spec={{ ...P.map, label: 'ABP', unit: 'mmHg' }}
           value={h.systolic}
           text={`${h.systolic.toFixed(0)}/${h.diastolic.toFixed(0)}`}
-          {...band(h.systolic, 90, 75, 180, 210)}
+          {...band('Systolic pressure', h.systolic, 90, 75, 180, 210)}
           target={props.targets?.map}
           onExplain={explain}
         />
@@ -143,26 +182,26 @@ export function Monitor(props: {
           spec={P.map}
           value={h.map}
           text={h.map.toFixed(0)}
-          {...band(h.map, props.targets?.map ?? 65, (props.targets?.map ?? 65) - 10, 110, 130)}
+          {...band('MAP', h.map, props.targets?.map ?? 65, (props.targets?.map ?? 65) - 10, 110, 130)}
           target={props.targets?.map}
           onExplain={explain}
         />
-        <Vital spec={P.cardiacOutput} value={h.cardiacOutput} text={h.cardiacOutput.toFixed(1)} {...band(h.cardiacOutput, 3.5, 2.5, 9, 12)} onExplain={explain} />
-        <Vital spec={P.cardiacIndex} value={ci} text={ci.toFixed(1)} {...band(ci, 2.2, 1.8, 4.5, 6)} target={props.targets?.cardiacIndex} onExplain={explain} />
-        <Vital spec={P.strokeVolume} value={h.strokeVolume} text={h.strokeVolume.toFixed(0)} {...band(h.strokeVolume, 45, 30, 140, 170)} onExplain={explain} />
-        <Vital spec={P.svr} value={h.svr} text={h.svr.toFixed(0)} {...band(h.svr, 700, 500, 1600, 2200)} onExplain={explain} />
-        <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band(h.cvp, -99, -99, 12, 18)} onExplain={explain} />
-        <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band(h.sao2 * 100, 94, 90, 999, 999)} onExplain={explain} />
-        <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band(h.lactate, -99, -99, 2, 4)} onExplain={explain} />
+        <Vital spec={P.cardiacOutput} value={h.cardiacOutput} text={h.cardiacOutput.toFixed(1)} {...band('Cardiac output', h.cardiacOutput, 3.5, 2.5, 9, 12)} onExplain={explain} />
+        <Vital spec={P.cardiacIndex} value={ci} text={ci.toFixed(1)} {...band('Cardiac index', ci, 2.2, 1.8, 4.5, 6)} target={props.targets?.cardiacIndex} onExplain={explain} />
+        <Vital spec={P.strokeVolume} value={h.strokeVolume} text={h.strokeVolume.toFixed(0)} {...band('Stroke volume', h.strokeVolume, 45, 30, 140, 170)} onExplain={explain} />
+        <Vital spec={P.svr} value={h.svr} text={h.svr.toFixed(0)} {...band('SVR', h.svr, 700, 500, 1600, 2200)} onExplain={explain} />
+        <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band('CVP', h.cvp, -99, -99, 12, 18)} onExplain={explain} />
+        <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band('Arterial saturation', h.sao2 * 100, 94, 90, 999, 999)} onExplain={explain} />
+        <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band('Lactate', h.lactate, -99, -99, 2, 4)} onExplain={explain} />
         {detail && (
           <>
-            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band(h.wedge, -99, -99, 18, 25)} onExplain={explain} />
-            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band(h.pvr, -99, -99, 250, 400)} onExplain={explain} />
+            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band('Wedge pressure', h.wedge, -99, -99, 18, 25)} onExplain={explain} />
+            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band('PVR', h.pvr, -99, -99, 250, 400)} onExplain={explain} />
             <Vital
               spec={P.svo2}
               value={h.svo2 * 100}
               text={(h.svo2 * 100).toFixed(0)}
-              {...band(h.svo2 * 100, 60, 50, 999, 999)}
+              {...band('Mixed venous saturation', h.svo2 * 100, 60, 50, 999, 999)}
               target={props.targets?.svo2}
               onExplain={explain}
             />
@@ -174,6 +213,8 @@ export function Monitor(props: {
       </div>
 
       {trace && <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />}
+
+      <Announcement frame={props.frame} />
 
       <div class="risk-row">
         <Risk

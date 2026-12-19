@@ -1854,3 +1854,33 @@ table.data.compact td {
 .warn-text {
   color: var(--warn);
 }
+
+/* Chart axes. Small, but never below the type floor, and in the muted ink rather than a grey of
+   its own so that the contrast test covers it. */
+.chart text.axis {
+  font-size: 12px;
+  fill: var(--ink-faint);
+  font-family: var(--mono);
+}
+figure.trend {
+  margin: 0;
+}
+figure.trend .chart {
+  width: 100%;
+  touch-action: none;
+}
+
+/* Available to a screen reader and to nobody else. Used for the monitor's announcement and for
+   the text description of the arterial waveform. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

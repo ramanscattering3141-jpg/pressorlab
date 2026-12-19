@@ -16,6 +16,20 @@ const COLOUR: Record<Receptor, string> = {
   pde3: 'var(--dr-mil)',
 };
 
+/**
+ * A dash pattern per receptor, so the curves are told apart without colour. Six curves never
+ * appear at once — no drug in this model touches more than four receptors — but the patterns are
+ * fixed per receptor rather than per position, so α₁ looks the same on every drug's chart.
+ */
+const DASH: Record<Receptor, string> = {
+  a1: '',
+  a2: '2 3',
+  b1: '7 3',
+  b2: '1 3',
+  v1: '9 3 2 3',
+  pde3: '4 2 1 2',
+};
+
 export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?: number }) {
   const drug = DRUGS[props.id];
   const max = drug.doseRange.max;
@@ -34,16 +48,16 @@ export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?
         <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="var(--line)" />
         <line x1={pad.l} x2={pad.l} y1={pad.t} y2={H - pad.b} stroke="var(--line)" />
         {[0, 0.5, 1].map((v) => (
-          <text key={v} x={pad.l - 4} y={y(v) + 3} text-anchor="end" font-size="9" fill="var(--ink-faint)">
+          <text key={v} x={pad.l - 4} y={y(v) + 3} text-anchor="end" font-size="11" fill="var(--ink-faint)">
             {v * 100}
           </text>
         ))}
         {[0, max / 2, max].map((d) => (
-          <text key={d} x={x(d)} y={H - pad.b + 12} text-anchor="middle" font-size="9" fill="var(--ink-faint)">
+          <text key={d} x={x(d)} y={H - pad.b + 12} text-anchor="middle" font-size="11" fill="var(--ink-faint)">
             {Number(d.toFixed(3))}
           </text>
         ))}
-        <text x={pad.l} y={H - 2} font-size="9" fill="var(--ink-faint)">
+        <text x={pad.l} y={H - 2} font-size="11" fill="var(--ink-faint)">
           dose, {drug.doseUnit} · activation, %
         </text>
         {active.map((r) => {
@@ -52,7 +66,17 @@ export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?
             const dose = (max * i) / steps;
             pts.push(`${i === 0 ? 'M' : 'L'}${x(dose).toFixed(1)} ${y(receptorEffect(drug.receptors[r], dose)).toFixed(1)}`);
           }
-          return <path key={r} d={pts.join(' ')} fill="none" stroke={COLOUR[r]} stroke-width="1.8" />;
+          const end = receptorEffect(drug.receptors[r], max);
+          return (
+            <g key={r}>
+              <path d={pts.join(' ')} fill="none" stroke={COLOUR[r]} stroke-width="1.8" stroke-dasharray={DASH[r] || undefined} />
+              {/* The curve says which receptor it is at the point where it ends, so the key is a
+                  convenience rather than the only way to read the chart. */}
+              <text x={x(max) - 2} y={y(end) - 4} text-anchor="end" font-size="11" fill={COLOUR[r]}>
+                {RECEPTOR_LABEL[r]}
+              </text>
+            </g>
+          );
         })}
         {props.currentDose !== undefined && props.currentDose > 0 && (
           <line
@@ -69,7 +93,9 @@ export function DoseOccupancy(props: { id: DrugId; currentDose?: number; height?
       <ul class="occupancy-key">
         {active.map((r) => (
           <li key={r}>
-            <span class="swatch" style={`background:${COLOUR[r]}`} />
+            <svg width="26" height="8" aria-hidden="true" class="key-line">
+              <line x1="0" x2="26" y1="4" y2="4" stroke={COLOUR[r]} stroke-width="2" stroke-dasharray={DASH[r] || undefined} />
+            </svg>
             {RECEPTOR_LABEL[r]}
           </li>
         ))}
