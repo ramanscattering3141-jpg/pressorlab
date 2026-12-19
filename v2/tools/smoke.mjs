@@ -402,6 +402,41 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+
+// The clock must only move while somebody is watching the monitor. Walk off to the evidence page
+// mid-case and the patient has to be exactly where you left them when you come back.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(2500);
+  const before = await page.locator('.transport-clock').innerText();
+  await page.goto(`${base}#/evidence`);
+  await page.waitForTimeout(4000);
+  await page.goto(`${base}#/cases?case=septic`);
+  await page.waitForTimeout(500);
+  const back = await page.locator('.transport-clock').innerText();
+  await page.waitForTimeout(2500);
+  const after = await page.locator('.transport-clock').innerText();
+  const secs = (t) => {
+    const [m, s] = t.trim().split(':').map(Number);
+    return m * 60 + s;
+  };
+  const held = Math.abs(secs(back) - secs(before)) <= 5; // the moment of re-render, nothing more
+  const resumed = secs(after) > secs(back) + 5;
+  if (!held || !resumed || errors.length) {
+    failures++;
+    console.log('\u2717 [attention]', { before, back, after, held, resumed, errors });
+  } else {
+    console.log(`\u2713 [attention] clock held at ${before.trim()} while off the page, and resumed to ${after.trim()}`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);

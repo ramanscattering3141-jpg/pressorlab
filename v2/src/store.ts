@@ -175,6 +175,12 @@ export interface Sim {
   setPrediction: (p: Sim['prediction']) => void;
   /** Mark a note in the log. */
   note: (text: string) => void;
+  /**
+   * Called by a live monitor while it is on screen. The clock only advances while at least one
+   * is mounted, so walking off to the evidence page does not leave a patient deteriorating behind
+   * your back. Returns the function that unregisters it.
+   */
+  watch: () => () => void;
 }
 
 export const SimContext = createContext<Sim | null>(null);
@@ -258,6 +264,9 @@ export function useSimulation(): Sim {
   // A restored session comes back paused. Returning to a tab to find the clock has been running
   // without you is not a thing a simulator should do.
   const [running, setRunning] = useState(!restored);
+  // How many live monitors are on screen. The run button says what the learner asked for; this
+  // says whether anybody is there to see it. Both have to be true for the clock to move.
+  const watchersRef = useRef(0);
   const [speed, setSpeed] = useState<Speed>(5);
   const [trend, setTrend] = useState<TrendPoint[]>(restored?.trend ?? []);
   const [log, setLog] = useState<LogEntry[]>(restored?.log ?? []);
@@ -307,7 +316,12 @@ export function useSimulation(): Sim {
       raf = requestAnimationFrame(tick);
       const realDt = Math.min(0.25, (now - last) / 1000);
       last = now;
-      if (!runningRef.current) return;
+      if (!runningRef.current || watchersRef.current === 0) {
+        // Drop the time that passed while nobody was looking rather than banking it, or the
+        // patient would lurch forward the moment the monitor came back.
+        carry = 0;
+        return;
+      }
       carry += realDt * speedRef.current;
       const steps = Math.min(400, Math.floor(carry / STEP));
       if (steps <= 0) return;
@@ -551,6 +565,12 @@ export function useSimulation(): Sim {
     log,
     running,
     setRunning,
+    watch: () => {
+      watchersRef.current++;
+      return () => {
+        watchersRef.current = Math.max(0, watchersRef.current - 1);
+      };
+    },
     speed,
     setSpeed,
     reset,

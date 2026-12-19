@@ -10,7 +10,7 @@
 //    their slot and marked "not modelled". Nothing is synthesised. A drawn capnogram that no gas
 //    model produced would destroy the only property that makes this tool defensible.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Waveform } from './Waveform';
 import { Pleth, perfusionIndex } from './Pleth';
 import type { Frame } from '../engine/simulate';
@@ -23,6 +23,7 @@ import { alarmFor, CHANNEL_LABEL } from './alarms';
 import type { Haemodynamics } from '../engine/types';
 import { noisyHaemodynamics } from '../engine/noise';
 import { useRealism } from './realism';
+import { useSim } from '../store';
 
 export interface MonitorTargets {
   map?: number;
@@ -158,6 +159,11 @@ export function Monitor(props: {
 }) {
   const trueHaemo = props.frame.haemo;
   const realism = useRealism();
+  // A live monitor is what licenses the clock to run. The admission preview is a still of a
+  // settled patient, so it does not count.
+  const { watch } = useSim();
+  const isStatic = props.static ?? false;
+  useEffect(() => (isStatic ? undefined : watch()), [isStatic]);
   const [silenceUntil, setSilenceUntil] = useState(0);
   const display = useDisplay();
   const detail = props.showDetail ?? display.density === 'full';
