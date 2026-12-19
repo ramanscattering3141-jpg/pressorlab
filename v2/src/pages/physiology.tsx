@@ -82,7 +82,12 @@ export function PhysiologyPage() {
                 </tr>
                 <tr>
                   <td>Pressure gradient for venous return</td>
-                  <td class="num">{(sim.frame.haemo.pmsf - sim.frame.haemo.cvp).toFixed(1)}</td>
+                  {/* Subtracted from the figures as they are printed, not from the full-precision
+                      ones. The filling pressure is in the row above and the right atrial pressure
+                      is on the curve beside it, so this row is one a reader can and will check. */}
+                  <td class="num">
+                    {(Number(sim.frame.haemo.pmsf.toFixed(1)) - Number(sim.frame.haemo.cvp.toFixed(1))).toFixed(1)}
+                  </td>
                   <td class="tiny muted">mmHg</td>
                 </tr>
                 <tr>

@@ -18,19 +18,57 @@ export interface SeriesSpec {
   unit: string;
   colour: string;
   dp: number;
+  /**
+   * The narrowest window the y-axis may show, in the channel's own units.
+   *
+   * Without one the axis fits itself to whatever the line did, so a patient whose pressure never
+   * moved gets an 83-87 mmHg axis and a line that wanders across it. The picture then says
+   * something happened when the numbers underneath say nothing did. Each figure here is roughly
+   * the amount of change in that channel that would be worth a second look at the bedside, so a
+   * movement smaller than that draws as the small movement it is.
+   */
+  minSpan: number;
 }
 
 export const SERIES: SeriesSpec[] = [
-  { key: 'map', label: 'MAP', unit: 'mmHg', colour: 'var(--trace-art)', dp: 0 },
-  { key: 'hr', label: 'Heart rate', unit: '/min', colour: 'var(--trace-hr)', dp: 0 },
-  { key: 'co', label: 'Cardiac output', unit: 'L/min', colour: 'var(--trace-co)', dp: 1 },
-  { key: 'svr', label: 'SVR', unit: 'dyn·s·cm⁻⁵', colour: 'var(--trace-svr)', dp: 0 },
-  { key: 'sv', label: 'Stroke volume', unit: 'mL', colour: 'var(--trace-sv)', dp: 0 },
-  { key: 'cvp', label: 'CVP', unit: 'mmHg', colour: 'var(--trace-cvp)', dp: 1 },
-  { key: 'wedge', label: 'PAOP', unit: 'mmHg', colour: 'var(--dr-mil)', dp: 1 },
-  { key: 'lactate', label: 'Lactate', unit: 'mmol/L', colour: 'var(--bad)', dp: 1 },
-  { key: 'svo2', label: 'SvO₂', unit: '%', colour: 'var(--dr-vaso)', dp: 0 },
+  { key: 'map', label: 'MAP', unit: 'mmHg', colour: 'var(--trace-art)', dp: 0, minSpan: 20 },
+  { key: 'hr', label: 'Heart rate', unit: '/min', colour: 'var(--trace-hr)', dp: 0, minSpan: 20 },
+  { key: 'co', label: 'Cardiac output', unit: 'L/min', colour: 'var(--trace-co)', dp: 1, minSpan: 2 },
+  { key: 'svr', label: 'SVR', unit: 'dyn·s·cm⁻⁵', colour: 'var(--trace-svr)', dp: 0, minSpan: 400 },
+  { key: 'sv', label: 'Stroke volume', unit: 'mL', colour: 'var(--trace-sv)', dp: 0, minSpan: 20 },
+  { key: 'cvp', label: 'CVP', unit: 'mmHg', colour: 'var(--trace-cvp)', dp: 1, minSpan: 6 },
+  { key: 'wedge', label: 'PAOP', unit: 'mmHg', colour: 'var(--dr-mil)', dp: 1, minSpan: 8 },
+  { key: 'lactate', label: 'Lactate', unit: 'mmol/L', colour: 'var(--bad)', dp: 1, minSpan: 2 },
+  { key: 'svo2', label: 'SvO₂', unit: '%', colour: 'var(--dr-vaso)', dp: 0, minSpan: 15 },
 ];
+
+/**
+ * The y-axis window for one chart: the values it has to contain, padded, and never narrower than
+ * the channel's `minSpan`.
+ *
+ * Fitting the axis to the data alone made a patient who never changed look as though they had:
+ * a dead-flat 85 mmHg drew against an 83-87 axis, so the line wandered across the whole picture
+ * while the numbers underneath said +0. A floor on the span makes a small change draw small.
+ */
+export function yWindow(values: number[], spec: Pick<SeriesSpec, 'minSpan'>): { lo: number; hi: number } {
+  let lo = Math.min(...values);
+  let hi = Math.max(...values);
+  const pad = Math.max((hi - lo) * 0.15, Math.abs(hi) * 0.02 + 0.1);
+  lo -= pad;
+  hi += pad;
+  if (hi - lo < spec.minSpan) {
+    const mid = (hi + lo) / 2;
+    lo = mid - spec.minSpan / 2;
+    hi = mid + spec.minSpan / 2;
+    // None of these channels goes negative, and an axis that starts below zero wastes the half of
+    // the picture nothing can ever be drawn in. Slide the window up instead of widening it again.
+    if (lo < 0) {
+      hi -= lo;
+      lo = 0;
+    }
+  }
+  return { lo, hi };
+}
 
 function describe(points: TrendPoint[], spec: SeriesSpec, baseline?: number): string {
   // The sentence a screen reader gets instead of the picture. It says the same thing the picture
@@ -68,12 +106,7 @@ function Spark(props: { points: TrendPoint[]; spec: SeriesSpec; baseline?: numbe
       </div>
     );
   }
-  const all = props.baseline === undefined ? vals : [...vals, props.baseline];
-  let lo = Math.min(...all);
-  let hi = Math.max(...all);
-  const pad = Math.max((hi - lo) * 0.15, Math.abs(hi) * 0.02 + 0.1);
-  lo -= pad;
-  hi += pad;
+  const { lo, hi } = yWindow(props.baseline === undefined ? vals : [...vals, props.baseline], spec);
   const t0 = props.points[0].t;
   const t1 = props.points[props.points.length - 1].t;
   const span = Math.max(1, t1 - t0);
