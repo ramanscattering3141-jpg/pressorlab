@@ -16,7 +16,7 @@ The receptor parameters in the next section are **not** measured receptor affini
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 49 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 51 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -38,6 +38,8 @@ Every reference the laboratory cites, 49 in all. Each was looked up on PubMed �
 | `lamontagne2020` | rct | Lamontagne F, Richards-Belle A, Thomas K, et al. Effect of reduced exposure to vasopressors on 90-day mortality in older critically ill patients with vasodilatory hypotension: a randomized clinical trial. JAMA 2020;323(10):938-949. | [32049269](https://pubmed.ncbi.nlm.nih.gov/32049269/) | [10.1001/jama.2020.0930](https://doi.org/10.1001/jama.2020.0930) | — |
 | `guyton1955` | physiology | Guyton AC Determination of cardiac output by equating venous return curves with cardiac response curves. Physiol Rev 1955;35(1):123-9. | [14356924](https://pubmed.ncbi.nlm.nih.gov/14356924/) | [10.1152/physrev.1955.35.1.123](https://doi.org/10.1152/physrev.1955.35.1.123) | — |
 | `goradia2021` | review | Goradia S, Sardaneh AA, Narayan SW, Penm J, Patanwala AE Vasopressor dose equivalence: a scoping review and suggested formula. J Crit Care 2021;61:233-240. | [33220576](https://pubmed.ncbi.nlm.nih.gov/33220576/) | [10.1016/j.jcrc.2020.11.002](https://doi.org/10.1016/j.jcrc.2020.11.002) | — |
+| `beregovich1975` | pharmacology | Beregovich J, Bianchi C, D’Angelo R, Diaz R, Rubler S Haemodynamic effects of a new inotropic agent (dobutamine) in chronic cardiac failure. Br Heart J 1975;37(6):629-34. | [1148061](https://pubmed.ncbi.nlm.nih.gov/1148061/) | [10.1136/hrt.37.6.629](https://doi.org/10.1136/hrt.37.6.629) | — |
+| `silke1987` | pharmacology | Silke B, Verma SP, Midtbo KA, Reynolds G, Taylor SH Comparative haemodynamic dose-response effects of dobutamine and amrinone in left ventricular failure complicating acute myocardial infarction. J Cardiovasc Pharmacol 1987;9(1):19-25. | [2434789](https://pubmed.ncbi.nlm.nih.gov/2434789/) | — | — |
 | `magder2016` | review | Magder S Volume and its relationship to cardiac output and venous return. Crit Care 2016;20(1):271. | [27613307](https://pubmed.ncbi.nlm.nih.gov/27613307/) | [10.1186/s13054-016-1438-7](https://doi.org/10.1186/s13054-016-1438-7) | erratum: Erratum. Crit Care 2017;21(1):16 |
 | `suga1974` | physiology | Suga H, Sagawa K, Shoukas AA Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. Circ Res 1974;35(1):117-26. | [4841253](https://pubmed.ncbi.nlm.nih.gov/4841253/) | [10.1161/01.res.35.1.117](https://doi.org/10.1161/01.res.35.1.117) | — |
 | `sunagawa1983` | physiology | Sunagawa K, Maughan WL, Burkhoff D, Sagawa K Left ventricular interaction with arterial load studied in isolated canine ventricle. Am J Physiol 1983;245(5 Pt 1):H773-80. | [6638199](https://pubmed.ncbi.nlm.nih.gov/6638199/) | [10.1152/ajpheart.1983.245.5.H773](https://doi.org/10.1152/ajpheart.1983.245.5.H773) | — |

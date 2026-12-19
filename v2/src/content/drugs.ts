@@ -129,7 +129,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     },
     cellular: [
       'β₁ stimulation raises cAMP, protein kinase A phosphorylates the L-type calcium channel, phospholamban and troponin I; calcium entry rises, sarcoplasmic reticulum reuptake accelerates, and the ventricle both contracts harder and relaxes faster.',
-      'Faster relaxation is not a minor point: a ventricle that relaxes better fills at a lower pressure, which is why dobutamine lowers the wedge pressure rather than raising it.',
+      'Faster relaxation is not a minor point: a ventricle that relaxes better fills at a lower pressure, which is why dobutamine lowers the wedge pressure rather than raising it. Beregovich titrated 14 patients in chronic cardiac failure to 10 mcg/kg/min and found the wedge and central venous pressures both falling while cardiac output rose from 3.7 to 6.4 L/min.',
     ],
     vascular: [
       'β₂-mediated arteriolar vasodilation lowers systemic vascular resistance, and therefore left ventricular afterload.',
@@ -159,7 +159,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'It is not a vasopressor. Using it to treat hypotension in a vasodilated patient makes the hypotension worse.',
       'It needs a functioning β receptor; in a chronically β-blocked or desensitised heart its effect is blunted.',
     ],
-    refs: ['ssc2026', 'ruffolo1987', 'mathew2021', 'annane2007', 'overgaard2008'],
+    refs: ['ssc2026', 'ruffolo1987', 'mathew2021', 'annane2007', 'overgaard2008', 'beregovich1975', 'silke1987'],
   },
 
   milrinone: {
