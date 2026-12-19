@@ -12,6 +12,7 @@
 
 import { useState } from 'preact/hooks';
 import { Waveform } from './Waveform';
+import { Pleth, perfusionIndex } from './Pleth';
 import type { Frame } from '../engine/simulate';
 import { bsa } from '../engine/simulate';
 import { clockText } from './kit';
@@ -219,7 +220,20 @@ export function Monitor(props: {
         )}
       </div>
 
-      {trace && <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />}
+      {trace && (
+        <>
+          <Waveform haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />
+          <div class="pleth-row">
+            <Pleth haemo={h} arterialTone={props.frame.effective.arterialTone} t={props.frame.state.t} />
+            <span
+              class="sweep-label"
+              title="Not a measurement. The amplitude is drawn from the model's stroke volume and arterial tone, which is why it flattens under vasoconstriction even while the arterial pressure rises."
+            >
+              PLETH · derived · PI {(perfusionIndex(h.strokeVolume, props.frame.effective.arterialTone) * 100).toFixed(0)}%
+            </span>
+          </div>
+        </>
+      )}
 
       <Announcement frame={props.frame} silenced={silenced} />
 

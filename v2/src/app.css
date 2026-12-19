@@ -25,6 +25,8 @@
   --trace-svr: #e0a93a;
   --trace-sv: #b784e8;
   --trace-cvp: #49bfc9;
+  /* The plethysmograph, in the cyan a monitor conventionally gives the oximetry channel. */
+  --trace-pleth: #46c7e8;
 
   --good: #1d7a4c;
   --warn: #a66804;
@@ -1891,4 +1893,16 @@ figure.trend .chart {
 .monitor.silenced .vital.alarm .value,
 .monitor.silenced .vital.caution .value {
   color: #dceaf2;
+}
+
+/* The plethysmograph sits under the arterial trace with its own label, the way a monitor stacks
+   its channels. It is shorter, because it carries less information. */
+.pleth-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.waveform.pleth {
+  flex: 1;
+  height: 56px;
 }

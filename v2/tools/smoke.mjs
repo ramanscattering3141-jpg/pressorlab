@@ -242,7 +242,8 @@ for (const [w, h, label] of [
   await page.reload();
   await page.waitForTimeout(800);
   const afterReload = await page.locator('.waveform').count();
-  const ok = shown === 1 && hidden === 0 && afterReload === 0 && Number.parseFloat(mapStill) > 0 && errors.length === 0;
+  // Two traces now: the arterial line and the plethysmograph, hidden and shown together.
+  const ok = shown === 2 && hidden === 0 && afterReload === 0 && Number.parseFloat(mapStill) > 0 && errors.length === 0;
   if (!ok) {
     failures++;
     console.log('✗ [art line toggle]', { shown, hidden, afterReload, mapStill, errors });
