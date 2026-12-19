@@ -53,6 +53,16 @@ function n(x: number, dp = 0): string {
   return x.toFixed(dp);
 }
 
+/**
+ * The value a reader sees, as a number. An equation printed with rounded operands has to be
+ * checkable: if the page shows (12.4 − 7.6) ÷ 1.4 it must also show what that actually comes to,
+ * not what the unrounded operands come to. Subtracting two similar numbers makes the difference
+ * visible, which is exactly where these equations do their teaching.
+ */
+function shown(x: number, dp = 0): number {
+  return Number(x.toFixed(dp));
+}
+
 function signed(x: number, dp = 0, unit = ''): string {
   const s = x >= 0 ? '+' : '−';
   return `${s}${Math.abs(x).toFixed(dp)}${unit}`;
@@ -156,10 +166,16 @@ export function explainDoseChange(
   // 3. Vascular smooth muscle
   const vascular: string[] = [];
   const toneMult = after.modifiers.arterialTone;
+  const resistanceTail =
+    `Systemic vascular resistance ${word(dir.svr)} ` +
+    `${dir.svr === 'flat' ? '' : `by ${n(Math.abs(d.svr))} `}to ${n(a.svr)} dyn·s·cm⁻⁵.`;
   vascular.push(
-    `Arteriolar tone is being multiplied by ${toneMult.toFixed(2)} by the drugs on board ` +
-      `(${describeGains('arterialTone', after)}). Systemic vascular resistance ${word(dir.svr)} ` +
-      `${dir.svr === 'flat' ? '' : `by ${n(Math.abs(d.svr))} `}to ${n(a.svr)} dyn·s·cm⁻⁵.`,
+    // A multiplier of 1.00 with "nothing currently acting on it" after it read as though a drug
+    // were doing something and that something came to nothing. When no drug is on the tone, say so.
+    Math.abs(toneMult - 1) < 0.005
+      ? `No drug on board is acting on arteriolar tone. ${resistanceTail}`
+      : `Arteriolar tone is being multiplied by ${toneMult.toFixed(2)} by the drugs on board ` +
+        `(${describeGains('arterialTone', after)}). ${resistanceTail}`,
   );
   if (dir.pvr !== 'flat') {
     vascular.push(
@@ -183,7 +199,7 @@ export function explainDoseChange(
     venous.push(`No meaningful change in venous tone. Mean systemic filling pressure is ${n(a.pmsf, 1)} mmHg.`);
   }
   venous.push(
-    `Venous return is (Pmsf − CVP) ÷ resistance to venous return = (${n(a.pmsf, 1)} − ${n(a.cvp, 1)}) ÷ ${n(1.4, 1)} = ${n((a.pmsf - a.cvp) / 1.4, 1)} L/min, and at a steady state that is the cardiac output. CVP ${word(dir.cvp)} to ${n(a.cvp, 1)} mmHg; the pulmonary artery occlusion pressure ${word(dir.wedge)} to ${n(a.wedge, 1)} mmHg.`,
+    `Venous return is (Pmsf − CVP) ÷ resistance to venous return = (${n(a.pmsf, 2)} − ${n(a.cvp, 2)}) ÷ ${n(1.4, 1)} = ${n((shown(a.pmsf, 2) - shown(a.cvp, 2)) / 1.4, 1)} L/min, and at a steady state that is the cardiac output. CVP ${word(dir.cvp)} to ${n(a.cvp, 1)} mmHg; the pulmonary artery occlusion pressure ${word(dir.wedge)} to ${n(a.wedge, 1)} mmHg.`,
   );
   sections.push({ heading: 'Venous return and preload', body: venous });
 
@@ -225,7 +241,7 @@ export function explainDoseChange(
     `Ventriculo-arterial coupling, Ea/Ees, is now ${a.coupling.toFixed(2)} (${couplingComment(a.coupling)}).`,
   );
   flow.push(
-    `Cardiac output = heart rate × stroke volume = ${n(a.heartRate)} × ${n(a.strokeVolume)} ÷ 1000 = ${n(a.cardiacOutput, 2)} L/min (${signed(d.co, 2, ' L/min')}).`,
+    `Cardiac output = heart rate × stroke volume = ${n(a.heartRate)} × ${n(a.strokeVolume)} ÷ 1000 = ${n((shown(a.heartRate) * shown(a.strokeVolume)) / 1000, 1)} L/min (${signed(d.co, 2, ' L/min')}).`,
   );
   if (dir.sv === 'down' && dir.svr === 'up') {
     flow.push(
@@ -241,9 +257,8 @@ export function explainDoseChange(
 
   // 7. Why MAP changed
   const pressure: string[] = [];
-  const mapPredicted = (a.cardiacOutput * a.svr) / 80 + a.cvp;
   pressure.push(
-    `MAP = (CO × SVR ÷ 80) + CVP = (${n(a.cardiacOutput, 2)} × ${n(a.svr)} ÷ 80) + ${n(a.cvp, 1)} = ${n(mapPredicted)} mmHg.`,
+    `MAP = (CO × SVR ÷ 80) + CVP = (${n(a.cardiacOutput, 2)} × ${n(a.svr)} ÷ 80) + ${n(a.cvp, 1)} = ${n((shown(a.cardiacOutput, 2) * shown(a.svr)) / 80 + shown(a.cvp, 1))} mmHg.`,
   );
   if (dir.map !== 'flat') {
     const coShare = (d.co / Math.max(0.01, b.cardiacOutput)) * 100;
@@ -264,7 +279,7 @@ export function explainDoseChange(
   // 8. Consequences
   const consequences: string[] = [];
   consequences.push(
-    `Oxygen delivery is ${n(a.do2)} mL/min and mixed venous saturation ${n(a.svo2 * 100)}% (${signed(d.svo2 * 100, 0, ' points')}). Lactate ${word(dir.lactate, 'is rising', 'is falling', 'is steady')} at ${n(a.lactate, 1)} mmol/L.`,
+    `Oxygen delivery is ${n(a.do2)} mL/min and mixed venous saturation ${n(a.svo2 * 100)}%${Math.abs(d.svo2 * 100) < 0.5 ? '' : ` (${signed(d.svo2 * 100, 0, ' points')})`}. Lactate ${word(dir.lactate, 'is rising', 'is falling', 'is steady')} at ${n(a.lactate, 1)} mmol/L.`,
   );
   if (dir.map === 'up' && (dir.co === 'down' || d.svo2 < -0.02)) {
     consequences.push(

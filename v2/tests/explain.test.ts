@@ -144,3 +144,49 @@ describe('an empty receptor list has two different causes', () => {
     expect(first).not.toContain('still filling');
   });
 });
+
+describe('the arithmetic printed on the page adds up', () => {
+  // The equations are the teaching: a learner who cannot reproduce one with a calculator learns
+  // that the model is doing something it will not show. Operands are rounded for reading, so the
+  // result has to be the one those rounded operands give, not the one the engine's full-precision
+  // values give. Subtracting two similar numbers, as the venous-return line does, is where the
+  // difference between the two shows up first.
+  const EQUATIONS: Array<{ name: string; re: RegExp; compute: (v: number[]) => number; dp: number }> = [
+    {
+      name: 'venous return',
+      re: /\(([\d.]+) − ([\d.]+)\) ÷ ([\d.]+) = ([\d.]+) L\/min/,
+      compute: ([pmsf, cvp, r]) => (pmsf - cvp) / r,
+      dp: 1,
+    },
+    {
+      name: 'cardiac output',
+      re: /= ([\d.]+) × ([\d.]+) ÷ 1000 = ([\d.]+) L\/min/,
+      compute: ([hr, sv]) => (hr * sv) / 1000,
+      dp: 1,
+    },
+    {
+      name: 'mean arterial pressure',
+      re: /\(([\d.]+) × ([\d.]+) ÷ 80\) \+ ([\d.]+) = ([\d.]+) mmHg/,
+      compute: ([co, svr, cvp]) => (co * svr) / 80 + cvp,
+      dp: 0,
+    },
+  ];
+
+  it('holds for every drug in every scenario', () => {
+    for (const scenario of ['septic', 'cardiogenic', 'rvfailure', 'haemorrhage', 'mixed']) {
+      const p = scenarioById.get(scenario)!.params;
+      for (const id of DRUG_IDS) {
+        const { explanation } = change(p, id, DRUGS[id].doseRange.typicalStart * 2);
+        const lines = explanation.sections.flatMap((s) => s.body);
+        for (const eq of EQUATIONS) {
+          const line = lines.find((l) => eq.re.test(l));
+          expect(line, `${scenario}/${id}: no ${eq.name} equation`).toBeDefined();
+          const m = eq.re.exec(line!)!.slice(1).map(Number);
+          const stated = m[m.length - 1];
+          const computed = Number(eq.compute(m.slice(0, -1)).toFixed(eq.dp));
+          expect(computed, `${scenario}/${id} ${eq.name}: "${line}"`).toBe(stated);
+        }
+      }
+    }
+  });
+});
