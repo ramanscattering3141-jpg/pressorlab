@@ -86,7 +86,7 @@ export const SCENARIOS: Scenario[] = [
       'Start norepinephrine and watch SVR, then watch what happens to CVP and stroke volume. Why does preload rise when you have only given a vasoconstrictor?',
       'Add vasopressin at 0.03 units/min on top of norepinephrine. How much norepinephrine does it let you come down by?',
       'Swap to epinephrine alone at an equivalent pressor dose. Watch the heart rate and the lactate.',
-      'Try phenylephrine instead. The pressure will come up — look at what the cardiac output does, and at the mixed venous saturation.',
+      'Try phenylephrine instead, and watch the cardiac output and the mixed venous saturation the whole way up. At a modest dose in this preload-responsive patient both improve, which is not the answer the cardiogenic case gives; push past about 200 mcg/min and the afterload starts taking it back. Pure α₁ is not always the wrong drug — it depends where the ventricle is sitting on its curve.',
     ],
     debrief: [
       'The cardiac output was never the problem. Treating this patient with an inotrope raises an already adequate flow and does nothing for the resistance that is causing the hypotension.',
@@ -200,7 +200,7 @@ export const SCENARIOS: Scenario[] = [
       'Try vasopressin and compare its effect on PVR with its effect on SVR.',
     ],
     debrief: [
-      'Filling a failing right ventricle usually makes it worse. Further distension raises wall tension, worsens tricuspid regurgitation and, through the shared septum, impairs left ventricular filling.',
+      'Filling a failing right ventricle usually makes it worse. Further distension raises wall tension, worsens tricuspid regurgitation and, through the shared septum, impairs left ventricular filling. This model does not take it as far as harm: add volume here and the central venous pressure climbs several times faster, in proportion, than the cardiac output does, so what you see is the futility of filling rather than the deterioration.',
       'The right ventricle is a thin-walled chamber built for a low-resistance circuit. It tolerates a rise in afterload badly, so lowering pulmonary vascular resistance is a direct inotropic intervention for it.',
       'Milrinone lowers pulmonary vascular resistance proportionally more than systemic — PDE-3 inhibition is a relatively strong pulmonary vasodilator — but it lowers both, so the systemic hypotension that follows can undo the gain.',
       'Vasopressin raises systemic resistance with much less effect on the human pulmonary artery than on systemic arteries (Currigan 2014), which is the pharmacological argument for using it to support systemic pressure in right ventricular failure. The argument is mechanistic; there is no outcome trial behind it.',

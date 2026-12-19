@@ -369,3 +369,37 @@ describe('the beta-blocked patient the model does not have', () => {
     expect(dob.svo2 - off.svo2).toBeGreaterThan(10);
   });
 });
+
+describe('two scenario experiments that had to be checked against the model', () => {
+  // engine/scenarios.ts, septic: "At a modest dose in this preload-responsive patient both
+  // improve ... push past about 200 mcg/min and the afterload starts taking it back."
+  it('phenylephrine in septic shock helps before it hurts', () => {
+    const params = patient('septic');
+    const off = measure('septic', params, 'phenylephrine', 0);
+    const modest = measure('septic', params, 'phenylephrine', 100);
+    const hard = measure('septic', params, 'phenylephrine', 400);
+    expect(modest.map).toBeGreaterThan(off.map);
+    expect(modest.co, 'the output improves at a modest dose').toBeGreaterThan(off.co);
+    expect(modest.svo2).toBeGreaterThanOrEqual(off.svo2);
+    expect(hard.co, 'and the afterload takes it back at a hard one').toBeLessThan(modest.co);
+  });
+
+  // engine/scenarios.ts, right ventricular failure debrief: "add volume here and the central
+  // venous pressure climbs several times faster, in proportion, than the cardiac output does".
+  it('filling the failing right ventricle buys pressure, not flow', () => {
+    const params = patient('rvfailure');
+    const dry = measure('rvfailure', params, 'norepinephrine', 0);
+    const wet = measure('rvfailure', { ...params, bloodVolumeL: params.bloodVolumeL + 1.5 }, 'norepinephrine', 0);
+    const cvpRise = (wet.cvp - dry.cvp) / dry.cvp;
+    const coRise = (wet.co - dry.co) / dry.co;
+    expect(coRise).toBeGreaterThanOrEqual(0);
+    expect(cvpRise).toBeGreaterThan(coRise * 3);
+  });
+
+  // Same case, first experiment: "A high CVP and a low wedge is the signature of this problem and
+  // nothing else."
+  it('the right ventricular failure case shows a high CVP against a low wedge', () => {
+    const r = measure('rvfailure', patient('rvfailure'), 'norepinephrine', 0);
+    expect(r.cvp).toBeGreaterThan(r.paop * 2);
+  });
+});
