@@ -129,30 +129,55 @@ export function toDisplayDose(drug: Drug, dose: number, weightKg: number, pref: 
  *
  * The slider is not linear in dose, and it is the only control here that is not.
  *
- * A drug's ceiling is the top of its educational range, which for noradrenaline is 2 mcg/kg/min:
- * 160 mcg/min on an 80 kg patient. Almost every dose a learner wants to set is under 20. On a
- * linear track that is the first eighth of the slider, four pixels wide on a phone, and the
- * control is useless for exactly the doses the simulator is about. The track is square-law
- * instead: the position is the square root of the fraction of the ceiling, so the lower quarter of
- * the range gets the lower half of the travel. Nothing about the dose changes — the number under
- * the thumb is the same number the box takes, and the box is still there for anyone who wants to
- * type 137.
+ * Noradrenaline's educational ceiling is 2 mcg/kg/min: 160 mcg/min on an 80 kg patient. Almost
+ * every dose a learner wants to set is under 20. On a linear track that is the first eighth of the
+ * slider, four pixels wide on a phone, and the control is useless for exactly the doses the
+ * simulator is about. But a fixed taper is wrong for vasopressin, whose whole 0–2.4 units/h range
+ * is in clinical use, and which a square-law track would push to the far end of its own slider at
+ * three quarters of the dose.
+ *
+ * So the taper is per drug, and it is set by one rule: the drug's usual starting dose lands about
+ * a third of the way along its track. Position is (dose / ceiling) ^ α, with α chosen to put
+ * typicalStart at 0.35 and clamped to [0.3, 1]. Noradrenaline and adrenaline reach the clamp and
+ * get a strong taper; dobutamine and phenylephrine a moderate one; milrinone and vasopressin come
+ * out near linear, which is right, because they use all of their range.
+ *
+ * Nothing about the dose changes: the number under the thumb is the number the box takes, the box
+ * is still there for anyone who wants to type 137, and the keys step by the drug's own step.
  */
 
-/** Positions on the track. Fine enough that every drug's step is reachable. */
+/** Positions on the track. Fine enough that every drug's step is reachable at any taper. */
 export const SLIDER_STEPS = 1000;
 
+/** Where the usual starting dose should sit along the track. */
+const TYPICAL_AT = 0.35;
+
+/**
+ * The taper for one drug, from how small its usual dose is against the ceiling in force.
+ * 1 is a linear track; smaller gives the low end more of the travel.
+ */
+export function sliderExponent(displayTypical: number, displayCeiling: number): number {
+  if (!(displayCeiling > 0) || !(displayTypical > 0) || displayTypical >= displayCeiling) return 1;
+  const alpha = Math.log(TYPICAL_AT) / Math.log(displayTypical / displayCeiling);
+  return Math.min(1, Math.max(0.3, alpha));
+}
+
 /** Where the thumb sits, 0 to SLIDER_STEPS, for a dose in display units. */
-export function sliderPosition(displayDose: number, displayCeiling: number): number {
+export function sliderPosition(displayDose: number, displayCeiling: number, exponent = 0.5): number {
   if (!(displayCeiling > 0)) return 0;
   const fraction = Math.min(1, Math.max(0, displayDose / displayCeiling));
-  return Math.round(Math.sqrt(fraction) * SLIDER_STEPS);
+  return Math.round(fraction ** exponent * SLIDER_STEPS);
 }
 
 /** The dose in display units for a thumb position, rounded to the drug's step. */
-export function sliderDose(position: number, displayCeiling: number, displayStep: number): number {
+export function sliderDose(
+  position: number,
+  displayCeiling: number,
+  displayStep: number,
+  exponent = 0.5,
+): number {
   const fraction = Math.min(1, Math.max(0, position / SLIDER_STEPS));
-  const raw = fraction * fraction * displayCeiling;
+  const raw = fraction ** (1 / exponent) * displayCeiling;
   if (!(displayStep > 0)) return raw;
   const snapped = Math.round(raw / displayStep) * displayStep;
   return Number(Math.min(displayCeiling, snapped).toPrecision(6));

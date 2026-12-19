@@ -660,9 +660,15 @@ input[type='range'] {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 5px 8px;
-  align-items: center;
+  /* Not centre: a cell that is three lines tall, such as the dose slider with its scale and its
+     provenance note, pushed its label down to sit beside the note instead of the control. */
+  align-items: start;
   margin-top: 6px;
   font-size: var(--fs-sm);
+}
+
+.pump-fields > label {
+  padding-top: 5px;
 }
 
 .pump-fields label {

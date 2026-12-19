@@ -9,7 +9,7 @@ import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS, doseToRate, rateToDose, receptorEffect } from '../engine/pharmacology';
 import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
-import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits, SLIDER_STEPS, sliderDose, sliderPosition } from './units';
+import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits, SLIDER_STEPS, sliderDose, sliderExponent, sliderPosition } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
 import type { PumpSetting } from '../store';
 import { loadingDose, useSim } from '../store';
@@ -85,6 +85,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
   const doseShown = toDisplayDose(drug, dose, weight, units);
   const ceilingShown = toDisplayDose(drug, ceiling, weight, units);
   const stepShown = toDisplayDose(drug, drug.doseRange.step, weight, units);
+  const taper = sliderExponent(toDisplayDose(drug, drug.doseRange.typicalStart, weight, units), ceilingShown);
 
   const setRate = (mlPerHour: number) => sim.setPump(props.id, { rateMlPerHour: Math.max(0, mlPerHour) });
   const setDose = (d: number) =>
@@ -249,7 +250,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             min={0}
             max={SLIDER_STEPS}
             step={1}
-            value={sliderPosition(doseShown, ceilingShown)}
+            value={sliderPosition(doseShown, ceilingShown, taper)}
             aria-label={`${drug.name} dose slider, ${unitShown}`}
             aria-valuetext={`${doseShown} ${unitShown}`}
             // The track has a thousand positions so that a square-law mapping can still reach
@@ -283,7 +284,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
               setDose(
                 readoutToDose(
                   drug,
-                  sliderDose(Number((e.target as HTMLInputElement).value), ceilingShown, stepShown),
+                  sliderDose(Number((e.target as HTMLInputElement).value), ceilingShown, stepShown, taper),
                   weight,
                   units,
                 ),
@@ -296,7 +297,7 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
             {[0, 0.25, 0.5, 0.75, 1].map((p) => (
               // Two significant figures: this is a scale, not a readout, and 90 reads where 90.4
               // only distracts. The box above is where an exact number goes.
-              <span key={p}>{Number(sliderDose(p * SLIDER_STEPS, ceilingShown, stepShown).toPrecision(2))}</span>
+              <span key={p}>{Number(sliderDose(p * SLIDER_STEPS, ceilingShown, stepShown, taper).toPrecision(2))}</span>
             ))}
           </div>
           <span class="tiny muted">

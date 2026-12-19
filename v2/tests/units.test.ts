@@ -12,6 +12,7 @@ import {
   readoutToDose,
   SLIDER_STEPS,
   sliderDose,
+  sliderExponent,
   sliderPosition,
   toDisplayDose,
   type DoseUnitPreference,
@@ -97,30 +98,54 @@ describe('dose units', () => {
 });
 
 describe('the dose slider track', () => {
-  it('round-trips every reachable dose', () => {
+  const shown = (drug: (typeof DRUGS)[keyof typeof DRUGS]) => {
+    const ceiling = toDisplayDose(drug, drug.doseRange.max, 80, 'per-min');
+    const step = toDisplayDose(drug, drug.doseRange.step, 80, 'per-min');
+    const typical = toDisplayDose(drug, drug.doseRange.typicalStart, 80, 'per-min');
+    return { ceiling, step, typical, taper: sliderExponent(typical, ceiling) };
+  };
+
+  it('round-trips every reachable dose, for every drug', () => {
     for (const drug of Object.values(DRUGS)) {
-      const ceiling = toDisplayDose(drug, drug.doseRange.max, 80, 'per-min');
-      const step = toDisplayDose(drug, drug.doseRange.step, 80, 'per-min');
+      const { ceiling, step, taper } = shown(drug);
       for (let position = 0; position <= SLIDER_STEPS; position += 7) {
-        const dose = sliderDose(position, ceiling, step);
+        const dose = sliderDose(position, ceiling, step, taper);
         expect(dose).toBeGreaterThanOrEqual(0);
         expect(dose).toBeLessThanOrEqual(ceiling + 1e-9);
         // Putting the thumb back where the dose says it goes must give the same dose again.
-        expect(sliderDose(sliderPosition(dose, ceiling), ceiling, step)).toBeCloseTo(dose, 6);
+        expect(sliderDose(sliderPosition(dose, ceiling, taper), ceiling, step, taper)).toBeCloseTo(dose, 6);
       }
+      // Both ends are reachable from the ends of the track.
+      expect(sliderDose(0, ceiling, step, taper)).toBe(0);
+      expect(sliderDose(SLIDER_STEPS, ceiling, step, taper)).toBeCloseTo(ceiling, 6);
     }
   });
 
-  it('gives the working range most of the travel', () => {
-    // Noradrenaline's ceiling is 160 mcg/min on an 80 kg patient and nearly every dose a learner
-    // sets is under 20. On a linear track that was an eighth of the slider.
-    const ne = DRUGS.norepinephrine;
-    const ceiling = toDisplayDose(ne, ne.doseRange.max, 80, 'per-min');
+  it('puts every drug’s usual starting dose about a third of the way along', () => {
+    for (const drug of Object.values(DRUGS)) {
+      const { ceiling, typical, taper } = shown(drug);
+      const at = sliderPosition(typical, ceiling, taper) / SLIDER_STEPS;
+      // Vasopressin's whole range is in clinical use, so its taper hits the linear clamp and its
+      // usual dose sits at three quarters. Every other drug lands on the target.
+      if (taper >= 1) expect(at, drug.short).toBeGreaterThan(0.5);
+      else expect(at, drug.short).toBeCloseTo(0.35, 1);
+    }
+  });
+
+  it('rescues noradrenaline’s working range from the first eighth of the slider', () => {
+    // Its ceiling is 160 mcg/min on an 80 kg patient and nearly every dose a learner sets is
+    // under 20. On a linear track that was an eighth of the slider.
+    const { ceiling, taper } = shown(DRUGS.norepinephrine);
     expect(ceiling).toBe(160);
-    expect(sliderPosition(20, ceiling) / SLIDER_STEPS).toBeGreaterThan(0.3);
-    expect(sliderPosition(4, ceiling) / SLIDER_STEPS).toBeGreaterThan(0.12);
-    // and the top of the range is still reachable at the top of the track.
-    expect(sliderDose(SLIDER_STEPS, ceiling, 0.1)).toBe(160);
+    expect(sliderPosition(20, ceiling, taper) / SLIDER_STEPS).toBeGreaterThan(0.5);
+    expect(sliderPosition(4, ceiling, taper) / SLIDER_STEPS).toBeGreaterThan(0.3);
+  });
+
+  it('leaves a drug that uses its whole range alone', () => {
+    const { ceiling, step, taper } = shown(DRUGS.vasopressin);
+    expect(taper).toBe(1);
+    // Linear: half the travel is half the dose.
+    expect(sliderDose(SLIDER_STEPS / 2, ceiling, step, taper)).toBeCloseTo(ceiling / 2, 6);
   });
 });
 
