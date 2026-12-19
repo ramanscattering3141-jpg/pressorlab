@@ -1,11 +1,11 @@
 // The simulation: a clock, the drug compartments, the reflexes and the integration of the two
 // blood-volume compartments. Deterministic — the same inputs always give the same patient.
 
-import { CARD, CIRC, METAB, NORMAL, REFLEX } from './config';
+import { CARD, CIRC, FLUID, METAB, NORMAL, REFLEX } from './config';
 import { pulmonaryFiltration, shuntFromLungWater, solve, type EffectiveParams, type Solution } from './circulation';
 import { aerobicLactate, arrhythmiaIndex, ischaemiaIndex, modifiers, type DrugModifiers } from './effects';
 import { DRUGS, receptorEffect } from './pharmacology';
-import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimState } from './types';
+import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimState, type TimedAction } from './types';
 
 /** Fixed internal step, seconds. Small enough for the fastest process in the model (the reflexes). */
 export const STEP = 0.1;
@@ -55,7 +55,37 @@ export function initialState(p: PatientParams): SimState {
     lungWater: 0,
     lvPerfusion: 1,
     rvPerfusion: 1,
+    volumeDeltaMl: 0,
+    crystalloidIvMl: 0,
+    crystalloidGivenMl: 0,
+    redCellMl: 0,
+    actions: [],
   };
+}
+
+/**
+ * The circulating volume now: what the patient started with, plus whatever the timed actions have
+ * put in or taken out. The patient's own `bloodVolumeL` is left alone so that a reset returns them
+ * to the volume their illness gave them, not to the volume somebody resuscitated them to.
+ */
+export function totalVolumeMl(p: PatientParams, state: SimState): number {
+  return Math.max(500, p.bloodVolumeL * 1000 + state.volumeDeltaMl);
+}
+
+/**
+ * Haemoglobin after dilution and transfusion.
+ *
+ * Red cell volume and plasma volume are tracked separately in all but name: the starting red cell
+ * volume comes from the starting haematocrit, transfusion adds to it, and everything that changes
+ * the total volume changes the concentration. Crystalloid therefore lowers the haemoglobin without
+ * removing a single red cell, which is the point.
+ */
+export function effectiveHaemoglobin(p: PatientParams, state: SimState): number {
+  const startVolume = p.bloodVolumeL * 1000;
+  const startRedCells = startVolume * p.haemoglobin * FLUID.haematocritPerHb.value;
+  const redCells = startRedCells + state.redCellMl;
+  const volume = totalVolumeMl(p, state);
+  return (redCells / volume) / FLUID.haematocritPerHb.value;
 }
 
 /** Receptor activation summed over the drugs on board. */
@@ -98,7 +128,7 @@ export function effectiveParams(p: PatientParams, state: SimState, mods: DrugMod
   const reflexVenous = 1 - state.reflex * REFLEX.venousGain.value;
   return {
     weightKg: p.weightKg,
-    bloodVolumeMl: p.bloodVolumeL * 1000,
+    bloodVolumeMl: totalVolumeMl(p, state),
     venousCapacitance: p.venousCapacitance * mods.venousCapacitance * reflexVenous,
     lvEes: p.lvContractility * mods.contractility * state.lvPerfusion,
     rvEes: p.rvContractility * mods.contractility * state.rvPerfusion,
@@ -108,7 +138,7 @@ export function effectiveParams(p: PatientParams, state: SimState, mods: DrugMod
     pulmonaryTone: p.pulmonaryTone * mods.pulmonaryTone,
     heartRate: Math.min(METAB.maxHeartRate.value, p.intrinsicHeartRate * mods.chronotropy * reflexHr),
     vo2: p.vo2,
-    haemoglobin: p.haemoglobin,
+    haemoglobin: effectiveHaemoglobin(p, state),
     sao2: p.sao2,
     shunt: shuntFromLungWater(state.lungWater),
   };
@@ -203,7 +233,12 @@ export function step(
   // what couples the two ventricles: a failing right ventricle empties the pulmonary compartment,
   // and the left ventricle then has nothing to eject.
   const netMlPerSecond = ((h.rvOutput - h.cardiacOutput) * 1000) / 60;
-  const totalMl = p.bloodVolumeL * 1000;
+
+  // Fluid, blood and diuretic, all of which take time. Nothing here is a step change in volume:
+  // a bag runs in at a rate, crystalloid leaves the vessels afterwards, and a diuretic works only
+  // as fast as the kidney it is given to is perfused.
+  applyActions(next, state, h, dtMin);
+  const totalMl = totalVolumeMl(p, next);
 
   // Congestion. Above the filtration threshold, fluid leaves the pulmonary capillaries faster than
   // the lymphatics can return it, and what is left behind floods alveoli. The lymphatic ceiling is
@@ -261,6 +296,90 @@ export function step(
  * falls when the circulation is restored. The rest is cytopathic production and impaired
  * clearance, and no amount of cardiac output touches it. The floor keeps the two visibly separate.
  */
+/**
+ * One step of every timed action, written onto `next`.
+ *
+ * Crystalloid, blood and a loop diuretic differ in what they do, not in how they are handled: each
+ * moves volume, and the circulation finds out about it through the volume alone. The diuretic is
+ * the only one that asks the model a question back — it reads the renal perfusion pressure the
+ * circulation has arrived at — which is why a diuretic given to an unperfused kidney does nothing.
+ */
+function applyActions(next: SimState, state: SimState, h: Solution, dtMin: number) {
+  if (state.actions.length === 0 && state.crystalloidIvMl <= 0) {
+    next.actions = state.actions;
+    return;
+  }
+  let volume = state.volumeDeltaMl;
+  let crystalloidIv = state.crystalloidIvMl;
+  let crystalloidGiven = state.crystalloidGivenMl;
+  let redCells = state.redCellMl;
+  const remaining: TimedAction[] = [];
+
+  for (const a of state.actions) {
+    if (a.kind === 'diuretic') {
+      const since = (next.t - a.givenAtT) / 60; // minutes
+      const shape = diureticShape(since);
+      if (shape < 0.01 && since > FLUID.diureticOnsetTau.value) continue; // the dose is spent
+      const renal = renalResponse(h.map - h.cvp);
+      // Dose enters saturating, not proportionally: twice the dose is not twice the urine.
+      const doseFactor = (2 * a.doseMg) / (a.doseMg + FLUID.diureticReferenceDoseMg.value);
+      volume -= FLUID.diureticPeakMlPerMin.value * shape * doseFactor * renal * dtMin;
+      remaining.push(a);
+      continue;
+    }
+    const given = Math.min(a.remainingMl, a.mlPerMin * dtMin);
+    volume += given;
+    if (a.kind === 'crystalloid') {
+      crystalloidIv += given;
+      crystalloidGiven += given;
+    } else {
+      redCells += given * FLUID.redCellFraction.value;
+    }
+    const left = a.remainingMl - given;
+    if (left > 0.01) remaining.push({ ...a, remainingMl: left });
+  }
+
+  // Crystalloid does not stay where it is put. What is in excess of the retained share leaves the
+  // vessels with its own time constant, which is why the third bolus achieves less than the first.
+  const retained = crystalloidGiven * FLUID.crystalloidRetention.value;
+  const excess = crystalloidIv - retained;
+  if (excess > 0) {
+    const leak = (excess * dtMin) / FLUID.crystalloidTau.value;
+    crystalloidIv -= leak;
+    volume -= leak;
+  }
+
+  next.volumeDeltaMl = volume;
+  next.crystalloidIvMl = crystalloidIv;
+  next.crystalloidGivenMl = crystalloidGiven;
+  next.redCellMl = redCells;
+  next.actions = remaining;
+}
+
+/**
+ * How much of a diuretic's effect the kidney can express, from the renal perfusion pressure it is
+ * seeing. Nothing below the floor, full effect at the reference, linear between. This is the term
+ * that makes a diuretic useless until the circulation is dealt with.
+ */
+export function renalResponse(perfusionPressure: number): number {
+  const floor = FLUID.renalPerfusionFloor.value;
+  const ref = FLUID.renalPerfusionRef.value;
+  return Math.max(0, Math.min(1, (perfusionPressure - floor) / (ref - floor)));
+}
+
+/**
+ * The shape of an intravenous loop diuretic's effect over time: a difference of exponentials,
+ * normalised so that its peak is 1. Rise and fall are the two time constants in config.
+ */
+export function diureticShape(minutesSince: number): number {
+  if (minutesSince <= 0) return 0;
+  const on = FLUID.diureticOnsetTau.value;
+  const off = FLUID.diureticDecayTau.value;
+  const peakTime = (Math.log(off / on) * (on * off)) / (off - on);
+  const raw = (t: number) => Math.exp(-t / off) - Math.exp(-t / on);
+  return raw(minutesSince) / raw(peakTime);
+}
+
 export function regionalPerfusionFactor(do2Index: number): number {
   const ratio = METAB.regionalCriticalDo2Index.value / Math.max(1, do2Index);
   return Math.max(METAB.regionalLactateFloor.value, Math.min(1.6, ratio));

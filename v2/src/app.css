@@ -1823,3 +1823,30 @@ select {
 .dose-readout .second {
   font-weight: 400;
 }
+
+/* Fluid, blood and diuretic. Buttons wrap on a phone and the running list sits under them. */
+.actions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.action-buttons .btn {
+  flex: 1 1 220px;
+  text-align: left;
+}
+.running-actions {
+  margin: 0;
+  padding-left: 18px;
+}
+.running-actions li {
+  color: var(--accent);
+}
+table.data.compact th,
+table.data.compact td {
+  padding: 3px 6px;
+}

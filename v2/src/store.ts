@@ -8,7 +8,27 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { NORMAL } from './engine/config';
 import { DRUGS, doseToRate, rateToDose } from './engine/pharmacology';
 import { advance, evaluate, initialState, noInfusions, settle, STEP, type Frame } from './engine/simulate';
-import { DRUG_IDS, type DrugId, type Infusion, type PatientParams, type SimState } from './engine/types';
+import {
+  DRUG_IDS,
+  type ActionKind,
+  type DrugId,
+  type Infusion,
+  type PatientParams,
+  type SimState,
+  type TimedAction,
+} from './engine/types';
+
+/** What the interface asks for when something other than a pump is given. */
+export interface GiveAction {
+  kind: ActionKind;
+  /** Fluid and blood: the volume and how long it runs for. */
+  volumeMl: number;
+  overMinutes: number;
+  /** Diuretic: the dose. */
+  doseMg?: number;
+  /** How it should read in the log. */
+  label: string;
+}
 
 /** What the pump is set to. The delivered dose is derived from these, never set directly. */
 export interface PumpSetting {
@@ -123,6 +143,8 @@ export interface Sim {
   reset: (p?: PatientParams, label?: string) => void;
   /** Start the drug's conventional loading infusion (milrinone). */
   bolus: (id: DrugId) => void;
+  /** Fluid, blood or a diuretic, started now and running on the clock like everything else. */
+  giveAction: (a: GiveAction) => void;
   /** Loading infusions still running, by drug, with the simulation time they end. */
   loading: Partial<Record<DrugId, { dose: number; untilT: number }>>;
   /** Jump forward without waiting, for the slow drugs. */
@@ -153,7 +175,7 @@ const TREND_SECONDS = 1800;
  */
 
 const SAVE_KEY = 'pressorlab-v2-session';
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 interface SavedSession {
   version: number;
@@ -186,6 +208,7 @@ function loadSession(): SavedSession | null {
     // A state from a different engine shape would be worse than no state at all.
     if (typeof parsed.state?.t !== 'number' || !parsed.patient || !parsed.pumps) return null;
     if (typeof parsed.state.lungWater !== 'number' || typeof parsed.state.lvPerfusion !== 'number') return null;
+    if (!Array.isArray(parsed.state.actions) || typeof parsed.state.volumeDeltaMl !== 'number') return null;
     return parsed;
   } catch {
     return null;
@@ -225,6 +248,7 @@ export function useSimulation(): Sim {
   const [loading, setLoading] = useState<Loading>({});
   const loadingRef = useRef<Loading>(loading);
   const logIdRef = useRef((restored?.log?.[0]?.id ?? 0) + 1);
+  const actionIdRef = useRef((restored?.state?.actions?.[0]?.id ?? 0) + 1);
   const scenarioRef = useRef(scenarioId);
   const logRef = useRef(log);
   const trendRef = useRef(trend);
@@ -376,6 +400,21 @@ export function useSimulation(): Sim {
     setLog([{ id: logIdRef.current++, t: 0, kind: 'scenario', text: title }]);
   };
 
+  const giveAction: Sim['giveAction'] = (a) => {
+    const before = evaluate(patientRef.current, stateRef.current);
+    const action: TimedAction = {
+      id: actionIdRef.current++,
+      kind: a.kind,
+      remainingMl: a.kind === 'diuretic' ? 0 : a.volumeMl,
+      mlPerMin: a.kind === 'diuretic' ? 0 : a.volumeMl / Math.max(1, a.overMinutes),
+      doseMg: a.doseMg ?? 0,
+      givenAtT: stateRef.current.t,
+    };
+    stateRef.current = { ...stateRef.current, actions: [...stateRef.current.actions, action] };
+    setState(stateRef.current);
+    pushLog({ t: stateRef.current.t, kind: 'physiology', text: a.label, before });
+  };
+
   const bolus: Sim['bolus'] = (id) => {
     const drug = DRUGS[id];
     const dose = loadingDose(id, patientRef.current.weightKg);
@@ -424,6 +463,7 @@ export function useSimulation(): Sim {
     setSpeed,
     reset,
     bolus,
+    giveAction,
     loading,
     skipMinutes,
     scenarioId,

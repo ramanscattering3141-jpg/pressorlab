@@ -25,6 +25,80 @@ const d = (value: number, unit: string, certainty: Certainty, note: string): Doc
   note,
 });
 
+/**
+ * Fluid, blood and diuretic. These are the constants behind the timed actions: what a bag of
+ * crystalloid does over the hour after it goes in, what a unit of red cells carries, and what a
+ * loop diuretic does to a kidney that may or may not be perfused.
+ */
+export const FLUID = {
+  crystalloidRetention: d(
+    0.25,
+    'fraction',
+    'assumption',
+    'The share of an infused balanced crystalloid still inside the vessels once it has finished redistributing. Volume-kinetic studies in healthy volunteers put it at roughly a fifth to a quarter, and it is higher during hypovolaemia and lower under anaesthesia; this model uses one number for every patient and every state, which is the main simplification here. Exposed as an assumption because the spread between studies is wide.',
+  ),
+  crystalloidTau: d(
+    30,
+    'min',
+    'assumption',
+    'Time constant of that redistribution. Chosen so that most of the transient rise in filling pressure after a 500 mL bolus has gone within about an hour, which is what makes repeated boluses in the septic case give less and less each time.',
+  ),
+  redCellFraction: d(
+    0.6,
+    'fraction',
+    'measured',
+    'Haematocrit of a unit of packed red cells, usually quoted between 0.55 and 0.65 depending on the additive solution. The rest of the bag is volume like any other.',
+  ),
+  unitVolumeMl: d(
+    300,
+    'mL',
+    'measured',
+    'Volume of one adult unit of packed red cells, commonly 280–340 mL with an additive solution.',
+  ),
+  haematocritPerHb: d(
+    0.003,
+    'fraction per g/L',
+    'assumption',
+    'The rule of three: haematocrit is about three times the haemoglobin in g/dL, which is 0.003 per g/L in the units this model uses. Used only to turn the patient\'s starting haemoglobin into a starting red cell volume, so that dilution by crystalloid and correction by transfusion can be computed as a ratio. It is an approximation and it breaks at the extremes.',
+  ),
+  diureticPeakMlPerMin: d(
+    10,
+    'mL/min',
+    'assumption',
+    'Peak urine flow produced by a 40 mg intravenous dose of a loop diuretic in a patient who responds to it and whose kidney is perfused. Picked so that the hour after the dose yields something of the order of half a litre to a litre, which is the range a ward would expect. Real responses vary enormously with renal function, previous exposure and salt balance, and none of that is modelled.',
+  ),
+  diureticOnsetTau: d(
+    6,
+    'min',
+    'assumption',
+    'Rise time of the effect after an intravenous dose. With diureticDecayTau it makes a difference-of-exponentials curve that peaks around twenty to thirty minutes, which is where an intravenous loop diuretic is usually said to peak.',
+  ),
+  diureticDecayTau: d(
+    60,
+    'min',
+    'assumption',
+    'Fall of the effect, giving an action that is largely over in about two to three hours.',
+  ),
+  diureticReferenceDoseMg: d(
+    40,
+    'mg',
+    'assumption',
+    'The dose that produces the peak flow above. Larger doses do more, but with diminishing returns, so the dose enters through a saturating function rather than proportionally.',
+  ),
+  renalPerfusionFloor: d(
+    50,
+    'mmHg',
+    'assumption',
+    'Renal perfusion pressure, mean arterial minus central venous, below which this model gives no diuresis whatever the dose. It stands in for the loss of filtration when the kidney is not perfused, and it is the reason a diuretic does nothing to the congested patient in cardiogenic shock until the pressure is dealt with. A real kidney autoregulates down to around this pressure and the threshold moves with chronic hypertension, which is not modelled.',
+  ),
+  renalPerfusionRef: d(
+    75,
+    'mmHg',
+    'assumption',
+    'Renal perfusion pressure at which the diuretic achieves its full effect. Between this and renalPerfusionFloor the response is scaled linearly.',
+  ),
+};
+
 /** Circulatory constants. */
 export const CIRC = {
   systemicCompliance: d(

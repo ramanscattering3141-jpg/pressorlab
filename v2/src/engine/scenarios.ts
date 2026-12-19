@@ -146,6 +146,7 @@ export const SCENARIOS: Scenario[] = [
       'Give dobutamine instead and watch the wedge pressure fall as the ventricle empties better.',
       'Compare dobutamine with milrinone at matched increases in cardiac output. Which costs you more blood pressure, and which takes longer to arrive?',
       'Now combine norepinephrine with dobutamine. What does each one contribute?',
+      'Try furosemide on the congested lung before you have done anything about the output, and then again after an inotrope has restored a perfusing pressure. The dose is the same both times; the kidney is not.',
     ],
     debrief: [
       'Mean arterial pressure and cardiac output are not the same objective and can move in opposite directions. In a ventricle with a low end-systolic elastance, stroke volume is governed by Ees/(Ees + Ea): raising arterial elastance takes a larger fraction of stroke volume away from a weak ventricle than from a strong one.',
@@ -244,13 +245,15 @@ export const SCENARIOS: Scenario[] = [
     experiments: [
       'Note how normal the blood pressure can look before the blood is replaced, and what the mixed venous saturation says about it.',
       'Give norepinephrine until the MAP is 70. Then look at the mixed venous saturation, the oxygen delivery and the lactate.',
-      'Now raise the blood volume and haemoglobin in the physiology laboratory, as a transfusion would, and compare the two ways of reaching the same blood pressure.',
+      'Now transfuse him instead, a unit at a time, and compare the two ways of reaching the same blood pressure: watch the oxygen delivery and the mixed venous saturation rather than the pressure.',
+      'Give a litre of crystalloid and watch what happens to the haemoglobin, and then to the pressure over the hour afterwards as most of the litre leaves the vessels again.',
       'Push the vasoconstrictor further and watch oxygen delivery fall while the pressure keeps rising.',
     ],
     debrief: [
       'Blood pressure is a poor surrogate for perfusion. A young patient compensates by vasoconstricting and by raising the heart rate, so the pressure is the last thing to fall and the first thing a vasopressor can fake.',
       'A vasoconstrictor raises mean systemic filling pressure by recruiting unstressed volume, so it genuinely does raise venous return for a time. What it cannot do is add oxygen-carrying capacity, and the model shows it: oxygen delivery is the product of cardiac output and arterial oxygen content, and a vasoconstrictor improves neither in a patient who is this anaemic.',
       'Watch the mixed venous saturation and the lactate rather than the mean arterial pressure. They are what separates a pressure that has been restored from a circulation that has been restored.',
+      'Crystalloid and blood are not interchangeable here, and the model will not let them be. Both add volume, so both raise the filling pressure for a while; only one adds red cells, and only one stays. Give enough crystalloid and the haemoglobin falls while the pressure looks better, which is the trade the number on the screen hides.',
     ],
     targets: {
       map: 65,

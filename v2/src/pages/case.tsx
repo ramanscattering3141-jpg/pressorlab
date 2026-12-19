@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Monitor } from '../ui/Monitor';
 import { Transport } from '../ui/Transport';
 import { DrugPanel } from '../ui/DrugPanel';
+import { Actions } from '../ui/Actions';
 import { KnowledgeBase } from '../ui/KnowledgeBase';
 import { MechanismPanel } from '../ui/MechanismPanel';
 import { PhysioPanel } from '../ui/PhysioPanel';
@@ -319,6 +320,13 @@ function Manage(props: {
               ))}
             </div>
           </details>
+        </Card>
+
+        <Card
+          title="Fluid, blood and diuretic"
+          right={<span class="tiny muted">given over time, like everything else</span>}
+        >
+          <Actions />
         </Card>
 
         <Card title="Mechanism" right={<span class="tiny muted">read when something surprises you</span>}>

@@ -114,6 +114,32 @@ export interface SimState {
    */
   lvPerfusion: number;
   rvPerfusion: number;
+  /**
+   * Volume the timed actions have added to or taken out of the circulation since reset, mL.
+   * The patient's own `bloodVolumeL` is what they started with; this is what has happened since.
+   */
+  volumeDeltaMl: number;
+  /** Crystalloid still inside the vessels, and the cumulative amount given, mL. */
+  crystalloidIvMl: number;
+  crystalloidGivenMl: number;
+  /** Transfused red cell volume, mL. It dilutes with everything else but it carries oxygen. */
+  redCellMl: number;
+  /** Fluid, blood and diuretic that are still running or still working. */
+  actions: TimedAction[];
+}
+
+/** What can be given other than through a pump. */
+export type ActionKind = 'crystalloid' | 'blood' | 'diuretic';
+
+export interface TimedAction {
+  id: number;
+  kind: ActionKind;
+  /** Fluid and blood: what is left to go in, mL, and how fast it is going, mL/min. */
+  remainingMl: number;
+  mlPerMin: number;
+  /** Diuretic: the dose in mg and the simulated time it was given. */
+  doseMg: number;
+  givenAtT: number;
 }
 
 /** Everything the monitor and the explanation panel read. */

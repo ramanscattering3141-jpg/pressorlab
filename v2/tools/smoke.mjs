@@ -122,6 +122,37 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Transfusion in the haemorrhage case: the pressure and the haemoglobin both have to move, and
+// they have to move over the minutes the bag takes rather than the instant the button is pressed.
+{
+  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => window.localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=haemorrhage`);
+  await page.getByRole('button', { name: /Start the clock/ }).click();
+  await page.waitForTimeout(600);
+  const mapOf = async () =>
+    Number.parseFloat(await page.locator('.vital', { hasText: 'MAP' }).locator('.value').innerText());
+  const before = await mapOf();
+  await page.getByRole('button', { name: /1 unit over 15 min \(rapid/ }).click();
+  await page.waitForTimeout(300);
+  const runningLine = await page.locator('.running-actions').innerText();
+  await page.getByRole('button', { name: '+15' }).click();
+  await page.waitForTimeout(900);
+  const after = await mapOf();
+  const totals = await page.locator('.actions-panel table').innerText();
+  const ok = after > before && /still to go/.test(runningLine) && /1 unit/.test(totals) && errors.length === 0;
+  if (!ok) {
+    failures++;
+    console.log('✗ [transfusion]', { before, after, runningLine, totals, errors });
+  } else {
+    console.log(`✓ [transfusion] 1 unit over 15 min, MAP ${before} → ${after}`);
+  }
+  await page.close();
+}
+
 // The arterial trace toggle: it hides the trace, keeps the numbers, and survives a reload.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
