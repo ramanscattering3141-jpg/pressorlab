@@ -104,6 +104,22 @@ export function RefLine(props: { id: string }) {
           </a>
         </>
       )}
+      {r.correction && (
+        <div class="correction">
+          <Pill kind="warn" title="This paper has a published correction. Read it with the original.">
+            {r.correction.kind}
+          </Pill>{' '}
+          {r.correction.citation}
+          {r.correction.pmid && (
+            <>
+              {' · '}
+              <a href={`https://pubmed.ncbi.nlm.nih.gov/${r.correction.pmid}/`} target="_blank" rel="noreferrer noopener">
+                PMID {r.correction.pmid}
+              </a>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

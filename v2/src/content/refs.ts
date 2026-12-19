@@ -20,12 +20,31 @@ export interface Ref {
   pmid: string;
   doi?: string;
   kind: RefKind;
+  /**
+   * A published correction, erratum or retraction notice attached to this paper.
+   *
+   * Carried because a reader who follows a citation should be told that the record has been
+   * corrected. Every reference in this file was checked against PubMed for errata and retractions
+   * in December 2026; five carry corrections and none is retracted.
+   */
+  correction?: {
+    kind: 'erratum' | 'retraction' | 'expression of concern';
+    citation: string;
+    pmid: string;
+    doi?: string;
+  };
   /** Short name the pages use in running text, where the study has one. */
   shortName?: string;
 }
 
 export const REFS: Record<string, Ref> = {
   ssc2026: {
+    correction: {
+      kind: 'erratum',
+      citation: 'Publisher Correction. Intensive Care Med 2026;52(6):1411-1413',
+      pmid: '42084789',
+      doi: '10.1007/s00134-026-08410-9',
+    },
     id: 'ssc2026',
     authors: 'Prescott HC, Antonelli M, Alhazzani W, et al.',
     title: 'Surviving Sepsis Campaign: international guidelines for management of sepsis and septic shock 2026',
@@ -151,6 +170,11 @@ export const REFS: Record<string, Ref> = {
     shortName: 'OptimaCC',
   },
   annane2007: {
+    correction: {
+      kind: 'erratum',
+      citation: 'Erratum. Lancet 2007;370(9592):1034',
+      pmid: '',
+    },
     id: 'annane2007',
     authors: 'Annane D, Vignon P, Renault A, et al.',
     title: 'Norepinephrine plus dobutamine versus epinephrine alone for management of septic shock: a randomised trial',
@@ -179,6 +203,12 @@ export const REFS: Record<string, Ref> = {
     shortName: 'CAT',
   },
   leopold2018: {
+    correction: {
+      kind: 'erratum',
+      citation: 'Correction. Intensive Care Med 2018;44(11):2022-2023',
+      pmid: '30215188',
+      doi: '10.1007/s00134-018-5372-9',
+    },
     id: 'leopold2018',
     authors: 'Léopold V, Gayat E, Pirracchio R, et al.',
     title: 'Epinephrine and short-term survival in cardiogenic shock: an individual data meta-analysis of 2583 patients',
@@ -218,6 +248,11 @@ export const REFS: Record<string, Ref> = {
     kind: 'rct',
   },
   levy2005: {
+    correction: {
+      kind: 'erratum',
+      citation: 'Erratum. Lancet 2005;366(9480):122',
+      pmid: '',
+    },
     id: 'levy2005',
     authors: 'Levy B, Gibot S, Franck P, Cravoisy A, Bollaert PE',
     title: 'Relation between muscle Na+K+ ATPase activity and raised lactate concentrations in septic shock: a prospective study',
@@ -258,6 +293,12 @@ export const REFS: Record<string, Ref> = {
     kind: 'physiology',
   },
   magder2016: {
+    correction: {
+      kind: 'erratum',
+      citation: 'Erratum. Crit Care 2017;21(1):16',
+      pmid: '28122591',
+      doi: '10.1186/s13054-016-1571-3',
+    },
     id: 'magder2016',
     authors: 'Magder S',
     title: 'Volume and its relationship to cardiac output and venous return',
