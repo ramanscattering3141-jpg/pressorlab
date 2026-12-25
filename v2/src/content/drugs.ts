@@ -176,7 +176,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     vascular: [
       'Systemic arterial vasodilation lowers systemic vascular resistance and left ventricular afterload.',
       'Venodilation lowers filling pressures.',
-      'This vasodilation is not a side effect to be tolerated; in a ventricle that is poorly matched to its load it is part of the therapeutic effect. It is also the reason milrinone causes hypotension.',
+      'This vasodilation is not a side effect to be tolerated; in a ventricle that is poorly matched to its load it is part of the therapeutic effect. It is also the reason milrinone causes hypotension. Which of the two you get depends on the ventricle, and the simulator will show you both: in the cardiogenic, right ventricular and mixed cases the pressure rises as you climb the dose, because those ventricles find enough extra flow to outrun the resistance they lose, and in the healthy, septic and bled patients it falls, because those do not.',
     ],
     cardiac: [
       'Contractility rises and relaxation improves: cardiac output rises and filling pressures fall.',

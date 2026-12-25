@@ -648,3 +648,86 @@ describe('what the limitations list promises', () => {
     expect(removed({ arterialTone: 0.3, bloodVolumeL: 3.4 }), 'an unperfused one does not').toBeLessThan(1);
   });
 });
+
+// Whether an inodilator raises or lowers the blood pressure is the whole question at the bedside,
+// and the model answers it differently for the two drugs. Dobutamine's modelled β₂ dilation never
+// wins: the pressure rises in every patient at every dose, which is a limit of the model and is
+// written down as one on its page. Milrinone's does win, and wins exactly where it should — in the
+// patients whose ventricles have reserve and therefore little extra flow to find. Neither pattern
+// is something to assert on a page without holding it here.
+describe('what an inodilator does to the pressure', () => {
+  it('dobutamine lowers the resistance everywhere and raises the pressure anyway', () => {
+    for (const { name, params } of PATIENTS) {
+      const off = measure(name, params, 'dobutamine', 0);
+      for (const dose of [2.5, 10, 20]) {
+        const on = measure(name, params, 'dobutamine', dose);
+        expect(on.svr, `${name} at ${dose}: resistance`).toBeLessThan(off.svr);
+        expect(on.map, `${name} at ${dose}: pressure`).toBeGreaterThan(off.map);
+      }
+    }
+  });
+
+  it('milrinone lowers the resistance everywhere too', () => {
+    for (const { name, params } of PATIENTS) {
+      const off = measure(name, params, 'milrinone', 0);
+      expect(measure(name, params, 'milrinone', 0.75).svr, name).toBeLessThan(off.svr);
+    }
+  });
+
+  it('but the pressure follows the ventricle, not the drug', () => {
+    const change = (name: string) => {
+      const params = PATIENTS.find((p) => p.name === name)!.params;
+      return measure(name, params, 'milrinone', 0.75).map - measure(name, params, 'milrinone', 0).map;
+    };
+    // A failing ventricle finds enough extra flow to carry the pressure up with it.
+    for (const name of ['cardiogenic', 'rvfailure', 'mixed']) expect(change(name), name).toBeGreaterThan(0);
+    // One with reserve does not, so all that is left is the dilation.
+    for (const name of ['healthy', 'septic', 'haemorrhage']) expect(change(name), name).toBeLessThan(0);
+  });
+});
+
+describe('the figures the case hints quote', () => {
+  const P = (n: string) => PATIENTS.find((x) => x.name === n)!;
+
+  it('phenylephrine helps the bled patient only in a narrow window', () => {
+    // haemorrhage: "the output peaks around 50 to 60 mcg/min, up from 4.67 to 4.83 L/min ... By
+    // 200 mcg/min the output is back below where it started". The hint used to put the turning
+    // point at 200, by which dose the output has already been falling for a hundred and fifty.
+    const co = (dose: number) => measure('haemorrhage', P('haemorrhage').params, 'phenylephrine', dose).co;
+    expect(co(0)).toBeCloseTo(4.67, 1);
+    expect(co(55), 'the peak').toBeCloseTo(4.83, 1);
+    expect(co(55)).toBeGreaterThan(co(0));
+    expect(co(200), 'and past the window').toBeLessThan(co(0));
+    expect(co(400)).toBeLessThan(co(200));
+  });
+
+  it('and the saturation follows the flow, not the pressure', () => {
+    const at = (dose: number) => measure('haemorrhage', P('haemorrhage').params, 'phenylephrine', dose);
+    expect(at(55).svo2).toBeGreaterThan(at(0).svo2);
+    expect(at(400).svo2).toBeLessThan(at(0).svo2);
+    expect(at(400).map, 'while the pressure went up the whole way').toBeGreaterThan(at(0).map);
+  });
+
+  it('milrinone opens the pulmonary bed in right ventricular failure', () => {
+    const at = (dose: number) => measure('rvfailure', P('rvfailure').params, 'milrinone', dose);
+    expect(at(0).pvr).toBeCloseTo(384, -1);
+    expect(at(0.75).pvr).toBeCloseTo(342, -1);
+    expect(at(0).svr).toBeCloseTo(1386, -2);
+    expect(at(0.75).svr).toBeCloseTo(1259, -2);
+    expect(at(0.75).co, 'and the right ventricle ejects better').toBeGreaterThan(at(0).co);
+  });
+
+  it('dobutamine beats milrinone on flow in the mixed case, as its hint says', () => {
+    const base = measure('mixed', P('mixed').params, 'dobutamine', 0).co;
+    const dob = measure('mixed', P('mixed').params, 'dobutamine', 20).co;
+    const milri = measure('mixed', P('mixed').params, 'milrinone', 0.75).co;
+    expect(dob).toBeGreaterThan(milri);
+    expect(dob - base).toBeGreaterThan(2 * (milri - base));
+  });
+
+  it('dobutamine empties the cardiogenic ventricle, as its hint says', () => {
+    const at = (dose: number) => measure('cardiogenic', P('cardiogenic').params, 'dobutamine', dose);
+    expect(at(20).paop, 'the wedge falls').toBeLessThan(at(0).paop - 5);
+    expect(at(20).co).toBeGreaterThan(at(0).co);
+  });
+});

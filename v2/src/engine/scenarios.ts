@@ -86,7 +86,7 @@ export const SCENARIOS: Scenario[] = [
       'Start norepinephrine and watch SVR, then watch what happens to CVP and stroke volume. Why does preload rise when you have only given a vasoconstrictor?',
       'Add vasopressin at 0.03 units/min on top of norepinephrine. How much norepinephrine does it let you come down by?',
       'Swap to epinephrine alone at an equivalent pressor dose. Watch the heart rate and the lactate.',
-      'Try phenylephrine instead, and watch the cardiac output and the mixed venous saturation the whole way up. At a modest dose in this preload-responsive patient both improve, which is not the answer the cardiogenic case gives; push past about 200 mcg/min and the afterload starts taking it back. Pure α₁ is not always the wrong drug — it depends where the ventricle is sitting on its curve.',
+      'Try phenylephrine instead, and watch the cardiac output and the mixed venous saturation the whole way up. At a low dose in this preload-responsive patient both improve, which is not the answer the cardiogenic case gives: the output peaks around 50 to 60 mcg/min, up from 4.67 to 4.83 L/min, and the saturation with it. The window is narrow. By 200 mcg/min the output is back below where it started, and it keeps falling from there. Pure α₁ is not always the wrong drug — it depends where the ventricle is sitting on its curve, and how far up you push it.',
     ],
     debrief: [
       'The cardiac output was never the problem. Treating this patient with an inotrope raises an already adequate flow and does nothing for the resistance that is causing the hypotension.',
@@ -196,7 +196,7 @@ export const SCENARIOS: Scenario[] = [
       'Compare the central venous pressure with the wedge pressure. A high CVP and a low wedge is the signature of this problem and nothing else.',
       'Add volume in the physiology laboratory by raising blood volume. Does the cardiac output improve, or does the CVP simply rise?',
       'Start norepinephrine and watch both the systemic pressure and the pulmonary pressure. Coronary perfusion of the right ventricle depends on the systemic pressure it is being perfused at.',
-      'Try milrinone and watch the pulmonary vascular resistance specifically, then watch what its systemic vasodilation does to the blood pressure.',
+      'Try milrinone and watch the pulmonary vascular resistance specifically: it falls from about 384 to 342 dyn·s·cm⁻⁵ across the dose range, and the right ventricle ejects better against it. Its systemic vasodilation is real too — the systemic resistance falls from about 1386 to 1259 — and yet the blood pressure edges up rather than down, because this ventricle has so much to gain that the output rises further than the resistance drops. That is worth doing twice. Run the same drug on the healthy patient in the sandbox, or on the septic one, and the pressure falls instead: a ventricle with reserve has little extra flow to find, so all that is left is the dilation. The drug has not changed. Where the ventricle was sitting has.',
       'Try vasopressin and compare its effect on PVR with its effect on SVR.',
     ],
     debrief: [
