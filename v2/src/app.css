@@ -117,6 +117,8 @@
   /* Reading measure. Prose longer than this is harder to track back to the next line, and the
    * tables and monitors opt out of it explicitly rather than inheriting a width meant for words. */
   --measure: 74ch;
+  /* The edge shadow on a scrollable table. */
+  --shadow-edge: rgba(16, 37, 50, 0.16);
   --mono: 'JetBrains Mono var', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --sans: 'Inter var', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
@@ -125,6 +127,7 @@
   :root {
     --bg: #07121a;
     --bg-raised: #10212e;
+    --shadow-edge: rgba(0, 0, 0, 0.45);
     --bg-sunken: #0a1620;
     --bg-monitor: #050e14;
     --line: #24404f;
@@ -201,6 +204,7 @@
   color-scheme: dark;
   --bg: #07121a;
   --bg-raised: #10212e;
+  --shadow-edge: rgba(0, 0, 0, 0.45);
   --bg-sunken: #0a1620;
   --bg-monitor: #050e14;
   --line: #24404f;
@@ -1201,10 +1205,21 @@ table.data tbody th[scope='row'] small {
   font-size: var(--fs-xs);
 }
 
+/* A table wider than the screen scrolls, but nothing said so: on a phone the shock-pattern table
+   simply ended at the edge and a reader had no reason to think four more columns were there. The
+   two pairs of gradients are the standard trick: the solid ones scroll with the content and cover
+   the shadows at each end, the shadows are fixed to the box, so a shadow shows exactly when there
+   is more in that direction and disappears when there is not. No script, and nothing to keep in
+   sync with the scroll position. */
 .scroller {
   overflow-x: auto;
   margin: 0 -2px 10px;
   padding: 0 2px;
+  background:
+    linear-gradient(to right, var(--bg-raised) 30%, rgba(255, 255, 255, 0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--bg-raised) 30%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--shadow-edge), rgba(255, 255, 255, 0)) left center / 11px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--shadow-edge), rgba(255, 255, 255, 0)) right center / 11px 100% no-repeat scroll;
 }
 
 .primer-section {
