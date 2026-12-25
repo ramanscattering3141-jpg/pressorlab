@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { DRUGS, doseToRate, formatDose, norepinephrineEquivalent, rateToDose } from '../src/engine/pharmacology';
-import { noInfusions, settle } from '../src/engine/simulate';
-import { NORMAL } from '../src/engine/config';
+import { advance, noInfusions, renalScaling, settle } from '../src/engine/simulate';
+import { METAB, NORMAL } from '../src/engine/config';
 import { DRUG_IDS } from '../src/engine/types';
 
 describe('dose, rate and concentration', () => {
@@ -129,5 +129,54 @@ describe('norepinephrine-equivalent dose', () => {
     d.dobutamine = 10;
     d.milrinone = 0.5;
     expect(norepinephrineEquivalent(d, 80)).toBe(0);
+  });
+});
+
+// A constant infusion into a one-compartment model reaches a steady state of rate × tau ÷ volume.
+// Lengthening the time constant for poor renal clearance therefore has to raise the plateau as
+// well as slow the approach to it. The model used to do only the second: at true steady state a
+// creatinine clearance of 20 and of 100 gave the same effect to four figures, so a learner could
+// run milrinone into renal failure and watch it take longer to arrive and longer to leave, but
+// never see it reach a level it would not have reached in a working kidney. That is the half of
+// the problem that matters at the bedside.
+describe('renal clearance and the plateau a drug reaches', () => {
+  // The scaling itself is arithmetic and costs nothing to check, so the plateau it implies is
+  // checked directly rather than by running the circulation for the days it would take milrinone to
+  // settle in a failing kidney.
+  it('scales the plateau and the time constant by the same factor', () => {
+    expect(renalScaling(DRUGS.milrinone, METAB.referenceCreatinineClearance.value)).toBeCloseTo(1, 10);
+    expect(renalScaling(DRUGS.milrinone, 20), 'a quarter of the clearance').toBeGreaterThan(3);
+    expect(renalScaling(DRUGS.milrinone, 50)).toBeGreaterThan(renalScaling(DRUGS.milrinone, 100));
+  });
+
+  it('leaves a drug the kidney does not clear alone at any clearance', () => {
+    for (const id of ['norepinephrine', 'epinephrine', 'dobutamine'] as const) {
+      expect(DRUGS[id].pk.renalFraction, id).toBe(0);
+      expect(renalScaling(DRUGS[id], 10), id).toBeCloseTo(1, 10);
+    }
+  });
+
+  // And that the engine carries it into the drug on board, not only into the clock. The plasma
+  // compartment is read rather than the receptor, because the receptor curve saturates and would
+  // flatten the very difference being checked.
+  it('the engine carries it into the drug on board, not just into the clock', () => {
+    const plasmaAfter = (creatinineClearance: number, hours: number) => {
+      const p = { ...NORMAL, creatinineClearance };
+      const infusions = noInfusions();
+      infusions.milrinone = { on: true, dose: 0.5 };
+      return advance(p, settle(p).state, infusions, 60 * 60 * hours).plasma.milrinone;
+    };
+    const normal = plasmaAfter(100, 6);
+    const impaired = plasmaAfter(20, 6);
+    expect(normal, 'a working kidney is near the dose it was set').toBeCloseTo(0.5, 1);
+    expect(impaired, 'and a failing one is well past it').toBeGreaterThan(normal * 1.5);
+    expect(plasmaAfter(100, 12) - normal, 'the working one has levelled off').toBeLessThan(0.05);
+    expect(plasmaAfter(20, 12) - impaired, 'and the failing one has not').toBeGreaterThan(0.2);
+  });
+
+  it('a normal kidney is left exactly as it was, so no case here moves', () => {
+    const p = { ...NORMAL };
+    expect(p.creatinineClearance).toBe(METAB.referenceCreatinineClearance.value);
+    for (const id of DRUG_IDS) expect(renalScaling(DRUGS[id], p.creatinineClearance), id).toBeCloseTo(1, 12);
   });
 });

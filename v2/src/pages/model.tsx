@@ -236,7 +236,14 @@ export function ModelPage() {
             return. There is no capillary leak elsewhere, no change in plasma oncotic pressure, and no
             redistribution between the systemic compartments.
           </li>
-          <li>Vasopressin's V₂ effects are described in the drug pages but are not simulated: the model has no kidney.</li>
+          <li>
+            Vasopressin's V₂ effects are described in the drug pages but are not simulated. The kidney is here
+            only as something drugs are measured against: creatinine clearance sets how fast the renally cleared
+            part of a drug leaves and how high the same infusion settles, and a loop diuretic removes volume at a
+            rate that depends on the renal perfusion pressure the circulation arrived at, so a diuretic given to
+            an unperfused kidney does nothing. There is no renal blood flow, no urine output, and no water
+            handling for V₂ to act on.
+          </li>
           <li>
             Afterload costs this model flow on both sides, and costs the right side more. Put phenylephrine into
             the right ventricular failure case and the cardiac output falls from 3.4 to 2.1 L/min while the

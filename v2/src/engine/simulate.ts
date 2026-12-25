@@ -4,7 +4,7 @@
 import { CARD, CIRC, EVENTS, FLUID, METAB, NORMAL, REFLEX } from './config';
 import { pulmonaryFiltration, shuntFromLungWater, solve, type EffectiveParams, type Solution } from './circulation';
 import { aerobicLactate, arrhythmiaIndex, ischaemiaIndex, modifiers, type DrugModifiers } from './effects';
-import { DRUGS, receptorEffect } from './pharmacology';
+import { DRUGS, receptorEffect, type Drug } from './pharmacology';
 import { DRUG_IDS, RECEPTORS, type DrugId, type Infusion, type PatientParams, type ReceptorActivity, type SimEvent, type SimState, type TimedAction } from './types';
 
 /** Fixed internal step, seconds. Small enough for the fastest process in the model (the reflexes). */
@@ -74,6 +74,20 @@ export function initialState(p: PatientParams): SimState {
  * put in or taken out. The patient's own `bloodVolumeL` is left alone so that a reset returns them
  * to the volume their illness gave them, not to the volume somebody resuscitated them to.
  */
+/**
+ * How much slower, and how much higher, a drug's plasma compartment runs in this patient.
+ *
+ * One number does both jobs because in a one-compartment model they are the same number: the time
+ * constant is volume ÷ clearance and the plateau of a constant infusion is rate ÷ clearance, so
+ * whatever divides the clearance multiplies them both. At the reference clearance it is exactly 1,
+ * and for a drug the kidney does not clear it is 1 at any clearance.
+ */
+export function renalScaling(drug: Drug, creatinineClearance: number): number {
+  return (
+    1 + drug.pk.renalFraction * (METAB.referenceCreatinineClearance.value / Math.max(10, creatinineClearance) - 1)
+  );
+}
+
 export function totalVolumeMl(p: PatientParams, state: SimState): number {
   return Math.max(500, p.bloodVolumeL * 1000 + state.volumeDeltaMl);
 }
@@ -222,10 +236,17 @@ export function step(
     const target = infusions[id].on ? infusions[id].dose : 0;
     // Renal elimination: a low creatinine clearance lengthens the plasma time constant in
     // proportion to the fraction of the drug the kidney handles.
-    const renalFactor =
-      1 + drug.pk.renalFraction * (METAB.referenceCreatinineClearance.value / Math.max(10, p.creatinineClearance) - 1);
+    //
+    // The factor has to reach the plateau as well as the time constant. A constant infusion into a
+    // one-compartment model settles at rate × tau ÷ volume, so halving the clearance doubles the
+    // concentration the same infusion arrives at; it does not merely take longer to get to the
+    // same place. Scaling only tau gave the slower onset and the longer washout and none of the
+    // accumulation, which is the half that matters: at true steady state a creatinine clearance of
+    // 20 and of 100 produced the same effect to four figures. At the reference clearance the
+    // factor is exactly 1, so no patient in any case here moves.
+    const renalFactor = renalScaling(drug, p.creatinineClearance);
     const tau = drug.pk.plasmaTau * renalFactor;
-    next.plasma[id] = state.plasma[id] + ((target - state.plasma[id]) / tau) * dtMin;
+    next.plasma[id] = state.plasma[id] + ((target * renalFactor - state.plasma[id]) / tau) * dtMin;
     if (boluses?.[id]) next.plasma[id] += boluses[id]!;
     next.effect[id] = state.effect[id] + (next.plasma[id] - state.effect[id]) * drug.pk.ke0 * dtMin;
     next.exposure[id] = state.exposure[id] + next.effect[id] * dtMin;

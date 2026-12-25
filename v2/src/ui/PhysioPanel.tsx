@@ -176,7 +176,7 @@ export const GROUPS: Array<{ title: string; note: string; controls: Control[] }>
         max: 140,
         step: 5,
         format: (v) => `${v.toFixed(0)} mL/min`,
-        hint: 'Scales the plasma time constant of the renally cleared drugs, milrinone above all.',
+        hint: 'Scales both the plasma time constant and the level a constant infusion settles at, for the renally cleared drugs — milrinone above all, which is 85 per cent renally cleared. At a quarter of normal clearance the same infusion ends up with over three times the drug on board.',
       },
       {
         key: 'weightKg',

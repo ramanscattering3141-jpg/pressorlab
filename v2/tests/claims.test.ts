@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { PATIENTS, measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
-import { advance, evaluate, noInfusions, settle } from '../src/engine/simulate';
+import { advance, evaluate, noInfusions, renalScaling, settle } from '../src/engine/simulate';
 import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
 
@@ -243,11 +243,14 @@ describe('the lactate that is not a perfusion signal', () => {
 });
 
 describe('milrinone and the kidney', () => {
-  // engine/pharmacology.ts and content/drugs.ts both used to say milrinone "accumulates" in renal
-  // dysfunction. The model scales the time constant, not the concentration, and both notes now say
-  // so. This test holds the documented simplification in place: slower in and much slower out, same
-  // steady state. If the model is ever given real accumulation, this test fails and the notes that
-  // apologise for not having it have to go.
+  // This block used to hold the opposite. engine/pharmacology.ts and content/drugs.ts both said
+  // milrinone "accumulates" in renal dysfunction; the model scaled the time constant and not the
+  // concentration, so both notes were rewritten to apologise for the difference and this test was
+  // written to keep the simplification honest — slower in, much slower out, same steady state —
+  // with a comment saying that if the model were ever given real accumulation the test would fail
+  // and the apologetic notes would have to go. It has been, they have, and this now holds the
+  // behaviour the drug actually has. A one-compartment plateau is rate ÷ clearance, so the factor
+  // that lengthens the time constant raises the plateau by the same amount.
   const run = (creatinineClearance: number) => {
     const params = { ...NORMAL, creatinineClearance };
     const inf = noInfusions();
@@ -257,26 +260,35 @@ describe('milrinone and the kidney', () => {
     return { steady: loaded.effect.milrinone, left: washed.effect.milrinone };
   };
 
-  it('a poor clearance does not raise the level a given rate reaches', () => {
+  it('a poor clearance raises the level a given rate reaches', () => {
     const good = run(100);
     const poor = run(30);
-    expect(poor.steady).toBeLessThanOrEqual(good.steady + 1e-6);
+    expect(poor.steady, 'the same infusion ends up carrying more drug').toBeGreaterThan(good.steady * 1.5);
   });
 
-  it('but it does make the washout much slower', () => {
+  it('and it makes the washout much slower', () => {
     const good = run(100);
     const poor = run(30);
     expect(poor.left / poor.steady).toBeGreaterThan(good.left / good.steady);
   });
+
+  it('a normal clearance is exactly where it was, so no case here moves', () => {
+    // The guard on the whole change: at the reference clearance the factor is 1 to the last bit,
+    // which is why the regression fixture did not move a single figure.
+    expect(renalScaling(DRUGS.milrinone, METAB.referenceCreatinineClearance.value)).toBe(1);
+  });
 });
 
 describe('what a vasoconstrictor costs, and what it does not', () => {
-  // pages/model.tsx, "what the model leaves out": "A vasoconstrictor never costs this model cardiac
-  // output ... the price shows up in the filling pressures instead."
+  // pages/model.tsx, "what the model leaves out": "What does not happen on the left is noradrenaline
+  // costing output. It raises the output at every dose in every case here, cardiogenic shock
+  // included."
   //
-  // This is the model's biggest departure from the bedside, so it is written down on the model page
-  // and held here. If a change ever makes noradrenaline cost output in a failing ventricle, this
-  // test fails and that paragraph — and the adverse-effect bullet that points at it — must go.
+  // The page used to make the wider claim that a vasoconstrictor never costs this model output at
+  // all, which phenylephrine falsifies on both sides; the narrow claim about noradrenaline is the
+  // true one and is what this holds. If a change ever makes noradrenaline cost output in a failing
+  // ventricle, this test fails and that paragraph — and the adverse-effect bullet that points at
+  // it — must be rewritten again.
   it('noradrenaline never costs output in the left-sided cases', () => {
     // Right ventricular failure is left out on purpose: there the pulmonary afterload does bite,
     // and noradrenaline's output is flat rather than rising. The test below covers that case.

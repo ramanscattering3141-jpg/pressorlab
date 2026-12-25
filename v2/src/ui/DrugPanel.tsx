@@ -8,6 +8,7 @@
 import { useState } from 'preact/hooks';
 import { DRUG_CONTENT } from '../content/drugs';
 import { DRUGS, doseToRate, rateToDose, receptorEffect } from '../engine/pharmacology';
+import { renalScaling } from '../engine/simulate';
 import { activeCeiling, institutionalCeiling, useExtendedRange } from './ceilings';
 import { doseReadout, readoutToDose, toDisplayDose, useDoseUnits, SLIDER_STEPS, sliderDose, sliderExponent, sliderPosition } from './units';
 import { RECEPTOR_LABEL, RECEPTORS, type DrugId, type Receptor } from '../engine/types';
@@ -78,6 +79,9 @@ export function DrugPanel(props: {
   const [draft, setDraft] = useState<string | null>(null);
   const [showMech, setShowMech] = useState(false);
   const weight = sim.patient.weightKg;
+  // The same factor the engine applies to this drug's plateau and time constant, so the readout
+  // names the level the infusion is actually heading for rather than the dose that was set.
+  const renalFactor = renalScaling(drug, sim.patient.creatinineClearance);
   const dose = rateToDose(drug, pump.rateMlPerHour, pump.perMl, weight);
   const content = DRUG_CONTENT[props.id];
   const load = loadingDose(props.id, weight);
@@ -339,10 +343,18 @@ export function DrugPanel(props: {
 
       {(pump.on || effectLevel > 0.0001) && <Receptors id={props.id} activity={atSite} />}
 
-      {pump.on && effectLevel > 0 && Math.abs(effectLevel - dose) / Math.max(dose, 1e-9) > 0.05 && (
+      {pump.on && effectLevel > 0 && Math.abs(effectLevel - dose * renalFactor) / Math.max(dose, 1e-9) > 0.05 && (
         <div class="tiny muted">
           Effect site is at {doseReadout(drug, effectLevel, weight, units).primary.text} {readout.primary.unit} and
-          still moving towards {readout.primary.text}.
+          still moving towards {doseReadout(drug, dose * renalFactor, weight, units).primary.text}
+          {renalFactor > 1.01 && (
+            <>
+              {' '}
+              — this patient clears {drug.name.toLowerCase()} slowly, so the same infusion settles at{' '}
+              {renalFactor.toFixed(1)}× the level it would reach in a normal kidney
+            </>
+          )}
+          .
         </div>
       )}
 
