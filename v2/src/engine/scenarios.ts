@@ -245,7 +245,7 @@ export const SCENARIOS: Scenario[] = [
     experiments: [
       'Note how normal the blood pressure can look before the blood is replaced, and what the mixed venous saturation says about it.',
       'The MAP is already above 70 and the mixed venous saturation is 27 per cent. Start norepinephrine anyway, as the pressure-driven reflex would have you do, and watch which numbers move and by how much.',
-      'Now transfuse him instead, a unit at a time, and compare the two ways of reaching the same blood pressure: watch the oxygen delivery and the mixed venous saturation rather than the pressure.',
+      'Now transfuse him instead, a unit at a time, and compare the two ways of making the monitor look better: watch the oxygen delivery and the mixed venous saturation rather than the pressure. Two units take the delivery from about 417 to 598 mL/min and the saturation from 27 to 49 per cent, for a mean pressure that only reaches the mid eighties. Then watch the lactate, which is the number that settles it: it falls with the blood and rises with the vasoconstrictor, which bought the better-looking pressure of the two.',
       'Give a litre of crystalloid and watch what happens to the haemoglobin, and then to the pressure over the hour afterwards as most of the litre leaves the vessels again.',
       'Push the vasoconstrictor to 0.3 mcg/kg/min and read the two numbers side by side: the mean pressure goes past 110, and the oxygen delivery has gained less than a single unit of red cells would have bought at a pressure nearly 30 mmHg lower.',
     ],

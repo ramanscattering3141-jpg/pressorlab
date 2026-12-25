@@ -768,3 +768,50 @@ describe('what escalating noradrenaline costs the cardiogenic lung', () => {
     expect(run(0.8).lungWater, 'while the lung is wetter than ever').toBeGreaterThan(run(0.1).lungWater);
   });
 });
+
+// The haemorrhage case's central comparison, which is the sharpest thing in the content: the route
+// that makes the pressure look best is the one the lactate condemns.
+describe('two ways of making the bled patient look better', () => {
+  const p = () => SCENARIOS.find((s) => s.id === 'haemorrhage')!.params;
+
+  const pressor = () => {
+    const params = p();
+    const infusions = noInfusions();
+    infusions.norepinephrine = { on: true, dose: 0.3 };
+    return evaluate(params, advance(params, settle(params).state, infusions, 60 * 25));
+  };
+
+  const transfused = () => {
+    const params = p();
+    const s = settle(params).state;
+    const after = advance(
+      params,
+      { ...s, actions: [{ id: 1, kind: 'blood', remainingMl: 600, mlPerMin: 25, doseMg: 0, givenAtT: s.t }] },
+      noInfusions(),
+      60 * 40,
+    );
+    return evaluate(params, after);
+  };
+
+  it('the vasoconstrictor wins on pressure by about 30 mmHg', () => {
+    expect(pressor().haemo.map).toBeGreaterThan(110);
+    expect(transfused().haemo.map).toBeLessThan(90);
+    expect(pressor().haemo.map - transfused().haemo.map).toBeGreaterThan(20);
+  });
+
+  it('and loses on every number that is about oxygen', () => {
+    const base = evaluate(p(), settle(p()).state);
+    expect(base.haemo.do2).toBeCloseTo(417, -1);
+    expect(transfused().haemo.do2, 'two units').toBeGreaterThan(pressor().haemo.do2);
+    expect(transfused().haemo.svo2 * 100).toBeGreaterThan(pressor().haemo.svo2 * 100 + 5);
+    // The experiment's arithmetic: one unit buys more delivery than 0.3 mcg/kg/min does.
+    const perUnit = (transfused().haemo.do2 - base.haemo.do2) / 2;
+    expect(perUnit).toBeGreaterThan(pressor().haemo.do2 - base.haemo.do2);
+  });
+
+  it('and the lactate falls with the blood and rises with the drug', () => {
+    const base = evaluate(p(), settle(p()).state).haemo.lactate;
+    expect(transfused().haemo.lactate, 'blood').toBeLessThan(base);
+    expect(pressor().haemo.lactate, 'drug').toBeGreaterThan(base);
+  });
+});
