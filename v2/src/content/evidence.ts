@@ -152,17 +152,22 @@ export const TRIALS: TrialCard[] = [
   {
     refId: 'leopold2018',
     drugs: ['epinephrine'],
-    design: 'Individual patient data meta-analysis of 14 cohorts; 2583 patients.',
-    population: 'Adults with cardiogenic shock.',
+    design:
+      'Individual patient data meta-analysis of fourteen published cohorts and two unpublished data sets; 2583 patients.',
+    population:
+      'Adults with non-surgical cardiogenic shock treated with inotropes or vasopressors. Across the cohorts, 37 per cent received epinephrine and short-term mortality was 49 per cent.',
     intervention: 'Epinephrine as part of the vasoactive regimen.',
     comparator: 'Other vasoactive regimens.',
     primaryOutcome: 'Short-term mortality.',
     findings: [
-      'Epinephrine use was associated with higher short-term mortality, consistently across the analyses the authors performed, including a propensity-matched analysis.',
+      'The risk of death was higher in the epinephrine-treated patients: odds ratio 3.3 (95% CI 2.8–3.9) against patients given other regimens.',
+      'Adjustment did not remove it. In the 1227 epinephrine-treated patients the adjusted odds ratio was 4.7 (95% CI 3.4–6.4), and after propensity-score matching, in two sets of 338 patients, 4.2 (95% CI 3.0–6.0).',
+      'The authors summarise this as a roughly threefold increase in the risk of death.',
     ],
     limitations: [
-      'Observational data throughout. Patients given epinephrine are sicker, and confounding by indication cannot be removed by statistical adjustment.',
+      'Observational data throughout. Patients given epinephrine are sicker, and confounding by indication cannot be removed by statistical adjustment. The size of the association here — an adjusted odds ratio larger than the unadjusted one — is itself a sign of how much the groups differ.',
       'Cohorts differed in era, setting and co-interventions.',
+      'A correction was published after the paper, because the outcome for one of the contributing cohorts had been coded wrongly in the original. The figures above are those of the original article; read it alongside the correction, which is linked with the reference.',
     ],
     whatItEstablishes:
       'That epinephrine use in cardiogenic shock is associated with worse short-term survival in observational data, which agrees in direction with the small randomised evidence.',
@@ -225,7 +230,8 @@ export const TRIALS: TrialCard[] = [
     comparator: 'Norepinephrine as the initial vasopressor.',
     primaryOutcome: 'Cardiopulmonary and global oxygen-transport variables over 12 hours.',
     findings: [
-      'Phenylephrine and norepinephrine produced comparable haemodynamic and oxygen-transport variables in this small, selected group.',
+      'Sixteen patients per arm, each titrated to a mean arterial pressure of 65 to 75 mmHg, measured at baseline and at 12 hours by right heart catheter, thermodye dilution, gastric tonometry, creatinine clearance and troponin.',
+      'The result is a null one, and the paper reports it without figures: no differences were found in any of the parameters investigated.',
       'The authors concluded that phenylephrine does not appear to impair cardiac or renal performance in this setting, while noting the small sample.',
     ],
     limitations: [
@@ -248,8 +254,10 @@ export const TRIALS: TrialCard[] = [
     comparator: 'Norepinephrine plus dobutamine.',
     primaryOutcome: 'Haemodynamics, lactate metabolism and gastric tonometry.',
     findings: [
-      'Both regimens improved the systemic haemodynamics comparably.',
-      'Epinephrine was associated with a rise in lactate and a fall in gastric intramucosal pH, both of which resolved when it was replaced by norepinephrine plus dobutamine.',
+      'Both regimens met the haemodynamic goal in every patient, and no statistical difference was found between them on any systemic haemodynamic measurement.',
+      'The two separated on metabolism instead. At 6 hours lactate had risen on epinephrine, from 3.1 ± 1.5 to 5.9 ± 1.0 mmol/L (p < 0.01), and fallen on norepinephrine plus dobutamine, from 3.1 ± 1.5 to 2.7 ± 1.0. The lactate/pyruvate ratio rose from 15.5 ± 5.4 to 21 ± 5.8 on epinephrine (p < 0.01) and did not move on the comparator.',
+      'The gut told the same story: gastric mucosal pH fell on epinephrine from 7.29 ± 0.11 to 7.16 ± 0.07 and the carbon dioxide gap widened from 10 ± 2.7 to 14 ± 2.7 mmHg, while on norepinephrine plus dobutamine both normalised within 6 hours (p < 0.01).',
+      'These changes were transient. They returned to normal by 24 hours with the epinephrine still running, rather than because it was stopped — this was a parallel randomised comparison, not a crossover.',
     ],
     limitations: [
       'Thirty patients, and the outcomes are physiological rather than clinical.',

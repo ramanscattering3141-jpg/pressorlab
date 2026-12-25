@@ -100,6 +100,31 @@ describe('trials and guidelines', () => {
     }
   });
 
+  // The Léopold meta-analysis once said only that epinephrine "was associated with higher
+  // short-term mortality, consistently across the analyses the authors performed" — a direction
+  // with no magnitude, where every other card quoted its effect size. A reader cannot weigh a
+  // finding they are given no number for, and a summary with no number in it is the shape a
+  // half-remembered one takes.
+  //
+  // This caught Morelli as well, where the answer was not an effect size: that paper's entire
+  // published result is "no differences were found in any of the investigated parameters", with no
+  // figures at all. The numbers that matter for a null are how small it was and what it measured,
+  // so those are what its card now gives. Nothing was invented to satisfy the check.
+  it('quote numbers for their findings, not only directions', () => {
+    for (const t of TRIALS) {
+      const numeric = t.findings.filter((f) => /\d/.test(f));
+      expect(numeric.length, `${t.refId}: findings that quote a figure`).toBeGreaterThan(0);
+    }
+  });
+
+  // Every design line says how many patients were studied, because the size of a trial is the
+  // first thing that decides how much weight its result carries.
+  it('say how many patients each trial studied', () => {
+    for (const t of TRIALS) {
+      expect(t.design, `${t.refId}: design names a patient count`).toMatch(/\d{2,}\s*(patients|participants)/);
+    }
+  });
+
   it('only point randomised-trial cards at references marked as trials', () => {
     for (const t of TRIALS) {
       expect(['rct', 'meta-analysis', 'physiology', 'pharmacology'], t.refId).toContain(ref(t.refId).kind);
