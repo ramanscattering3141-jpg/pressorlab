@@ -216,6 +216,104 @@ export const SCENARIOS: Scenario[] = [
   },
 
   {
+    id: 'anaphylaxis',
+    title: 'Anaphylactic shock',
+    oneLine: 'Distributive shock where the pressure and the flow disagree, and the drug that fixes it is the one with every receptor.',
+    presentation: [
+      'A 31-year-old woman collapses twenty minutes after the first dose of an intravenous antibiotic on the ward.',
+      'She is flushed and wheezing, with swelling of the lips and an urticarial rash over the trunk.',
+      'Intramuscular adrenaline has been given once and the team has called for help.',
+    ],
+    bedside: [
+      'Flushed and warm peripherally, with a urticarial rash and angio-oedema of the lips',
+      'Audible wheeze; saturations 88 per cent on 15 litres',
+      'Pulse thready at 150-odd, blood pressure unrecordable at the wrist',
+      'Jugular venous pressure not visible with the patient flat',
+    ],
+    params: base({
+      arterialTone: 0.4,
+      venousCapacitance: 1.3,
+      bloodVolumeL: 4.8,
+      intrinsicHeartRate: 95,
+      vo2: 320,
+      sao2: 0.88,
+      lactateProduction: 2.2,
+      lactateClearance: 0.75,
+    }),
+    problem:
+      'Two problems at once, and they need opposite things said about them. The arterioles have let go, so the resistance is less than half of normal; and the veins have let go as well, so the volume that was generating pressure is now sitting in them doing nothing. The cardiac output is high and the patient is still shocked.',
+    explore: ['epinephrine', 'norepinephrine', 'phenylephrine'],
+    experiments: [
+      'Start adrenaline at 0.01 mcg/kg/min and read the resistance rather than the pressure. The mean pressure does not move at all, the cardiac output goes from about 5.5 to 5.7 L/min, and the systemic vascular resistance falls, from roughly 648 to 622. At the bottom of its range adrenaline is a vasodilator, which is the opposite of what it was reached for.',
+      'Climb it and watch two things at once. By 0.08 mcg/kg/min the oxygen delivery has gone from about 912 to 1195 mL/min — and the rhythm has gone, within a minute or two, somewhere above 0.03. That is not a quirk of this patient: an adrenaline infusion in this model is arrhythmogenic in everyone, the healthy adult included. It is the cost the drug actually carries, shown rather than described.',
+      'Now put up phenylephrine at 200 mcg/min and noradrenaline at 0.2 mcg/kg/min in turn, and compare them at the pressure rather than the dose. Phenylephrine reaches a mean pressure of about 82 and delivers roughly 1053 mL/min of oxygen; noradrenaline reaches 77 — five mmHg less — and delivers about 1161. The better-looking number is the worse patient.',
+      'Look at what phenylephrine did to the right side while it was doing that. The central venous pressure goes from about 1.3 to 5.6, the wedge from 3 to 10, and the right ventricular end-diastolic volume from 83 to 134 mL. It bought the pressure by loading a ventricle nobody was worried about.',
+      'Watch the central venous pressure throughout. It starts near 1 mmHg, which is what an empty venous system looks like, and every vasoconstrictor here raises it by squeezing blood out of the veins rather than by adding any.',
+    ],
+    debrief: [
+      'The resistance is the headline and the capacitance is the reason it does not respond to a pressor alone. Mean systemic filling pressure is what drives venous return, and in this patient the blood is in the veins at a pressure too low to push it anywhere. That is why fluid matters here and why a drug that constricts veins as well as arterioles does better than one that only constricts arterioles.',
+      'Adrenaline is the drug for this because it is the drug with every receptor, and the simulator shows two of the three. α₁ restores the resistance, β₁ adds the output. The third — β₂ bronchodilation — is the one that is doing the most for the patient in front of you, and this model has no airway, so it cannot show it at all. Read the wheeze on the page and not on the screen.',
+      'The β₂ limb does appear, but in the vessels, and it is why low-dose adrenaline lowers the resistance before it raises it. A dose of adrenaline cannot be discussed without saying which dose, and in anaphylaxis the answer is that you keep going.',
+      'Compare the drugs at the same mean arterial pressure rather than at the same dose. Phenylephrine wins the monitor and loses the patient: a higher pressure than noradrenaline, about ten per cent less oxygen delivered, and a right ventricle it has filled on the way.',
+      'The arrhythmia this case will show you is real and is also a limit of the model. Adrenaline is arrhythmogenic, and a simulator that let you run it without a cost would be teaching something false. But the index that fires it here depends on β₁ occupancy and heart rate and nothing else — not on potassium, not on magnesium, not on how acidotic the patient is, and not on whether the adrenaline was given as a titrated infusion or a bolus. Read it as a reminder that the drug has a price, not as a prediction that this patient will fibrillate.',
+    ],
+    targets: {
+      map: 65,
+      rationale:
+        'A mean arterial pressure of 65 is a reasonable place to stop climbing, but it is the least interesting number here. What you are actually treating is an airway and a capacitance, neither of which this model shows you: the first because it has no airway, the second because the monitor has no channel for it. Watch the oxygen delivery and the central venous pressure for the second, and the patient for the first.',
+    },
+    refs: ['dribin2025', 'ssc2026'],
+  },
+  {
+    id: 'embolism',
+    title: 'Obstructive shock: acute pulmonary embolism',
+    oneLine: 'A right ventricle meeting a resistance it has had no time to prepare for, and a left ventricle with nothing to pump.',
+    presentation: [
+      'A 58-year-old man, ten days after a hemicolectomy, becomes acutely breathless and collapses on standing.',
+      'A CT pulmonary angiogram shows a large central clot burden with a dilated right ventricle.',
+      'He is on 15 litres of oxygen and the team is discussing thrombolysis.',
+    ],
+    bedside: [
+      'Distressed, tachypnoeic at 34, saturations 84 per cent on 15 litres',
+      'Jugular venous pressure raised to the earlobe; peripheries cool',
+      'Echocardiogram: dilated, poorly contracting right ventricle; small, underfilled left ventricle',
+      'The right ventricle has had no time to hypertrophy, because the clot arrived this morning',
+    ],
+    params: base({
+      pulmonaryTone: 5.8,
+      rvContractility: 0.45,
+      bloodVolumeL: 5.5,
+      intrinsicHeartRate: 100,
+      vo2: 295,
+      sao2: 0.84,
+      lactateProduction: 1.8,
+      lactateClearance: 0.85,
+    }),
+    problem:
+      'The obstruction is mechanical and it is fixed. Everything downstream of it is starved and everything upstream of it is congested, and no receptor in this model can dissolve a clot.',
+    explore: ['norepinephrine', 'vasopressin', 'dobutamine', 'milrinone'],
+    experiments: [
+      'Read the two filling pressures against each other before you do anything. The central venous pressure is about 10.5 and the wedge is about 2. That gap is the whole diagnosis: the right side is congested and the left side is empty, and they are the same circulation.',
+      'Give noradrenaline and climb it to 0.5 mcg/kg/min. The mean pressure goes from about 71 to 103 and the cardiac output from 3.46 to 3.73 L/min — a third of the pressure gain, in proportion. Meanwhile the pulmonary vascular resistance goes from 742 to 1402, the central venous pressure from 10.5 to 15, and the right ventricle dilates from 146 to 169 mL. Most of that pressure was bought by loading the ventricle that is failing.',
+      'Try vasopressin at 0.03 units/min and watch the pulmonary resistance specifically. The mean pressure reaches about 87 and the pulmonary vascular resistance does not move at all — 742 before and 742 after — because V₁ₐ has no pulmonary limb in this model. That is the argument for vasopressin in this patient, and it is a narrow one: it buys coronary perfusion for the right ventricle without adding to what the right ventricle is working against.',
+      'Now add dobutamine at 5 mcg/kg/min. The output goes to about 4.8 L/min, the central venous pressure falls from 10.5 to 7.1, the right ventricle comes down from 146 to 135 mL, the mixed venous saturation goes from 39 to 51 per cent and the oxygen delivery from 546 to 761 mL/min. Inotropy is the only thing on this screen that moves oxygen.',
+      'The experiment the simulator will not let you run is the one that works. Nothing here dissolves the clot.',
+    ],
+    debrief: [
+      'A high central venous pressure and a low wedge, together, mean the obstruction is between them. This is the pattern that separates obstructive shock from every other kind, and it is the reason the reflex to give fluid is wrong here: the left ventricle is empty, but filling it means pushing more volume into a right ventricle that is already dilated and already pushing the septum across.',
+      'The right ventricle is not failing because it is weak. It is failing because it was normal this morning and is now meeting a resistance that a chronically hypertrophied ventricle would tolerate. That is why this case looks like the right ventricular failure case on the monitor and does not behave like it: there the pulmonary tone is high and the ventricle has adapted, here it is higher and the ventricle has not.',
+      'Vasopressors here are a holding measure with a specific physiological job: keep the aortic pressure above the right ventricular pressure so the right coronary artery keeps flowing. Choose one that does not raise the pulmonary resistance while it does so, which is the single clearest argument vasopressin has in this simulator.',
+      'What the model cannot show you is the treatment. Thrombolysis, embolectomy and extracorporeal support act on the obstruction, and this is a model of a circulation and six infusions. Everything you can do here buys time for something that happens off the screen.',
+    ],
+    targets: {
+      map: 70,
+      cardiacIndex: 2.2,
+      rationale:
+        'A higher mean pressure than the septic target, and for a different reason: the right coronary artery is perfused by the gradient between the aorta and a right ventricle whose pressure is now high, so a pressure that would be adequate elsewhere starves it here. Titrate to a mean pressure that keeps that gradient open and to a cardiac index and mixed venous saturation that are rising, and do not mistake any of it for treatment.',
+    },
+    refs: ['escPe2019', 'hollenberg2011'],
+  },
+  {
     id: 'haemorrhage',
     title: 'Haemorrhagic shock',
     oneLine: 'What a vasoconstrictor can and cannot do when the problem is that there is not enough blood.',

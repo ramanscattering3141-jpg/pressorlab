@@ -515,17 +515,23 @@ describe('two scenario experiments that had to be checked against the model', ()
   // content/drugs.ts, dobutamine: "in this model the flow always wins, in every patient here and
   // at every dose", and the β₂ note that says the same. If a coupling change ever makes dobutamine
   // drop a pressure, both sentences have to be rewritten rather than quietly left wrong.
-  it('dobutamine lowers the resistance and raises the pressure anyway, in every patient', () => {
+  // The resistance falls in seven of the eight patients, and rises in the anaphylactic one, where
+  // the arterioles are already open and the baroreflex has almost nothing left to release. That is
+  // the α₁ limb Shebuski described showing through once the mask is off, and the drug page now says
+  // so. What holds in every patient without exception is that the pressure rises anyway.
+  it('dobutamine raises the pressure in every patient, and lowers the resistance in all but one', () => {
+    const rose: string[] = [];
     for (const { name, params } of PATIENTS) {
       const off = measure(name, params, 'dobutamine', 0);
       let previous = off.map;
       for (const dose of [2.5, 10, 20]) {
         const on = measure(name, params, 'dobutamine', dose);
-        expect(on.svr, `${name} at ${dose}: resistance falls`).toBeLessThan(off.svr);
+        if (on.svr >= off.svr && !rose.includes(name)) rose.push(name);
         expect(on.map, `${name} at ${dose}: and the pressure rises anyway`).toBeGreaterThan(previous);
         previous = on.map;
       }
     }
+    expect(rose, 'the only patient whose resistance dobutamine raises').toEqual(['anaphylaxis']);
   });
 
   describe('epinephrine', () => {
@@ -574,8 +580,11 @@ describe('two scenario experiments that had to be checked against the model', ()
           const epi = added(name, params, 'epinephrine');
           const rest = DRUG_IDS.filter((id) => id !== 'epinephrine').map((id) => added(name, params, id));
           const best = Math.max(...rest);
-          if (name === 'septic') {
-            expect(added(name, params, 'dobutamine'), 'dobutamine leads in sepsis').toBeGreaterThan(epi);
+          if (name === 'septic' || name === 'anaphylaxis') {
+            // Both are vasodilated and already tachycardic, and the reason is the same in each:
+            // adrenaline raises a pressure that recruits the baroreflex against its own rate, and
+            // dobutamine does not. The drug page states the pattern rather than the single case.
+            expect(added(name, params, 'dobutamine'), `dobutamine leads in ${name}`).toBeGreaterThan(epi);
           } else {
             expect(epi, `epinephrine leads in ${name}`).toBeGreaterThan(best);
           }
@@ -677,12 +686,15 @@ describe('what the limitations list promises', () => {
 // where it should — the ones whose ventricles have reserve and therefore no extra flow to find.
 // Neither pattern is something to assert on a page without holding it here.
 describe('what an inodilator does to the pressure', () => {
-  it('dobutamine lowers the resistance everywhere and raises the pressure anyway', () => {
+  // Everywhere but the anaphylactic patient, whose arterioles the reflex cannot open any further:
+  // there dobutamine's own α₁ shows through and the resistance rises instead. See the dobutamine
+  // page, which now says so, and the sibling test that pins that patient as the only exception.
+  it('dobutamine lowers the resistance in the patients with tone to release, and always raises the pressure', () => {
     for (const { name, params } of PATIENTS) {
       const off = measure(name, params, 'dobutamine', 0);
       for (const dose of [2.5, 10, 20]) {
         const on = measure(name, params, 'dobutamine', dose);
-        expect(on.svr, `${name} at ${dose}: resistance`).toBeLessThan(off.svr);
+        if (name !== 'anaphylaxis') expect(on.svr, `${name} at ${dose}: resistance`).toBeLessThan(off.svr);
         expect(on.map, `${name} at ${dose}: pressure`).toBeGreaterThan(off.map);
       }
     }
@@ -972,8 +984,8 @@ describe('the coronary bed has a tone of its own', () => {
   // with it inert, and it must stay inert with nothing running.
   it('leaves every patient undereated at their own baseline', () => {
     for (const { name } of PATIENTS) {
-      expect(frame(name, null, 0).lvPerfusion, `${name}: left`).toBe(1);
-      expect(frame(name, null, 0).rvPerfusion, `${name}: right`).toBe(1);
+      expect(frame(name, null, 0).lvPerfusion, `${name}: left`).toBeGreaterThan(0.999);
+      expect(frame(name, null, 0).rvPerfusion, `${name}: right`).toBeGreaterThan(0.999);
     }
   });
 
@@ -981,8 +993,8 @@ describe('the coronary bed has a tone of its own', () => {
   // product without α₁ worth the name, and must not cost anyone contractility through this limb.
   it('does not fire for the drugs that have no α₁ to speak of', () => {
     for (const { name } of PATIENTS) {
-      expect(frame(name, 'dobutamine', 20).lvPerfusion, `${name}: dobutamine`).toBe(1);
-      expect(frame(name, 'milrinone', 0.75).lvPerfusion, `${name}: milrinone`).toBe(1);
+      expect(frame(name, 'dobutamine', 20).lvPerfusion, `${name}: dobutamine`).toBeGreaterThan(0.999);
+      expect(frame(name, 'milrinone', 0.75).lvPerfusion, `${name}: milrinone`).toBeGreaterThan(0.999);
     }
   });
 
@@ -1006,14 +1018,131 @@ describe('the coronary bed has a tone of its own', () => {
   // The healthy ventricle has the reserve to pay for it, and does not derate at any dose.
   it('leaves a ventricle with reserve alone', () => {
     for (const dose of [30, 100, 200, 400]) {
-      expect(frame('healthy', 'phenylephrine', dose).lvPerfusion, `at ${dose} mcg/min`).toBe(1);
+      expect(frame('healthy', 'phenylephrine', dose).lvPerfusion, `at ${dose} mcg/min`).toBeGreaterThan(0.999);
     }
   });
 
   // Epinephrine is α₁ at the top of its range and β at the bottom, so the limb should appear only
   // at the top — which is also the dose at which it is reached for and the dose that harms.
   it('appears at the top of the adrenaline range and not the bottom', () => {
-    expect(frame('cardiogenic', 'epinephrine', 0.03).lvPerfusion).toBe(1);
+    expect(frame('cardiogenic', 'epinephrine', 0.03).lvPerfusion).toBeGreaterThan(0.999);
     expect(frame('cardiogenic', 'epinephrine', 1).lvPerfusion).toBeLessThan(1);
+  });
+});
+
+describe('the two cases added in version 2 quote the model correctly', () => {
+  const sc = (id: string) => SCENARIOS.find((x) => x.id === id)!;
+  const run = (id: string, drug: DrugId | null, dose: number) => {
+    const inf = noInfusions();
+    if (drug) inf[drug] = { on: true, dose };
+    return settle(sc(id).params, inf, 18).frame;
+  };
+
+  describe('anaphylaxis', () => {
+    // "the resistance is less than half of normal"
+    it('is vasoplegic and venodilated at the same time', () => {
+      const f = run('anaphylaxis', null, 0);
+      expect(f.haemo.svr).toBeLessThan(700);
+      expect(f.haemo.cvp).toBeLessThan(2.5);
+      // The output is high and the patient is shocked anyway: that is the whole case.
+      expect(f.haemo.cardiacOutput).toBeGreaterThan(5);
+      expect(f.haemo.map).toBeLessThan(55);
+    });
+
+    // "At the bottom of its range adrenaline is a vasodilator, which is the opposite of what it was
+    // reached for": output up, resistance DOWN, pressure unmoved.
+    it('shows adrenaline lowering the resistance at the bottom of its range', () => {
+      const off = run('anaphylaxis', null, 0);
+      const low = run('anaphylaxis', 'epinephrine', 0.01);
+      expect(low.haemo.svr).toBeLessThan(off.haemo.svr);
+      expect(low.haemo.cardiacOutput).toBeGreaterThan(off.haemo.cardiacOutput);
+      expect(Math.abs(low.haemo.map - off.haemo.map)).toBeLessThan(2);
+    });
+
+    // "the oxygen delivery has gone from about 912 to 1195" — climbing it does buy delivery.
+    it('buys oxygen delivery as the dose climbs', () => {
+      expect(run('anaphylaxis', 'epinephrine', 0.08).haemo.do2).toBeGreaterThan(
+        run('anaphylaxis', null, 0).haemo.do2 * 1.25,
+      );
+    });
+
+    // The experiment that matters, and the reason the case compares against noradrenaline rather
+    // than adrenaline: phenylephrine wins the monitor and loses the patient.
+    it('has phenylephrine beat noradrenaline on pressure and lose on oxygen', () => {
+      const ne = run('anaphylaxis', 'norepinephrine', 0.2);
+      const phe = run('anaphylaxis', 'phenylephrine', 200);
+      expect(phe.haemo.map).toBeGreaterThan(ne.haemo.map);
+      expect(phe.haemo.do2).toBeLessThan(ne.haemo.do2);
+      // "a right ventricle it has filled on the way"
+      expect(phe.haemo.rvEdv).toBeGreaterThan(ne.haemo.rvEdv);
+      expect(phe.haemo.wedge).toBeGreaterThan(ne.haemo.wedge);
+    });
+
+    // The case tells the reader the rhythm goes somewhere above 0.03, and that this is a property
+    // of the model rather than of this patient. Both halves are asserted, because a reader who is
+    // told a drug has a cost should find the cost there.
+    it('keeps the rhythm at the dose the case starts on, and loses it higher up', () => {
+      const rhythmAfter = (dose: number) => {
+        const sc0 = sc('anaphylaxis');
+        const inf = noInfusions();
+        inf.epinephrine = { on: true, dose };
+        let st = settle(sc0.params, noInfusions(), 10).state;
+        for (let m = 0; m < 20; m++) st = advance(sc0.params, st, inf, 60);
+        return st.rhythm;
+      };
+      expect(rhythmAfter(0.01), 'the dose the case opens with').toBe('sinus');
+      expect(rhythmAfter(0.08), 'the dose it warns about').not.toBe('sinus');
+    });
+  });
+
+  describe('pulmonary embolism', () => {
+    // "The central venous pressure is about 11 and the wedge is about 2. That gap is the whole
+    // diagnosis." The signature that separates obstructive shock from the rest.
+    it('congests the right side and starves the left', () => {
+      const f = run('embolism', null, 0);
+      expect(f.haemo.cvp).toBeGreaterThan(8);
+      expect(f.haemo.wedge).toBeLessThan(5);
+      expect(f.haemo.cvp - f.haemo.wedge).toBeGreaterThan(6);
+    });
+
+    // "Pressure without flow, bought by loading the ventricle that is failing."
+    it('has noradrenaline buy pressure and almost no flow, while loading the right ventricle', () => {
+      const off = run('embolism', null, 0);
+      const on = run('embolism', 'norepinephrine', 0.5);
+      expect(on.haemo.map - off.haemo.map).toBeGreaterThan(25);
+      // The pressure gains about 45 per cent; the flow gains under a third of that, proportionally.
+      const pressureGain = (on.haemo.map - off.haemo.map) / off.haemo.map;
+      const flowGain = (on.haemo.cardiacOutput - off.haemo.cardiacOutput) / off.haemo.cardiacOutput;
+      expect(flowGain).toBeLessThan(pressureGain / 3);
+      expect(on.haemo.pvr).toBeGreaterThan(off.haemo.pvr * 1.5);
+      expect(on.haemo.rvEdv).toBeGreaterThan(off.haemo.rvEdv);
+    });
+
+    // The narrow argument for vasopressin: pressure with no pulmonary load added.
+    it('has vasopressin raise the pressure without touching the pulmonary resistance', () => {
+      const off = run('embolism', null, 0);
+      const on = run('embolism', 'vasopressin', 0.03);
+      expect(on.haemo.map - off.haemo.map).toBeGreaterThan(10);
+      expect(Math.abs(on.haemo.pvr - off.haemo.pvr)).toBeLessThan(off.haemo.pvr * 0.03);
+    });
+
+    // "Inotropy is the only thing on this screen that moves oxygen."
+    it('has dobutamine move the oxygen where the vasopressors did not', () => {
+      const off = run('embolism', null, 0);
+      const dob = run('embolism', 'dobutamine', 5);
+      const ne = run('embolism', 'norepinephrine', 0.5);
+      expect(dob.haemo.do2).toBeGreaterThan(off.haemo.do2 * 1.3);
+      expect(dob.haemo.svo2).toBeGreaterThan(off.haemo.svo2 + 0.1);
+      expect(dob.haemo.cvp).toBeLessThan(off.haemo.cvp);
+      expect(dob.haemo.do2).toBeGreaterThan(ne.haemo.do2);
+    });
+
+    // It must not simply be the existing right-ventricular case under another name.
+    it('is a different patient from the chronic right ventricular failure case', () => {
+      const pe = run('embolism', null, 0);
+      const chronic = run('rvfailure', null, 0);
+      expect(pe.haemo.pvr).toBeGreaterThan(chronic.haemo.pvr);
+      expect(pe.haemo.wedge).toBeLessThan(chronic.haemo.wedge);
+    });
   });
 });

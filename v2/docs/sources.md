@@ -16,7 +16,7 @@ The receptor parameters in the next section are **not** measured receptor affini
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 58 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 60 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -43,6 +43,8 @@ Every reference the laboratory cites, 58 in all. Each was looked up on PubMed �
 | `magnani1977` | pharmacology | Magnani B, Ambrosioni E, Branzi A, Picchio F, Capitanucci P Haemodynamic effects of dobutamine in patients with coronary artery disease. J Int Med Res 1977;5(1):10-7. | [838109](https://pubmed.ncbi.nlm.nih.gov/838109/) | [10.1177/030006057700500102](https://doi.org/10.1177/030006057700500102) | — |
 | `colucci1989` | pharmacology | Colucci WS Myocardial and vascular actions of milrinone. Eur Heart J 1989;10 Suppl C:32-8. | [2680495](https://pubmed.ncbi.nlm.nih.gov/2680495/) | [10.1093/eurheartj/10.suppl_c.32](https://doi.org/10.1093/eurheartj/10.suppl_c.32) | — |
 | `shebuski1987` | pharmacology | Shebuski RJ, Fujita T, Ruffolo RR Interaction of dopamine, (±)-dobutamine and the (−)-enantiomer of dobutamine with alpha- and beta-adrenoceptors in the pulmonary circulation of the dog. Pharmacology 1987;34(4):201-12. | [3037572](https://pubmed.ncbi.nlm.nih.gov/3037572/) | [10.1159/000138270](https://doi.org/10.1159/000138270) | — |
+| `escPe2019` | guideline | Konstantinides SV, Meyer G, Becattini C, et al. 2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism developed in collaboration with the European Respiratory Society (ERS). Eur Heart J 2020;41(4):543-603. | [31504429](https://pubmed.ncbi.nlm.nih.gov/31504429/) | [10.1093/eurheartj/ehz405](https://doi.org/10.1093/eurheartj/ehz405) | — |
+| `dribin2025` | guideline | Dribin TE, Muraro A, Camargo CA, et al. Anaphylaxis definition, overview, and clinical support tool: 2024 consensus report — a GA²LEN project. J Allergy Clin Immunol 2025;156(2):406-417.e6. | [39880313](https://pubmed.ncbi.nlm.nih.gov/39880313/) | [10.1016/j.jaci.2025.01.021](https://doi.org/10.1016/j.jaci.2025.01.021) | — |
 | `heusch1990` | physiology | Heusch G Alpha-adrenergic mechanisms in myocardial ischemia. Circulation 1990;81(1):1-13. | [1967557](https://pubmed.ncbi.nlm.nih.gov/1967557/) | [10.1161/01.cir.81.1.1](https://doi.org/10.1161/01.cir.81.1.1) | — |
 | `doddo1996` | physiology | Dodd-o JM, Gwirtz PA Coronary alpha 1-adrenergic constrictor tone varies with intensity of exercise. Med Sci Sports Exerc 1996;28(1):62-71. | [8775356](https://pubmed.ncbi.nlm.nih.gov/8775356/) | [10.1097/00005768-199601000-00015](https://doi.org/10.1097/00005768-199601000-00015) | — |
 | `bache1987` | physiology | Bache RJ, Dai XZ, Herzog CA, Schwartz JS Effects of nonselective and selective alpha 1-adrenergic blockade on coronary blood flow during exercise. Circ Res 1987;61(5 Pt 2):II36-41. | [2822283](https://pubmed.ncbi.nlm.nih.gov/2822283/) | — | — |
