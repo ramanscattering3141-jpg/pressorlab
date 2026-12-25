@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { PATIENTS, measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
-import { advance, evaluate, noInfusions, renalScaling, settle } from '../src/engine/simulate';
+import { advance, evaluate, noInfusions, renalScaling, settle, totalVolumeMl } from '../src/engine/simulate';
 import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
 
@@ -605,5 +605,46 @@ describe('two scenario experiments that had to be checked against the model', ()
         }
       }
     });
+  });
+});
+
+// Two sentences on pages/model.tsx that are statements about numbers rather than about the code,
+// so they can be held rather than only asserted.
+describe('what the limitations list promises', () => {
+  it('ectopy costs nothing haemodynamically, as the rhythm bullet says', () => {
+    // "the rate stays regular, there is no ventricular arrhythmia, and ectopy itself costs nothing
+    // haemodynamically". Only fibrillation takes the atrial contribution to filling; putting the
+    // same patient in ectopy has to leave every figure where it was.
+    const p = { ...NORMAL };
+    const base = settle(p);
+    const ectopic = evaluate(p, { ...base.state, rhythm: 'ectopy' });
+    for (const k of ['cardiacOutput', 'map', 'strokeVolume', 'cvp', 'wedge'] as const) {
+      expect(ectopic.haemo[k], k).toBeCloseTo(base.frame.haemo[k], 9);
+    }
+  });
+
+  it('and fibrillation does cost something, so the contrast is real', () => {
+    const p = { ...NORMAL };
+    const base = settle(p);
+    const fibrillating = evaluate(p, { ...base.state, rhythm: 'fibrillation' });
+    expect(fibrillating.haemo.strokeVolume).toBeLessThan(base.frame.haemo.strokeVolume);
+  });
+
+  it('a diuretic given to an unperfused kidney does nothing', () => {
+    // The claim the kidney bullet and the engine comment both make. Run the same 40 mg into a
+    // perfused circulation and into one that cannot generate a renal perfusion pressure.
+    const removed = (patch: Partial<typeof NORMAL>) => {
+      const p = { ...NORMAL, ...patch };
+      const s = settle(p).state;
+      const after = advance(
+        p,
+        { ...s, actions: [{ id: 1, kind: 'diuretic', remainingMl: 0, mlPerMin: 0, doseMg: 40, givenAtT: s.t }] },
+        noInfusions(),
+        60 * 60,
+      );
+      return totalVolumeMl(p, s) - totalVolumeMl(p, after);
+    };
+    expect(removed({}), 'a working kidney passes urine').toBeGreaterThan(200);
+    expect(removed({ arterialTone: 0.3, bloodVolumeL: 3.4 }), 'an unperfused one does not').toBeLessThan(1);
   });
 });
