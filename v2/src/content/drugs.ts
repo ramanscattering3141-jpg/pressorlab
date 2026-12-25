@@ -86,7 +86,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'α₁ effects are the Gq–PLC–IP₃ pathway described under norepinephrine.',
     ],
     vascular: [
-      'At low doses β₂-mediated vasodilation in skeletal muscle can lower systemic vascular resistance even as cardiac output rises, so the mean arterial pressure may barely move while flow increases.',
+      'At low doses β₂-mediated vasodilation in skeletal muscle can lower systemic vascular resistance even as cardiac output rises, so the mean arterial pressure may barely move while flow increases. The simulator puts the turn at about 0.1 mcg/kg/min: run it up on the healthy patient and the systemic vascular resistance falls from roughly 1200 to 1015 dyn·s·cm⁻⁵, then climbs past its starting value and keeps going, reaching about 1526 at 1 mcg/kg/min. The same drug is a vasodilator at the bottom of its range and a vasoconstrictor at the top, which is the reason a dose of adrenaline cannot be discussed without saying which dose.',
       'At higher doses α₁ activity dominates and resistance rises.',
       'Venoconstriction at higher doses raises mean systemic filling pressure as norepinephrine does.',
     ],

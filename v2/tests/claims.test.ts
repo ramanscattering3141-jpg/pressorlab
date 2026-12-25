@@ -551,23 +551,38 @@ describe('two scenario experiments that had to be checked against the model', ()
 
     // "Across the five patients it is the strongest chronotrope of the six, except in septic shock,
     // where dobutamine adds more rate."
-    it('is the strongest chronotrope everywhere but in sepsis, where dobutamine is', () => {
-      const added = (name: string, params: PatientParams, id: DrugId) => {
-        const { max } = DRUGS[id].doseRange;
-        const base = measure(name, params, id, 0).hr;
-        return Math.max(...[0.25, 0.5, 1].map((f) => measure(name, params, id, max * f).hr)) - base;
-      };
-      for (const { name, params } of PATIENTS) {
-        const epi = added(name, params, 'epinephrine');
-        const rest = DRUG_IDS.filter((id) => id !== 'epinephrine').map((id) => added(name, params, id));
-        const best = Math.max(...rest);
-        if (name === 'septic') {
-          expect(added(name, params, 'dobutamine'), 'dobutamine leads in sepsis').toBeGreaterThan(epi);
-        } else {
-          expect(epi, `epinephrine leads in ${name}`).toBeGreaterThan(best);
+    // Six patients by six drugs by four doses is a hundred and forty-four settled circulations, and
+    // this one test outgrew the suite's 60-second ceiling as the file around it grew. The work is
+    // the point — the claim is about all six drugs, so narrowing the field to the plausible ones
+    // would be assuming the answer — so it gets its own ceiling rather than a smaller question.
+    // The per-patient results are memoised because the septic branch asks for dobutamine twice.
+    it(
+      'is the strongest chronotrope everywhere but in sepsis, where dobutamine is',
+      () => {
+        const seen = new Map<string, number>();
+        const added = (name: string, params: PatientParams, id: DrugId) => {
+          const key = `${name}|${id}`;
+          const cached = seen.get(key);
+          if (cached !== undefined) return cached;
+          const { max } = DRUGS[id].doseRange;
+          const base = measure(name, params, id, 0).hr;
+          const gain = Math.max(...[0.25, 0.5, 1].map((f) => measure(name, params, id, max * f).hr)) - base;
+          seen.set(key, gain);
+          return gain;
+        };
+        for (const { name, params } of PATIENTS) {
+          const epi = added(name, params, 'epinephrine');
+          const rest = DRUG_IDS.filter((id) => id !== 'epinephrine').map((id) => added(name, params, id));
+          const best = Math.max(...rest);
+          if (name === 'septic') {
+            expect(added(name, params, 'dobutamine'), 'dobutamine leads in sepsis').toBeGreaterThan(epi);
+          } else {
+            expect(epi, `epinephrine leads in ${name}`).toBeGreaterThan(best);
+          }
         }
-      }
-    });
+      },
+      150000,
+    );
   });
 
   // model.tsx and content/drugs.ts both used to say afterload never costs this model flow on the
@@ -898,5 +913,48 @@ describe('dobutamine is a net direct vasoconstrictor, and the studies say that i
       expect(DRUG_CONTENT.dobutamine.refs, id).toContain(id);
       expect(REFS[id], `${id} is a real reference`).toBeDefined();
     }
+  });
+});
+
+// The two signatures a learner arrives expecting to see, both of which the model produces without
+// having been told to: adrenaline changing sign on the vasculature as the dose climbs, and the
+// baroreflex slowing a heart that the drug itself cannot speed up.
+describe('the textbook signatures', () => {
+  const healthy = (drug: DrugId, dose: number) => {
+    const infusions = noInfusions();
+    infusions[drug] = { on: true, dose };
+    return evaluate(NORMAL, advance(NORMAL, settle(NORMAL).state, infusions, 60 * 25));
+  };
+
+  it('adrenaline is a vasodilator at the bottom of its range and a constrictor at the top', () => {
+    const base = healthy('epinephrine', 0).haemo.svr;
+    const nadir = healthy('epinephrine', 0.1).haemo.svr;
+    const top = healthy('epinephrine', 1).haemo.svr;
+    expect(base).toBeCloseTo(1199, -2);
+    expect(nadir, 'the turn is near 0.1').toBeLessThan(base);
+    expect(nadir).toBeCloseTo(1015, -2);
+    expect(top, 'and it crosses back well above where it started').toBeGreaterThan(base * 1.2);
+    // Monotonic the whole way up from the nadir, so the turn is a turn and not a wobble.
+    let previous = nadir;
+    for (const dose of [0.3, 0.6, 1]) {
+      const svr = healthy('epinephrine', dose).haemo.svr;
+      expect(svr, `${dose}`).toBeGreaterThan(previous);
+      previous = svr;
+    }
+  });
+
+  it('phenylephrine slows the heart more than noradrenaline does, at the same pressure', () => {
+    // The phenylephrine page: "Reflex bradycardia is therefore more pronounced than with
+    // norepinephrine." Comparing at matched mean pressure is the only fair way to ask, since the
+    // reflex responds to the pressure and not to the drug.
+    const phenyl = healthy('phenylephrine', 200);
+    const noradrenaline = healthy('norepinephrine', 0.2);
+    expect(phenyl.haemo.map, 'matched within a couple of mmHg').toBeCloseTo(noradrenaline.haemo.map, -0.5);
+    expect(phenyl.haemo.heartRate).toBeLessThan(noradrenaline.haemo.heartRate - 3);
+  });
+
+  it('and vasopressin slows it too, having no β₁ of its own to oppose the reflex', () => {
+    expect(DRUGS.vasopressin.receptors.b1).toBeUndefined();
+    expect(healthy('vasopressin', 0.04).haemo.heartRate).toBeLessThan(healthy('vasopressin', 0).haemo.heartRate - 8);
   });
 });
