@@ -33,6 +33,18 @@ export interface Drug {
   colour: string;
   doseUnit: DoseUnit;
   /**
+   * Whether this drug is charted in mcg/min anywhere, which decides whether the mcg/min display
+   * preference applies to it.
+   *
+   * Noradrenaline and adrenaline are genuinely charted both ways — mcg/min across much of Canada
+   * and the United States, mcg/kg/min elsewhere — so the preference is a real choice for them.
+   * The inotropes are not: dobutamine and milrinone are ordered, charted and reported per
+   * kilogram wherever they are used, and every trial of them reports per kilogram. Showing
+   * "200 mcg/min" for dobutamine to make the toggle look consistent would teach a convention
+   * that does not exist, which is the same reason phenylephrine stays in mcg/min in both modes.
+   */
+  chartedPerMinute?: boolean;
+  /**
    * Educational default dose range; institutions differ, so these are starting points only.
    *
    * `rangeNote` records where a ceiling came from when it is not simply the wide teaching range —
@@ -66,6 +78,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     short: 'NE',
     colour: 'var(--dr-ne)',
     doseUnit: 'mcg/kg/min',
+    chartedPerMinute: true,
     doseRange: { min: 0, max: 2, step: 0.01, typicalStart: 0.05 },
     concentrations: [
       { perMl: 16, label: '16 mcg/mL (4 mg in 250 mL)' },
@@ -95,6 +108,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     short: 'Epi',
     colour: 'var(--dr-epi)',
     doseUnit: 'mcg/kg/min',
+    chartedPerMinute: true,
     doseRange: { min: 0, max: 1, step: 0.01, typicalStart: 0.03 },
     concentrations: [
       { perMl: 16, label: '16 mcg/mL (4 mg in 250 mL)' },

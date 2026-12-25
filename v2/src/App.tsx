@@ -140,9 +140,10 @@ export function App() {
                   onChange={(u) => setDoseUnits(u as DoseUnitPreference)}
                 />
                 <p class="tiny muted" style="margin:0">
-                  Both units are always shown; this chooses which one leads. Vasopressin stays units/min and
-                  phenylephrine stays mcg/min, because that is how they are given. Changing this changes nothing
-                  the patient does.
+                  Both units are always shown; this chooses which one leads, for the two drugs that are
+                  genuinely charted both ways. Noradrenaline and adrenaline follow it. Vasopressin stays
+                  units/h and phenylephrine mcg/min, and dobutamine and milrinone stay mcg/kg/min, because
+                  that is how each of them is given. Changing this changes nothing the patient does.
                 </p>
                 <label class="tiny" style="display:flex; gap:6px; align-items:flex-start">
                   <input

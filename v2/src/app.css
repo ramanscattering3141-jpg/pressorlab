@@ -400,8 +400,12 @@ nav.tabs a[aria-current='page'] {
 /* Pages that are mostly words and tables of words. Wider than `narrow`, because the tables need
  * the room, but short of the 1500 the monitor pages want, so that a paragraph is not stranded
  * against half a screen of nothing. */
+/* A reading page is one column: eyebrow, heading, lead and cards all share a left edge, and the
+   container is only a little wider than the widest of them, so the column sits in the middle of the
+   window instead of against its left edge. A table too wide for it scrolls inside its .scroller,
+   which is what happens on a narrow laptop anyway. */
 .page.reading {
-  max-width: 1180px;
+  max-width: calc(var(--measure) + 108px);
 }
 
 footer.foot {

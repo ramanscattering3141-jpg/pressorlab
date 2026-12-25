@@ -72,10 +72,15 @@ function format(value: number, unit: string): string {
 /**
  * The same delivered dose, written both ways.
  *
- * Two drugs are not weight-based. Phenylephrine is mcg/min in both modes, because that is how it is
- * given; pretending otherwise to make the toggle look consistent would teach a convention that does
- * not exist. Vasopressin the engine holds in units/min, the unit the trials report, but it is
- * charted and ordered in units per hour, so that is the figure the panel leads with.
+ * The mcg/min preference does not reach every drug, because the convention it reflects does not.
+ * Phenylephrine is mcg/min in both modes, because that is how it is given; pretending otherwise to
+ * make the toggle look consistent would teach a convention that does not exist. The same argument
+ * runs the other way for the inotropes: dobutamine and milrinone are ordered, charted and reported
+ * per kilogram wherever they are used, so they lead with mcg/kg/min whatever the preference says,
+ * and carry the per-minute figure as the second line for the pump arithmetic. Only the drugs
+ * carrying `chartedPerMinute` — noradrenaline and adrenaline, which really are charted both ways —
+ * follow the toggle. Vasopressin the engine holds in units/min, the unit the trials report, but it
+ * is charted and ordered in units per hour, so that is the figure the panel leads with.
  */
 export function doseReadout(drug: Drug, dose: number, weightKg: number, pref: DoseUnitPreference): DoseReadout {
   if (drug.doseUnit === 'units/min') {
@@ -89,7 +94,7 @@ export function doseReadout(drug: Drug, dose: number, weightKg: number, pref: Do
   }
   const perKg = { value: dose, text: format(dose, 'mcg/kg/min'), unit: 'mcg/kg/min' };
   const perMin = { value: dose * weightKg, text: format(dose * weightKg, 'mcg/min'), unit: 'mcg/min' };
-  return pref === 'per-kg-min'
+  return pref === 'per-kg-min' || !drug.chartedPerMinute
     ? { primary: perKg, secondary: perMin }
     : { primary: perMin, secondary: perKg };
 }
@@ -98,7 +103,7 @@ export function doseReadout(drug: Drug, dose: number, weightKg: number, pref: Do
 export function readoutToDose(drug: Drug, entered: number, weightKg: number, pref: DoseUnitPreference): number {
   if (drug.doseUnit === 'units/min') return entered / 60;
   if (drug.doseUnit !== 'mcg/kg/min') return entered;
-  return pref === 'per-kg-min' ? entered : entered / Math.max(1, weightKg);
+  return pref === 'per-kg-min' || !drug.chartedPerMinute ? entered : entered / Math.max(1, weightKg);
 }
 
 /** "8 mcg/min (0.1 mcg/kg/min)" — both units on one line, for the log and the debrief. */

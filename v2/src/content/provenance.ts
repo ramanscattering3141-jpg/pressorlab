@@ -50,7 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Fluid, blood and a loop diuretic are timed actions. Crystalloid leaks back out, red cells stay and carry oxygen, and a diuretic needs a perfused kidney.',
       'A dilated right ventricle leaks through its own tricuspid annulus, so loading it costs forward output and raises the central venous pressure.',
       'Risks become events. Ectopy, atrial fibrillation, digital ischaemia and mesenteric ischaemia each appear at a stated threshold held for a stated time, and each costs something that stays on the screen.',
-      'Dose units can be mcg/min or mcg/kg/min, with the other unit and the pump rate always shown beside the one you chose.',
+      'Dose units can be mcg/min or mcg/kg/min, with the other unit and the pump rate always shown beside the one you chose. The choice reaches noradrenaline and adrenaline, the two that are genuinely charted both ways; the inotropes stay per kilogram and phenylephrine stays per minute, because nowhere gives them the other way.',
       'Every reference was checked against PubMed for errata and retractions; the five that carry corrections now show them.',
       'The interface was rebuilt for a phone first, with a three-stage case page, a contrast and type-size floor that is enforced by a test, and a session that survives a reload.',
     ],

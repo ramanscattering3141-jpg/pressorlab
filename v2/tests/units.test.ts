@@ -179,3 +179,40 @@ describe('nothing on screen speaks the engine’s dose unit', () => {
     }
   });
 });
+
+// The mcg/min preference reflects a charting convention that covers the adrenergic vasopressors
+// and not the inotropes. units.ts states the rule; these hold the display to it.
+describe('the per-minute preference reaches only the drugs it describes', () => {
+  const weight = 80;
+
+  it('follows the preference for noradrenaline and adrenaline', () => {
+    for (const id of ['norepinephrine', 'epinephrine'] as const) {
+      const drug = DRUGS[id];
+      expect(DRUGS[id].chartedPerMinute, `${id} is charted both ways`).toBe(true);
+      expect(doseReadout(drug, 0.1, weight, 'per-min').primary.unit).toBe('mcg/min');
+      expect(doseReadout(drug, 0.1, weight, 'per-kg-min').primary.unit).toBe('mcg/kg/min');
+    }
+  });
+
+  it('leads with mcg/kg/min for the inotropes whatever the preference says', () => {
+    for (const id of ['dobutamine', 'milrinone'] as const) {
+      const drug = DRUGS[id];
+      expect(DRUGS[id].chartedPerMinute, `${id} is not charted per minute anywhere`).toBeUndefined();
+      for (const pref of ['per-min', 'per-kg-min'] as const) {
+        const r = doseReadout(drug, 2.5, weight, pref);
+        expect(r.primary.unit, `${id} under ${pref}`).toBe('mcg/kg/min');
+        expect(r.primary.value).toBeCloseTo(2.5, 6);
+        expect(r.secondary?.unit, 'with the pump arithmetic alongside').toBe('mcg/min');
+      }
+    }
+  });
+
+  it('reads a typed inotrope dose as per kilogram under either preference', () => {
+    for (const pref of ['per-min', 'per-kg-min'] as const) {
+      expect(readoutToDose(DRUGS.dobutamine, 5, weight, pref)).toBeCloseTo(5, 6);
+      expect(readoutToDose(DRUGS.milrinone, 0.375, weight, pref)).toBeCloseTo(0.375, 6);
+    }
+    // And still converts for the two that do follow it.
+    expect(readoutToDose(DRUGS.norepinephrine, 8, weight, 'per-min')).toBeCloseTo(0.1, 6);
+  });
+});
