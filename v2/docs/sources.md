@@ -9,14 +9,14 @@ This is an educational simulator, not a medical device and not a clinical decisi
 Every physiological constant carries one of three labels.
 
 - **measured** (19 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
-- **derived** (9) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
+- **derived** (10) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
 - **assumption** (51) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
 The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe.
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 55 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 58 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -43,6 +43,9 @@ Every reference the laboratory cites, 55 in all. Each was looked up on PubMed �
 | `magnani1977` | pharmacology | Magnani B, Ambrosioni E, Branzi A, Picchio F, Capitanucci P Haemodynamic effects of dobutamine in patients with coronary artery disease. J Int Med Res 1977;5(1):10-7. | [838109](https://pubmed.ncbi.nlm.nih.gov/838109/) | [10.1177/030006057700500102](https://doi.org/10.1177/030006057700500102) | — |
 | `colucci1989` | pharmacology | Colucci WS Myocardial and vascular actions of milrinone. Eur Heart J 1989;10 Suppl C:32-8. | [2680495](https://pubmed.ncbi.nlm.nih.gov/2680495/) | [10.1093/eurheartj/10.suppl_c.32](https://doi.org/10.1093/eurheartj/10.suppl_c.32) | — |
 | `shebuski1987` | pharmacology | Shebuski RJ, Fujita T, Ruffolo RR Interaction of dopamine, (±)-dobutamine and the (−)-enantiomer of dobutamine with alpha- and beta-adrenoceptors in the pulmonary circulation of the dog. Pharmacology 1987;34(4):201-12. | [3037572](https://pubmed.ncbi.nlm.nih.gov/3037572/) | [10.1159/000138270](https://doi.org/10.1159/000138270) | — |
+| `heusch1990` | physiology | Heusch G Alpha-adrenergic mechanisms in myocardial ischemia. Circulation 1990;81(1):1-13. | [1967557](https://pubmed.ncbi.nlm.nih.gov/1967557/) | [10.1161/01.cir.81.1.1](https://doi.org/10.1161/01.cir.81.1.1) | — |
+| `doddo1996` | physiology | Dodd-o JM, Gwirtz PA Coronary alpha 1-adrenergic constrictor tone varies with intensity of exercise. Med Sci Sports Exerc 1996;28(1):62-71. | [8775356](https://pubmed.ncbi.nlm.nih.gov/8775356/) | [10.1097/00005768-199601000-00015](https://doi.org/10.1097/00005768-199601000-00015) | — |
+| `bache1987` | physiology | Bache RJ, Dai XZ, Herzog CA, Schwartz JS Effects of nonselective and selective alpha 1-adrenergic blockade on coronary blood flow during exercise. Circ Res 1987;61(5 Pt 2):II36-41. | [2822283](https://pubmed.ncbi.nlm.nih.gov/2822283/) | — | — |
 | `silke1987` | pharmacology | Silke B, Verma SP, Midtbo KA, Reynolds G, Taylor SH Comparative haemodynamic dose-response effects of dobutamine and amrinone in left ventricular failure complicating acute myocardial infarction. J Cardiovasc Pharmacol 1987;9(1):19-25. | [2434789](https://pubmed.ncbi.nlm.nih.gov/2434789/) | — | — |
 | `magder2016` | review | Magder S Volume and its relationship to cardiac output and venous return. Crit Care 2016;20(1):271. | [27613307](https://pubmed.ncbi.nlm.nih.gov/27613307/) | [10.1186/s13054-016-1438-7](https://doi.org/10.1186/s13054-016-1438-7) | erratum: Erratum. Crit Care 2017;21(1):16 |
 | `suga1974` | physiology | Suga H, Sagawa K, Shoukas AA Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. Circ Res 1974;35(1):117-26. | [4841253](https://pubmed.ncbi.nlm.nih.gov/4841253/) | [10.1161/01.res.35.1.117](https://doi.org/10.1161/01.res.35.1.117) | — |
@@ -157,7 +160,7 @@ Every reference the laboratory cites, 55 in all. Each was looked up on PubMed �
 
 ## 3. Physiological constants
 
-All 79 of them, exactly as the `What the model assumes` panel in the application lists them.
+All 80 of them, exactly as the `What the model assumes` panel in the application lists them.
 
 ### Circulation
 
@@ -219,6 +222,7 @@ Contractility, and myocardial oxygen supply against demand.
 | --- | --- | --- | --- | --- |
 | `lvSupplyDemandRef` | 4.72 | mmHg·s per (beats·mmHg/min ÷ 1000) | derived | Left ventricular supply/demand ratio of the resting healthy adult in this model, measured from it: diastolic pressure minus left atrial pressure, times the diastolic fraction of the cycle, divided by the rate–pressure product in thousands. A test asserts the healthy adult still sits at 1.0 of this reference, so if the circulation is recalibrated this number must move with it. |
 | `rvSupplyDemandRef` | 6.38 | mmHg per (beats·mmHg/min ÷ 1000) | derived | The same ratio for the right ventricle, which is perfused throughout the cycle while its pressures are low: mean arterial pressure minus right atrial pressure, over the rate–pressure product of the pulmonary circulation. Measured from the resting healthy adult in this model. |
+| `referenceLvEdv` | 130 | mL | derived | End-diastolic volume of the resting healthy adult in this model, measured from it. It is the volume at which the wall-stress term in myocardial demand equals 1, so that the reference ratios above are unchanged by that term. If the circulation is recalibrated this number must move with it, and a test asserts the healthy adult still sits at it. |
 | `coronaryReserve` | 0.5 | fraction of the resting supply/demand ratio | assumption | How far below the healthy adult’s resting supply/demand ratio a ventricle goes before contractility suffers. Coronary flow reserve is several-fold in a normal bed, so a heart working harder than at rest is not thereby ischaemic; autoregulation covers it until the reserve is spent. The value was chosen by measurement, not by argument: at 0.65 the untreated cardiogenic patient spiralled to a mean pressure of 40 mmHg with no drug given, because the derating lowers the diastolic pressure that supplies the derating. At 0.5 the loop is a guard rail rather than a routine influence — it fires in profound hypotension and in the right ventricle, and it is inert in the scenarios at their own baselines, which were calibrated without it. Read that as a limitation of the loop, not as a claim that the ratio matters only below half. |
 | `ischaemicExponent` | 0.6 | dimensionless | assumption | How steeply contractility falls as the supply/demand ratio drops below the reference. The existence of the relationship is not in doubt; its steepness in a given patient is not established, and this exponent is a calibration. |
 | `ischaemicFloor` | 0.45 | fraction of baseline contractility | assumption | The most contractility this model will take away from a ventricle through demand ischaemia. A floor keeps the model inside the range it was calibrated over; a real ischaemic arrest has no floor. |

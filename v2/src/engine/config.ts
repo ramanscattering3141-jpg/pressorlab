@@ -373,6 +373,12 @@ export const CARD = {
     'derived',
     'The same ratio for the right ventricle, which is perfused throughout the cycle while its pressures are low: mean arterial pressure minus right atrial pressure, over the rate–pressure product of the pulmonary circulation. Measured from the resting healthy adult in this model.',
   ),
+  referenceLvEdv: d(
+    130,
+    'mL',
+    'derived',
+    'End-diastolic volume of the resting healthy adult in this model, measured from it. It is the volume at which the wall-stress term in myocardial demand equals 1, so that the reference ratios above are unchanged by that term. If the circulation is recalibrated this number must move with it, and a test asserts the healthy adult still sits at it.',
+  ),
   coronaryReserve: d(
     0.5,
     'fraction of the resting supply/demand ratio',

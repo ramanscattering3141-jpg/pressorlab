@@ -203,6 +203,7 @@ describe('solve() is a pure function of its inputs', () => {
       sao2: 0.97,
       shunt: 0,
       atrialKick: 1,
+      coronaryTone: 1,
     };
     const vol = { systemic: 5100, pulmonary: 500 };
     expect(JSON.stringify(solve(eff, vol))).toBe(JSON.stringify(solve(eff, vol)));

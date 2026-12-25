@@ -958,3 +958,62 @@ describe('the textbook signatures', () => {
     expect(healthy('vasopressin', 0.04).haemo.heartRate).toBeLessThan(healthy('vasopressin', 0).haemo.heartRate - 8);
   });
 });
+
+describe('the coronary bed has a tone of its own', () => {
+  const frame = (name: string, id: DrugId | null, dose: number) => {
+    const p = PATIENTS.find((x) => x.name === name)!;
+    const inf = noInfusions();
+    if (id) inf[id] = { on: true, dose };
+    return settle(p.params, inf, 16).frame;
+  };
+
+  // The guard rail the coronaryReserve note warns about: the derating lowers the diastolic pressure
+  // that feeds the derating, so a loop that fires at rest spirals. Every scenario was calibrated
+  // with it inert, and it must stay inert with nothing running.
+  it('leaves every patient undereated at their own baseline', () => {
+    for (const { name } of PATIENTS) {
+      expect(frame(name, null, 0).lvPerfusion, `${name}: left`).toBe(1);
+      expect(frame(name, null, 0).rvPerfusion, `${name}: right`).toBe(1);
+    }
+  });
+
+  // It is a receptor effect, not a pressure effect. Dobutamine and milrinone raise the rate–pressure
+  // product without α₁ worth the name, and must not cost anyone contractility through this limb.
+  it('does not fire for the drugs that have no α₁ to speak of', () => {
+    for (const { name } of PATIENTS) {
+      expect(frame(name, 'dobutamine', 20).lvPerfusion, `${name}: dobutamine`).toBe(1);
+      expect(frame(name, 'milrinone', 0.75).lvPerfusion, `${name}: milrinone`).toBe(1);
+    }
+  });
+
+  // And it costs the myocardium alone. The coronary bed is not the systemic bed, so constricting it
+  // must not move the systemic vascular resistance by so much as a unit.
+  it('does not touch the systemic resistance', () => {
+    const a = measure('mixed', PATIENTS.find((x) => x.name === 'mixed')!.params, 'phenylephrine', 400);
+    expect(a.svr).toBeGreaterThan(1700);
+  });
+
+  // Where it does fire: the patient at a mean pressure of 51, given enough α₁ to constrict a bed
+  // that was already short. This is the afterload-dependent contractility the model page promised
+  // and did not have, and it deepens what phenylephrine costs that ventricle.
+  it('derates the ventricle of the patient who can least afford it', () => {
+    const off = frame('mixed', null, 0);
+    const on = frame('mixed', 'phenylephrine', 200);
+    expect(on.lvPerfusion).toBeLessThan(off.lvPerfusion - 0.01);
+    expect(on.haemo.cardiacOutput).toBeLessThan(off.haemo.cardiacOutput);
+  });
+
+  // The healthy ventricle has the reserve to pay for it, and does not derate at any dose.
+  it('leaves a ventricle with reserve alone', () => {
+    for (const dose of [30, 100, 200, 400]) {
+      expect(frame('healthy', 'phenylephrine', dose).lvPerfusion, `at ${dose} mcg/min`).toBe(1);
+    }
+  });
+
+  // Epinephrine is α₁ at the top of its range and β at the bottom, so the limb should appear only
+  // at the top — which is also the dose at which it is reached for and the dose that harms.
+  it('appears at the top of the adrenaline range and not the bottom', () => {
+    expect(frame('cardiogenic', 'epinephrine', 0.03).lvPerfusion).toBe(1);
+    expect(frame('cardiogenic', 'epinephrine', 1).lvPerfusion).toBeLessThan(1);
+  });
+});

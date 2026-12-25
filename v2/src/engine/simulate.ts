@@ -155,6 +155,7 @@ export function effectiveParams(p: PatientParams, state: SimState, mods: DrugMod
     lvStiffness: p.lvStiffness * mods.stiffness,
     rvStiffness: mods.stiffness,
     arterialTone: p.arterialTone * mods.arterialTone * reflexTone,
+    coronaryTone: mods.coronaryTone,
     pulmonaryTone: p.pulmonaryTone * mods.pulmonaryTone,
     heartRate: Math.min(METAB.maxHeartRate.value, p.intrinsicHeartRate * mods.chronotropy * reflexHr),
     vo2: p.vo2,

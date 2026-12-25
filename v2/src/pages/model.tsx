@@ -252,9 +252,19 @@ export function ModelPage() {
             2.5 while the wedge climbs from 25 to 34. What does not happen on the left is noradrenaline costing
             output. It raises the output at every dose in every case here, cardiogenic shock included, because
             the preload its venoconstriction recruits outweighs the afterload it adds and its β₁ activity adds
-            more on top. What is missing is a ventricle whose contractility falls with the wall stress it works
-            against, beyond the supply-and-demand derating the model already has; with it, the left-sided fall
-            would be steeper than the coupling alone makes it.
+            more on top. Contractility does now fall with the load, by two
+            routes added in version 2. Myocardial demand is wall stress rather than pressure alone — Laplace,
+            so a dilated ventricle costs itself more to beat than a full one at the same pressure — and the
+            coronary bed has α₁ receptors of its own, so an α₁ agonist keeps back some of the diastolic
+            pressure it appears to deliver. Where a ventricle has coronary reserve, neither matters: the
+            healthy patient does not derate at any phenylephrine dose. Where it has none, both do. In the
+            mixed case, at a mean pressure of 51, phenylephrine now takes about five per cent of contractility
+            away and deepens the fall in output; high-dose adrenaline does the same to the cardiogenic
+            ventricle, where the wedge climbs from 33 to 36 and the ventricular–arterial ratio from 1.3 to
+            1.5. What is still missing is the reserve itself: the threshold below which contractility suffers
+            was deliberately calibrated low, so that the loop stays inert at every scenario's own baseline,
+            and the cardiogenic patient at rest sits only just above it. Read the derating as a guard rail
+            that catches the extremes, not as a faithful account of how a failing ventricle meets a load.
           </li>
         </ul>
       </Card>

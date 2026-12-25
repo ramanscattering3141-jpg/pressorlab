@@ -34,6 +34,8 @@ export interface EffectiveParams {
   rvStiffness: number;
   /** Multiplies the reference systemic resistance. */
   arterialTone: number;
+  /** Multiplies coronary resistance. 1 is an unconstricted bed. */
+  coronaryTone: number;
   /** Multiplies the reference pulmonary resistance. */
   pulmonaryTone: number;
   heartRate: number;
@@ -321,13 +323,26 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
   // Myocardial oxygen balance. Supply is the pressure across the coronary bed during the part of
   // the cycle it is open; demand is the rate–pressure product. Both ventricles, both reported.
   const diastolicFraction = Math.max(0.1, 1 - (systolicTime(hr) * hr) / 60);
-  const lvDemand = Math.max(0.5, (hr * systolic) / 1000);
+  // Demand is the rate–pressure product scaled by wall stress rather than by pressure alone.
+  // Laplace gives the stress in the wall of a chamber as pressure times radius over twice the
+  // thickness, and with no wall thickness in this model and radius going as the cube root of
+  // volume, what a dilated ventricle adds over a small one at the same pressure is (V/Vref)^(1/3).
+  // The rate–pressure product is a bedside surrogate that leaves the volume out; this puts it back,
+  // which is the only reason a dilated ventricle costs itself more to beat than a full one does.
+  // At the reference volume the factor is exactly 1, so the reference ratios above are unmoved.
+  const lvWallStress = (lvEdv / CARD.referenceLvEdv.value) ** (1 / 3);
+  const lvDemand = Math.max(0.5, ((hr * systolic) / 1000) * lvWallStress);
+  // Supply is the driving pressure divided by the resistance of the bed it crosses. Until the
+  // coronary tone term existed the resistance was fixed, so a drug that raised the diastolic
+  // pressure handed every bit of that rise to the myocardium; an α₁ agonist constricts the coronary
+  // bed as well, and keeps some of it back.
   const lvSupplyDemand =
-    (Math.max(0, diastolic - wedge) * diastolicFraction) / lvDemand / CARD.lvSupplyDemandRef.value;
+    (Math.max(0, diastolic - wedge) * diastolicFraction) / p.coronaryTone / lvDemand / CARD.lvSupplyDemandRef.value;
   // The right ventricle is perfused through the whole cycle while its pressures stay low, so its
   // driving pressure is mean arterial minus right atrial, and its demand follows pulmonary pressure.
   const rvDemand = Math.max(0.3, (hr * mpap) / 1000);
-  const rvSupplyDemand = (Math.max(0, map - pra) / rvDemand) / CARD.rvSupplyDemandRef.value;
+  const rvSupplyDemand =
+    (Math.max(0, map - pra) / p.coronaryTone / rvDemand) / CARD.rvSupplyDemandRef.value;
 
   const curves: Solution['curves'] = [];
   const top = Math.max(2, pmsf) * 1.05;

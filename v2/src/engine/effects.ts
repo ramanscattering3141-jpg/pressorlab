@@ -45,6 +45,11 @@ export const COUPLING: Record<string, CouplingTerm> = {
     label: 'Relaxation (lusitropy)',
     note: 'Faster calcium reuptake into the sarcoplasmic reticulum lowers the filling pressure needed for a given end-diastolic volume. PDE-3 inhibition is the stronger lusitrope.',
   },
+  coronaryTone: {
+    gains: { a1: 0.35, a2: 0, v1: 0, b2: 0, pde3: 0 },
+    label: 'Coronary arteriolar tone',
+    note: 'The coronary bed has α₁ receptors of its own, and until version 2 this model did not: coronary supply was the driving pressure alone, as though a drug that raised the diastolic pressure delivered all of that gain to the myocardium. It does not. Dodd-o and Gwirtz blocked α₁ receptors inside the circumflex artery of exercising dogs and found 15 ± 7, 24 ± 9 and 35 ± 10 per cent greater coronary flow at the three hardest workloads, with the extra flow producing significant rises in both regional and global left ventricular contractile function — the constrictor tone was limiting the muscle. The gain here is 0.35, so full α₁ occupancy raises coronary resistance by about a third, which is the top of that range; Heusch reviews the mechanism. α₂ is left at zero deliberately: Bache and colleagues compared prazosin against phentolamine during exercise and found a modest α₁ role but failed to document any additional postsynaptic α₂ coronary vasoconstriction. Two honest limits. Only drugs generate receptor occupancy in this model, so the endogenous sympathetic tone that Dodd-o was blocking has no representation here and the limb fires only when an α₁ agonist is running; and the coronary bed is still a resistance and a driving pressure, not a flow.',
+  },
   pulmonaryTone: {
     gains: { a1: 1.3, a2: 0.2, v1: 0, b2: -0.4, pde3: -0.9 },
     label: 'Pulmonary arteriolar tone',
@@ -68,6 +73,8 @@ export interface DrugModifiers {
   /** Multiplies passive stiffness: below 1 means better relaxation. */
   stiffness: number;
   pulmonaryTone: number;
+  /** Multiplies coronary resistance: above 1 means less myocardial flow at the same driving pressure. */
+  coronaryTone: number;
 }
 
 export function modifiers(r: ReceptorActivity): DrugModifiers {
@@ -78,6 +85,7 @@ export function modifiers(r: ReceptorActivity): DrugModifiers {
     chronotropy: Math.max(0.6, 1 + sum(COUPLING.chronotropy, r)),
     stiffness: 1 / Math.max(0.6, 1 + sum(COUPLING.lusitropy, r)),
     pulmonaryTone: Math.max(0.3, 1 + sum(COUPLING.pulmonaryTone, r)),
+    coronaryTone: Math.max(0.5, 1 + sum(COUPLING.coronaryTone, r)),
   };
 }
 
