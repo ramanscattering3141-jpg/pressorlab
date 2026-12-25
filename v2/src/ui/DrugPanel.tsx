@@ -57,7 +57,14 @@ function Receptors(props: { id: DrugId; activity: Record<Receptor, number> }) {
   );
 }
 
-export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Receptor, number>>; compact?: boolean }) {
+export function DrugPanel(props: {
+  id: DrugId;
+  perDrug: Record<DrugId, Record<Receptor, number>>;
+  compact?: boolean;
+  /** Opens this drug's evidence drawer. Rendered in the pump's own action row, because a button
+      floating under the card belonged visually to nothing. */
+  onReference?: () => void;
+}) {
   const sim = useSim();
   const units = useDoseUnits();
   const extended = useExtendedRange();
@@ -154,6 +161,11 @@ export function DrugPanel(props: { id: DrugId; perDrug: Record<DrugId, Record<Re
           </button>
         )}
         <span class="spacer" style="flex:1" />
+        {props.onReference && (
+          <button type="button" class="btn tiny" onClick={props.onReference}>
+            Evidence
+          </button>
+        )}
         <button type="button" class="btn tiny" onClick={() => setShowMech(!showMech)} aria-expanded={showMech}>
           {showMech ? 'Hide mechanism' : 'Mechanism'}
         </button>

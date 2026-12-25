@@ -62,8 +62,11 @@
   /* The monitor's primary numerals, which are read across a room, not at reading distance. */
   --fs-monitor: 1.6rem;
 
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(16, 37, 50, 0.08), 0 4px 18px rgba(16, 37, 50, 0.06);
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(16, 37, 50, 0.05), 0 2px 10px rgba(16, 37, 50, 0.045);
+  /* Reading measure. Prose longer than this is harder to track back to the next line, and the
+   * tables and monitors opt out of it explicitly rather than inheriting a width meant for words. */
+  --measure: 74ch;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
@@ -193,8 +196,9 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a {
@@ -205,10 +209,13 @@ h1,
 h2,
 h3,
 h4 {
-  line-height: 1.25;
+  line-height: 1.22;
   margin: 0 0 0.4em;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  /* A heading that breaks two words onto the second line looks like a mistake. Let the browser
+   * even the lines out; where it is unsupported nothing changes. */
+  text-wrap: balance;
 }
 
 h1 {
@@ -225,7 +232,14 @@ h4 {
 }
 
 p {
-  margin: 0 0 0.75em;
+  margin: 0 0 0.7em;
+}
+
+p,
+li {
+  /* Keeps a single word off the last line, which is the most visible thing wrong with
+   * justified-by-default web prose. */
+  text-wrap: pretty;
 }
 
 p:last-child {
@@ -324,6 +338,13 @@ nav.tabs a[aria-current='page'] {
   max-width: 900px;
 }
 
+/* Pages that are mostly words and tables of words. Wider than `narrow`, because the tables need
+ * the room, but short of the 1500 the monitor pages want, so that a paragraph is not stranded
+ * against half a screen of nothing. */
+.page.reading {
+  max-width: 1180px;
+}
+
 footer.foot {
   border-top: 1px solid var(--line);
   padding: 14px 16px 40px;
@@ -338,7 +359,7 @@ footer.foot {
   background: var(--bg-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 12px 14px;
+  padding: 14px 16px;
   box-shadow: var(--shadow);
 }
 
@@ -821,9 +842,17 @@ table.data {
 table.data th,
 table.data td {
   text-align: left;
-  padding: 5px 8px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
+  /* A dense reference table is scanned, not read, so it gets tighter leading than prose and the
+   * lining figures that keep a column of numbers in line with itself. */
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+table.data tbody tr:hover td {
+  background: var(--bg-sunken);
 }
 
 table.data th {
@@ -979,12 +1008,15 @@ ol.tight li {
 }
 
 /* The page's own heading. The tab bar already says where you are, so this is quiet. */
+/* The page's own name. It is not the loudest thing on the page — the content is — so it reads as
+ * a label above the content rather than as a headline competing with it. */
 .visually-first {
-  font-size: var(--fs-md);
-  font-weight: 650;
-  color: var(--ink-soft);
-  margin: 0 0 8px;
-  letter-spacing: 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--ink-faint);
+  margin: 2px 0 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
 /* ---------- the physiology primer ---------- */
@@ -1292,46 +1324,78 @@ nav.tabs::-webkit-scrollbar {
 
 /* ---------- stage tabs ---------- */
 
+/* A segmented control, not three banners. Three words do not need the whole width of a desktop
+ * screen, and when they take it they read as the subject of the page rather than as the place in
+ * it. The track is sunken, the selected segment is the raised one. */
 .stages {
-  display: flex;
-  gap: 6px;
-  margin: 8px 0 12px;
+  display: inline-flex;
+  gap: 2px;
+  margin: 8px 0 14px;
+  padding: 3px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 2px);
 }
 
 .stage-tab {
-  flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid var(--line-strong);
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 16px;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg-raised);
+  background: transparent;
   color: var(--ink-soft);
   font: inherit;
   font-size: var(--fs-sm);
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.stage-tab:hover:not(.on) {
+  color: var(--ink);
 }
 
 .stage-tab.on {
-  background: var(--accent-soft);
+  background: var(--bg-raised);
   color: var(--ink);
-  border-color: var(--accent);
+  border-color: var(--line);
   font-weight: 650;
+  box-shadow: 0 1px 2px rgba(16, 37, 50, 0.07);
 }
 
 .stage-num {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  background: var(--line-strong);
+  color: var(--bg-raised);
   font-size: var(--fs-xs);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-tab.on .stage-num {
+  background: var(--accent);
+  color: #fff;
+}
+
+@media (max-width: 759px) {
+  /* On a phone the control is the whole width, because there is nothing to share it with and a
+   * 44 px target matters more than the shape. */
+  .stages {
+    display: flex;
+  }
+  .stage-tab {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 4px 6px;
+  }
 }
 
 /* ---------- stage 1 ---------- */
@@ -1473,18 +1537,15 @@ details.other-drugs summary {
   flex-wrap: wrap;
 }
 
-.pump-wrap {
-  display: grid;
-  gap: 4px;
-}
-
-/* The reference button is secondary to the pump above it. On a phone it stays full width, where a
-   wide tap target is worth more than the restraint; on a wider screen a full-width slab between
-   every pump reads as loudly as the pumps themselves, so it shrinks to its own text. */
-@media (min-width: 760px) {
-  .pump-wrap > .btn {
-    justify-self: end;
-  }
+/* The pump's own controls. A concentration menu stretched across a wide screen is harder to use
+ * than one the width of the longest label it holds, not easier, and a row of short fields in a
+ * long row reads as a form rather than as a pump. */
+/* A concentration menu stretched across a wide screen is harder to use than one the width of the
+ * longest label it holds, not easier. `auto` lets the control size to its own longest option and
+ * stop there, instead of filling the grid cell it sits in. */
+.pump-fields select {
+  width: auto;
+  max-width: 100%;
 }
 
 .other-drugs {
@@ -1870,10 +1931,18 @@ details.other-drugs summary {
 /* Reading measure. On a 1440 pt screen a paragraph that fills the card is about 200 characters
  * wide, and the eye loses its place on the way back to the start of the next line. Prose is capped
  * near 90 characters; tables, charts, monitors and controls keep the full width. */
+/* A card of nothing but words should be as wide as the words, not as wide as the screen: a
+ * paragraph that stops three-quarters of the way across a card looks like a mistake, where the
+ * same paragraph in a card that ends with it looks like a decision. Anything with a table, a
+ * chart or a control grid in it opts straight back out. */
+.page.reading > .card:not(:has(table)):not(:has(.grid)):not(:has(canvas)):not(:has(svg)) {
+  max-width: calc(var(--measure) + 36px);
+}
+
 main p,
 main li,
 main .small {
-  max-width: 92ch;
+  max-width: var(--measure);
 }
 
 /* Except where the full width is the point: a cell's text is already inside a column. */
@@ -1940,6 +2009,15 @@ main .monitor .small {
   .admission {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* On a wide desktop the extra width is worth more to the monitor — a longer sweep of waveform and
+ * room for the numbers — than to a column of pumps whose controls are already as wide as they
+ * usefully get. */
+@media (min-width: 1500px) {
+  .manage {
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  }
 
   .admission > :last-child,
   .admission-start {
@@ -2000,6 +2078,64 @@ main .monitor .small {
 
 .admission > .span {
   grid-column: 1 / -1;
+}
+
+/* The case's targets. Each is a label, a figure and a unit, set the way the monitor sets the same
+ * three things, so that the number you are aiming at looks like the number you are reading. */
+.case-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+/* Where there is width for it, the figures sit beside the reasoning rather than above it, so the
+ * card ends where its text ends instead of trailing half a screen of nothing. */
+@media (min-width: 980px) {
+  .targets-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 22px;
+    align-items: start;
+  }
+  .targets-body .case-targets {
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+  .targets-body .case-target {
+    width: 100%;
+  }
+}
+
+.case-target {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.case-target-label {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+
+.case-target-value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.case-target-unit {
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
 }
 
 .refline .correction {

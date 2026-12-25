@@ -78,7 +78,7 @@ export function EvidencePage(props: { query: URLSearchParams }) {
   const content = drug ? DRUG_CONTENT[drug] : null;
 
   return (
-    <main class="page">
+    <main class="page reading">
       <h1 class="visually-first">Clinical evidence</h1>
       <div class="row" style="margin-bottom:12px">
         <button type="button" class={`btn tiny ${drug === null ? 'on' : ''}`} onClick={() => setDrug(null)}>

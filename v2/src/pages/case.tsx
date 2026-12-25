@@ -176,25 +176,35 @@ function Admission(props: { scenario: Scenario; onStart: () => void }) {
         </p>
       </Card>
 
-      <Card title="What you are titrating to">
-        <ul class="tight small">
+      <Card title="What you are titrating to" class="span">
+        {/* The numbers are read at a glance and the reasoning is read once, so they are set as two
+            different things rather than as four bullets of the same weight. */}
+        <div class="targets-body">
+        <div class="case-targets">
           {scenario.targets.map !== undefined && (
-            <li>
-              <strong>MAP {scenario.targets.map} mmHg.</strong>
-            </li>
+            <div class="case-target">
+              <span class="case-target-label">MAP</span>
+              <span class="case-target-value">{scenario.targets.map}</span>
+              <span class="case-target-unit">mmHg</span>
+            </div>
           )}
           {scenario.targets.cardiacIndex !== undefined && (
-            <li>
-              <strong>Cardiac index {scenario.targets.cardiacIndex} L/min/m².</strong>
-            </li>
+            <div class="case-target">
+              <span class="case-target-label">Cardiac index</span>
+              <span class="case-target-value">{scenario.targets.cardiacIndex}</span>
+              <span class="case-target-unit">L/min/m²</span>
+            </div>
           )}
           {scenario.targets.svo2 !== undefined && (
-            <li>
-              <strong>Mixed venous saturation {scenario.targets.svo2}%.</strong>
-            </li>
+            <div class="case-target">
+              <span class="case-target-label">Mixed venous saturation</span>
+              <span class="case-target-value">{scenario.targets.svo2}</span>
+              <span class="case-target-unit">%</span>
+            </div>
           )}
-          <li>{scenario.targets.rationale}</li>
-        </ul>
+        </div>
+        <p class="small">{scenario.targets.rationale}</p>
+        </div>
       </Card>
 
       <Card title="Before you prescribe" class="span">
@@ -317,19 +327,16 @@ function Manage(props: {
         >
           <div class="stack" style="gap:8px">
             {scenario.explore.map((id) => (
-              <div class="pump-wrap" key={id}>
-                <DrugPanel id={id} perDrug={perDrug} compact />
-                <button
-                  type="button"
-                  class="btn tiny"
-                  onClick={() => {
-                    props.setReference(id);
-                    props.setDrawer('reference');
-                  }}
-                >
-                  {DRUGS[id].name} reference
-                </button>
-              </div>
+              <DrugPanel
+                key={id}
+                id={id}
+                perDrug={perDrug}
+                compact
+                onReference={() => {
+                  props.setReference(id);
+                  props.setDrawer('reference');
+                }}
+              />
             ))}
           </div>
           <details class="other-drugs">

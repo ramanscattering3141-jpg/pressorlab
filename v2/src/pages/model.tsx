@@ -13,7 +13,7 @@ export function ModelPage() {
   const groups = [...new Set(constants.map((c) => c.group))];
 
   return (
-    <main class="page">
+    <main class="page reading">
       <h1>The model</h1>
       <p class="small" style="max-width:70ch">
         A lumped-parameter circulation solved every 100 ms. Venous return follows the gradient from mean
