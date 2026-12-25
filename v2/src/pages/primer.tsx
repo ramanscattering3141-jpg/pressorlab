@@ -32,11 +32,13 @@ function Section(props: { id: string; title: string; lead: string; open?: boolea
   return (
     <section class="primer-section" id={props.id}>
       <button type="button" class="primer-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span class="primer-chevron">{open ? '▾' : '▸'}</span>
         <span>
           <strong>{props.title}</strong>
           <small>{props.lead}</small>
         </span>
+        {/* The chevron sits at the far end rather than in front of the title, so the title starts
+            on the same left edge as the body it opens. */}
+        <span class="primer-chevron" aria-hidden="true">{open ? '▾' : '▸'}</span>
       </button>
       {open && <div class="primer-body">{props.children}</div>}
     </section>

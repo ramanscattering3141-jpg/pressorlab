@@ -334,8 +334,10 @@ nav.tabs a[aria-current='page'] {
   margin: 0 auto;
 }
 
+/* A single column of prose. Set to the measure plus a card's padding and the page's own, so that
+ * the paragraphs fill the cards that hold them instead of stopping short inside them. */
 .page.narrow {
-  max-width: 900px;
+  max-width: calc(var(--measure) + 100px);
 }
 
 /* Pages that are mostly words and tables of words. Wider than `narrow`, because the tables need
@@ -965,7 +967,10 @@ ol.tight li {
   margin-bottom: 0.25em;
 }
 
+/* A citation is prose, and runs to the same measure as the sentence it supports rather than to
+ * the full width of the card. */
 .refline {
+  max-width: var(--measure);
   font-size: var(--fs-xs);
   color: var(--ink-soft);
 }
@@ -1055,12 +1060,13 @@ table.data tbody th[scope='row'] small {
 .primer-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 14px;
   width: 100%;
   text-align: left;
   background: none;
   border: 0;
-  padding: 12px 14px;
+  padding: 13px 16px;
   cursor: pointer;
   color: inherit;
   font: inherit;
@@ -1085,11 +1091,16 @@ table.data tbody th[scope='row'] small {
 .primer-chevron {
   color: var(--accent);
   font-size: var(--fs-xs);
+  flex: 0 0 auto;
 }
 
 .primer-body {
-  padding: 0 14px 16px;
+  padding: 14px 16px 18px;
   border-top: 1px solid var(--line);
+}
+
+.primer-body > :first-child {
+  margin-top: 0;
 }
 
 .primer-body h3 {
@@ -1293,6 +1304,10 @@ nav.tabs {
   flex: 1 1 auto;
   /* Room for the fading edge, so the last tab is not cut flush against Settings. */
   padding-right: 2px;
+  /* A tab sliced in half by the edge of the bar reads as a broken layout. Faded out, it reads as
+     a list that continues, which is what it is. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
 }
 
 nav.tabs::-webkit-scrollbar {
@@ -1528,7 +1543,7 @@ details.other-drugs summary {
 .manage-body {
   display: grid;
   gap: 10px;
-  padding-bottom: 96px;
+  padding-bottom: 32px;
 }
 
 .manage-actions {
@@ -1631,14 +1646,30 @@ details.other-drugs summary {
     right: max(8px, env(safe-area-inset-right));
     bottom: calc(8px + env(safe-area-inset-bottom));
     z-index: 30;
-    box-shadow: var(--shadow);
+    /* It floats over the sheet, so it needs more lift than a card that sits in it. */
+    box-shadow: 0 2px 6px rgba(16, 37, 50, 0.1), 0 10px 28px rgba(16, 37, 50, 0.18);
     justify-content: space-between;
+    gap: 6px 8px;
+  }
+
+  /* Four buttons of equal width read as one control. Spread apart by the space between them they
+     read as four, with the gaps the loudest thing in the row. */
+  .transport-speed,
+  .transport-skip {
+    display: grid;
+    gap: 6px;
+  }
+
+  .transport-speed {
+    order: 2;
+    width: 100%;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .transport-skip {
     order: 3;
     width: 100%;
-    justify-content: space-between;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -1913,6 +1944,12 @@ details.other-drugs summary {
      reached by the Tab key, or by the browser scrolling it into view, is scrolled to the top of
      the viewport — which here is the middle of the sticky monitor. Without this the control the
      reader just moved to is the one thing they cannot see. */
+  /* Room for the floating transport bar, which on a phone is three rows of controls and used to
+     cover the foot of the sheet permanently. Measured at 375 pt: 158 px of bar, 8 px of inset. */
+  .manage-body {
+    padding-bottom: 180px;
+  }
+
   .manage-body button,
   .manage-body input,
   .manage-body select,
@@ -1930,12 +1967,13 @@ details.other-drugs summary {
 
 /* Reading measure. On a 1440 pt screen a paragraph that fills the card is about 200 characters
  * wide, and the eye loses its place on the way back to the start of the next line. Prose is capped
- * near 90 characters; tables, charts, monitors and controls keep the full width. */
+ * at --measure; tables, charts, monitors and controls keep the full width. */
 /* A card of nothing but words should be as wide as the words, not as wide as the screen: a
  * paragraph that stops three-quarters of the way across a card looks like a mistake, where the
  * same paragraph in a card that ends with it looks like a decision. Anything with a table, a
  * chart or a control grid in it opts straight back out. */
-.page.reading > .card:not(:has(table)):not(:has(.grid)):not(:has(canvas)):not(:has(svg)) {
+.page.reading > .card:not(:has(table)):not(:has(.grid)):not(:has(canvas)):not(:has(svg)),
+.page.reading > .stack > .card:not(:has(table)):not(:has(.grid)):not(:has(canvas)):not(:has(svg)) {
   max-width: calc(var(--measure) + 36px);
 }
 
