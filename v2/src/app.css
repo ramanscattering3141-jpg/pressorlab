@@ -938,6 +938,23 @@ table.data tbody tr:hover th {
   background: var(--bg-sunken);
 }
 
+/* The relation column holds formulae, and a formula broken across a line reads as nonsense:
+   "MAP ≈ (CO ×" on one line and "SVR ÷ 80) + CVP" on the next. Give it room for the longest
+   formula that fits on one line, and only the end-systolic one, which no column width would hold,
+   wraps. */
+table.data.equations th[scope='row'] {
+  min-width: 27ch;
+}
+
+table.data.equations th[scope='row'] code {
+  font-size: 0.95em;
+}
+
+/* And the middle column keeps enough room to be a sentence rather than a ribbon. */
+table.data.equations td:first-of-type {
+  min-width: 21ch;
+}
+
 table.data th {
   font-size: var(--fs-xs);
   text-transform: uppercase;

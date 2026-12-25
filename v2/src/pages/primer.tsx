@@ -185,7 +185,7 @@ export function PrimerPage() {
         lead="These are the equations the engine solves. Nothing in the simulator contradicts them."
       >
         <div class="scroller">
-          <table class="data">
+          <table class="data equations">
             <thead>
               <tr>
                 <th>Relation</th>
