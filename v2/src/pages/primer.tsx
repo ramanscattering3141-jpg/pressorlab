@@ -67,7 +67,7 @@ export function PrimerPage() {
   const sim = useSim();
 
   return (
-    <main class="page reading">
+    <main class="page reading tables">
       <h1 class="visually-first">Cardiovascular physiology primer</h1>
 
       <Card>
@@ -100,7 +100,7 @@ export function PrimerPage() {
           uses when you titrate.
         </p>
         <div class="scroller">
-          <table class="data">
+          <table class="data stacks">
             <thead>
               <tr>
                 <th>Receptor</th>
@@ -115,11 +115,11 @@ export function PrimerPage() {
               {RECEPTOR_ROWS.map((r) => (
                 <tr key={r.key}>
                   <th scope="row">{r.name}</th>
-                  <td>{r.transduction}</td>
-                  <td>{r.secondMessenger}</td>
-                  <td>{r.sites}</td>
-                  <td>{r.effect}</td>
-                  <td>{drugsAt(r.key)}</td>
+                  <td data-label="Transduction">{r.transduction}</td>
+                  <td data-label="Second messenger">{r.secondMessenger}</td>
+                  <td data-label="Where">{r.sites}</td>
+                  <td data-label="Cardiovascular effect">{r.effect}</td>
+                  <td data-label="Drugs in this simulator">{drugsAt(r.key)}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +147,7 @@ export function PrimerPage() {
         lead="What each one is made of, and what it cannot tell you on its own."
       >
         <div class="scroller">
-          <table class="data">
+          <table class="data stacks">
             <thead>
               <tr>
                 <th>Variable</th>
@@ -164,10 +164,10 @@ export function PrimerPage() {
                     {v.symbol}
                     <small>{v.name}</small>
                   </th>
-                  <td>{v.unit}</td>
-                  <td class="num">{v.usual}</td>
-                  <td>{v.determinants}</td>
-                  <td>{v.blindSpot}</td>
+                  <td data-label="Unit">{v.unit}</td>
+                  <td class="num" data-label="Usual adult range">{v.usual}</td>
+                  <td data-label="What sets it">{v.determinants}</td>
+                  <td data-label="What it does not tell you">{v.blindSpot}</td>
                 </tr>
               ))}
             </tbody>
@@ -185,7 +185,7 @@ export function PrimerPage() {
         lead="These are the equations the engine solves. Nothing in the simulator contradicts them."
       >
         <div class="scroller">
-          <table class="data equations">
+          <table class="data equations stacks">
             <thead>
               <tr>
                 <th>Relation</th>
@@ -199,8 +199,8 @@ export function PrimerPage() {
                   <th scope="row">
                     <code>{e.formula}</code>
                   </th>
-                  <td>{e.reads}</td>
-                  <td>{e.note}</td>
+                  <td data-label="Read it as">{e.reads}</td>
+                  <td data-label="What it should stop you doing">{e.note}</td>
                 </tr>
               ))}
             </tbody>

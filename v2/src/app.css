@@ -408,6 +408,13 @@ nav.tabs a[aria-current='page'] {
   max-width: calc(var(--measure) + 108px);
 }
 
+/* A reading page whose substance is wide tables needs the width they were built for. Its prose
+   cards still stop at the measure, so the page reads as a text column with wide figures beside it
+   rather than as prose stretched across a desk. */
+.page.reading.tables {
+  max-width: 1180px;
+}
+
 footer.foot {
   border-top: 1px solid var(--line);
   /* Centred text that runs the whole width of a desktop screen breaks in the wrong places and
@@ -953,6 +960,60 @@ table.data.equations th[scope='row'] code {
 /* And the middle column keeps enough room to be a sentence rather than a ribbon. */
 table.data.equations td:first-of-type {
   min-width: 21ch;
+}
+
+/* On a phone, several columns of prose cannot be a table: the first column alone takes most of the
+   screen and pushes the rest off the side, where a reader has to find a sideways scroll to reach
+   them. A table marked `stacks` becomes one block per row instead — the row header, then each cell
+   under the column heading it belongs to — with nothing to scroll. Tables of short values, like the
+   shock patterns and its arrows, keep their columns and scroll, which is the right answer there. */
+@media (max-width: 559px) {
+  /* Beats .scroller table.data { min-width: 720px }, which is what makes the other tables scroll. */
+  .scroller table.data.stacks,
+  table.data.stacks,
+  table.data.stacks tbody,
+  table.data.stacks tr,
+  table.data.stacks th[scope='row'],
+  table.data.stacks td {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+
+  table.data.stacks thead {
+    display: none;
+  }
+
+  table.data.stacks tr {
+    border-top: 1px solid var(--line);
+    padding: 14px 0 4px;
+  }
+
+  table.data.stacks tr:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  table.data.stacks th[scope='row'],
+  table.data.stacks td {
+    border: 0;
+    padding: 0 0 10px;
+  }
+
+  table.data.stacks th[scope='row'] code {
+    font-size: 1em;
+  }
+
+  table.data.stacks td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
 }
 
 table.data th {
