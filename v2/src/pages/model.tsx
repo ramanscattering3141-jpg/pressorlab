@@ -238,14 +238,16 @@ export function ModelPage() {
           </li>
           <li>Vasopressin's V₂ effects are described in the drug pages but are not simulated: the model has no kidney.</li>
           <li>
-            Afterload costs this model flow on the right but never on the left. Put phenylephrine into the right
-            ventricular failure case and the cardiac output falls by a third while the central venous pressure
-            climbs — pressure without flow, which is the lesson that case exists for. On the left, noradrenaline
-            raises the output at every dose in every case here, cardiogenic shock included, because the preload
-            its venoconstriction recruits always outweighs the afterload it adds; the price appears as a climbing
-            wedge instead. A left ventricle can lose output to afterload at the bedside, and what is missing here
-            is one whose contractility falls with the wall stress it works against, beyond the supply-and-demand
-            derating the model already has.
+            Afterload costs this model flow on both sides, and costs the right side more. Put phenylephrine into
+            the right ventricular failure case and the cardiac output falls from 3.4 to 2.1 L/min while the
+            central venous pressure climbs from 13 to 22 — pressure without flow, which is the lesson that case
+            exists for. On the left it falls too: in cardiogenic shock the same drug takes the output from 3.4 to
+            2.5 while the wedge climbs from 25 to 34. What does not happen on the left is noradrenaline costing
+            output. It raises the output at every dose in every case here, cardiogenic shock included, because
+            the preload its venoconstriction recruits outweighs the afterload it adds and its β₁ activity adds
+            more on top. What is missing is a ventricle whose contractility falls with the wall stress it works
+            against, beyond the supply-and-demand derating the model already has; with it, the left-sided fall
+            would be steeper than the coupling alone makes it.
           </li>
         </ul>
       </Card>

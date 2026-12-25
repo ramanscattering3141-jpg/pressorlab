@@ -554,4 +554,44 @@ describe('two scenario experiments that had to be checked against the model', ()
       }
     });
   });
+
+  // model.tsx and content/drugs.ts both used to say afterload never costs this model flow on the
+  // left. It does: these are the figures both passages now quote.
+  describe('afterload costs flow on both sides', () => {
+    const at = (patient: string, dose: number) => {
+      const p = PATIENTS.find((x) => x.name === patient)!;
+      return measure(patient, p.params, 'phenylephrine', dose);
+    };
+
+    it('the right ventricle gives way first, and the filling pressure says so', () => {
+      const off = at('rvfailure', 0);
+      const on = at('rvfailure', 400);
+      expect(off.co).toBeCloseTo(3.4, 1);
+      expect(on.co).toBeCloseTo(2.1, 1);
+      expect(off.cvp).toBeCloseTo(13, 0);
+      expect(on.cvp).toBeCloseTo(22, 0);
+      expect(on.map, 'and the pressure rose while the flow fell').toBeGreaterThan(off.map);
+    });
+
+    it('and the left one gives way too, into a climbing wedge', () => {
+      const off = at('cardiogenic', 0);
+      const on = at('cardiogenic', 400);
+      expect(off.co).toBeCloseTo(3.4, 1);
+      expect(on.co).toBeCloseTo(2.5, 1);
+      expect(off.paop).toBeCloseTo(25, 0);
+      expect(on.paop).toBeCloseTo(34, 0);
+      expect(on.map).toBeGreaterThan(off.map);
+    });
+
+    it('but noradrenaline never costs output, in any patient, at any dose', () => {
+      for (const { name, params } of PATIENTS) {
+        let previous = -Infinity;
+        for (const dose of [0, 0.05, 0.2, 0.5, 1, 2]) {
+          const co = measure(name, params, 'norepinephrine', dose).co;
+          expect(co, `${name} at ${dose}`).toBeGreaterThanOrEqual(previous - 1e-9);
+          previous = co;
+        }
+      }
+    });
+  });
 });
