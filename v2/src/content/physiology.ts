@@ -209,9 +209,9 @@ export interface EquationRow {
 
 export const EQUATION_ROWS: EquationRow[] = [
   {
-    formula: 'CO = HR × SV',
-    reads: 'Flow is beats times the volume each beat ejects.',
-    note: 'A rate rise only raises output while filling time still allows the same stroke volume. Past that, output flattens or falls.',
+    formula: 'CO = HR × SV ÷ 1000',
+    reads: 'Flow is beats times the volume each beat ejects. The thousand converts millilitres a minute to litres a minute, and it is the same arithmetic the mechanism panel prints.',
+    note: 'A rate rise only raises output while filling time still allows the same stroke volume. In this model it stops paying: take a healthy adult from 60 to 120 beats a minute and the output rises 5.0 to 6.0 L/min, and from 120 to the model\'s ceiling of 170 it gains 0.1 more while stroke volume falls from 50 mL to 36. The fall on the far side of the plateau is real physiology this model does not reach, because it will not run a sinus rate above 170.',
   },
   {
     formula: 'MAP ≈ (CO × SVR ÷ 80) + CVP',

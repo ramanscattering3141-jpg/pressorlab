@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
-import { EVENTS, FLUID, NORMAL } from '../src/engine/config';
+import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, settle } from '../src/engine/simulate';
 import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
@@ -449,6 +449,32 @@ describe('two scenario experiments that had to be checked against the model', ()
         pressed.do2,
       );
       expect(pressed.map - transfused.map, 'and it does it 25 mmHg lower').toBeGreaterThan(25);
+    });
+  });
+
+  // content/physiology.ts, the first equation's note: "take a healthy adult from 60 to 120 beats a
+  // minute and the output rises 5.0 to 6.0 L/min, and from 120 to the model's ceiling of 170 it
+  // gains 0.1 more while stroke volume falls from 50 mL to 36".
+  describe('rate against output', () => {
+    /** A healthy adult at a fixed intrinsic rate, with the reflex out of the way. */
+    function atRate(bpm: number) {
+      const f = settle({ ...NORMAL, intrinsicHeartRate: bpm, baroreflexGain: 0 }).frame;
+      return { hr: f.haemo.heartRate, sv: f.haemo.strokeVolume, co: f.haemo.cardiacOutput };
+    }
+
+    it('pays well up to about 120 and barely at all above it', () => {
+      const slow = atRate(60);
+      const fast = atRate(120);
+      const ceiling = atRate(200);
+      expect(slow.co).toBeCloseTo(5.0, 1);
+      expect(fast.co).toBeCloseTo(6.0, 1);
+      expect(ceiling.co - fast.co, 'the plateau').toBeLessThan(0.2);
+      expect(ceiling.co, 'and it never turns back down inside the range the model will run').toBeGreaterThan(fast.co);
+    });
+
+    it('will not run a sinus rate above its stated ceiling', () => {
+      expect(atRate(200).hr).toBeCloseTo(METAB.maxHeartRate.value, 5);
+      expect(atRate(200).sv, 'and the stroke volume it is left with').toBeCloseTo(36, 0);
     });
   });
 });
