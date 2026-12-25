@@ -244,14 +244,14 @@ export const SCENARIOS: Scenario[] = [
     explore: ['norepinephrine', 'phenylephrine'],
     experiments: [
       'Note how normal the blood pressure can look before the blood is replaced, and what the mixed venous saturation says about it.',
-      'Give norepinephrine until the MAP is 70. Then look at the mixed venous saturation, the oxygen delivery and the lactate.',
+      'The MAP is already above 70 and the mixed venous saturation is 27 per cent. Start norepinephrine anyway, as the pressure-driven reflex would have you do, and watch which numbers move and by how much.',
       'Now transfuse him instead, a unit at a time, and compare the two ways of reaching the same blood pressure: watch the oxygen delivery and the mixed venous saturation rather than the pressure.',
       'Give a litre of crystalloid and watch what happens to the haemoglobin, and then to the pressure over the hour afterwards as most of the litre leaves the vessels again.',
-      'Push the vasoconstrictor further and watch oxygen delivery fall while the pressure keeps rising.',
+      'Push the vasoconstrictor to 0.3 mcg/kg/min and read the two numbers side by side: the mean pressure goes past 110, and the oxygen delivery has gained less than a single unit of red cells would have bought at a pressure nearly 30 mmHg lower.',
     ],
     debrief: [
       'Blood pressure is a poor surrogate for perfusion. A young patient compensates by vasoconstricting and by raising the heart rate, so the pressure is the last thing to fall and the first thing a vasopressor can fake.',
-      'A vasoconstrictor raises mean systemic filling pressure by recruiting unstressed volume, so it genuinely does raise venous return for a time. What it cannot do is add oxygen-carrying capacity, and the model shows it: oxygen delivery is the product of cardiac output and arterial oxygen content, and a vasoconstrictor improves neither in a patient who is this anaemic.',
+      'A vasoconstrictor raises mean systemic filling pressure by recruiting unstressed volume, so in this preload-starved patient it genuinely does raise venous return, and with it the cardiac output and the oxygen delivery. The honest objection is not that it does nothing. It is that it works on only one of the two terms. Oxygen delivery is cardiac output times arterial oxygen content, and no receptor touches the second term: here a vasoconstrictor buys the pressure of a patient in crisis to get a fraction of the delivery that a single unit of red cells gives at a nearly normal pressure.',
       'Watch the mixed venous saturation and the lactate rather than the mean arterial pressure. They are what separates a pressure that has been restored from a circulation that has been restored.',
       'Crystalloid and blood are not interchangeable here, and the model will not let them be. Both add volume, so both raise the filling pressure for a while; only one adds red cells, and only one stays. Give enough crystalloid and the haemoglobin falls while the pressure looks better, which is the trade the number on the screen hides.',
     ],

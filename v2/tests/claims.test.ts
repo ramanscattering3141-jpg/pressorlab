@@ -12,7 +12,7 @@
 import { describe, expect, it } from 'vitest';
 import { measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
-import { EVENTS, NORMAL } from '../src/engine/config';
+import { EVENTS, FLUID, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, settle } from '../src/engine/simulate';
 import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
@@ -401,5 +401,54 @@ describe('two scenario experiments that had to be checked against the model', ()
   it('the right ventricular failure case shows a high CVP against a low wedge', () => {
     const r = measure('rvfailure', patient('rvfailure'), 'norepinephrine', 0);
     expect(r.cvp).toBeGreaterThan(r.paop * 2);
+  });
+  // engine/scenarios.ts, haemorrhage debrief: "in this preload-starved patient it genuinely does
+  // raise venous return, and with it the cardiac output and the oxygen delivery... here a
+  // vasoconstrictor buys the pressure of a patient in crisis to get a fraction of the delivery
+  // that a single unit of red cells gives at a nearly normal pressure."
+  describe('the bleeding patient', () => {
+    /** Oxygen delivery and pressure after an hour, under an infusion or a list of actions. */
+    function hour(params: PatientParams, dose: number, units = 0) {
+      const start = settle(params).state;
+      const infusions = noInfusions();
+      if (dose) infusions.norepinephrine = { on: true, dose };
+      const actions = Array.from({ length: units }, (_, i) => ({
+        id: i,
+        kind: 'blood' as const,
+        remainingMl: FLUID.unitVolumeMl.value,
+        mlPerMin: FLUID.unitVolumeMl.value / 15,
+        doseMg: 0,
+        givenAtT: 0,
+      }));
+      const f = evaluate(params, advance(params, { ...start, actions }, infusions, 60 * 60));
+      return { map: f.haemo.map, do2: f.haemo.do2, co: f.haemo.cardiacOutput, lactate: f.haemo.lactate };
+    }
+
+    it('starts with a pressure that looks adequate and an extraction that does not', () => {
+      const r = measure('haemorrhage', patient('haemorrhage'), 'norepinephrine', 0);
+      expect(r.map, 'the pressure is above any MAP target on the page').toBeGreaterThan(70);
+      expect(r.svo2, 'and the mixed venous saturation is the number that gives it away').toBeLessThan(30);
+    });
+
+    it('does gain oxygen delivery from a vasoconstrictor, because preload is the limiting step', () => {
+      const params = patient('haemorrhage');
+      const none = hour(params, 0);
+      const pressed = hour(params, 0.3);
+      expect(pressed.co, 'venoconstriction recruits unstressed volume here').toBeGreaterThan(none.co);
+      expect(pressed.do2, 'so delivery rises — the debrief must not say it does not').toBeGreaterThan(none.do2);
+      expect(pressed.lactate, 'and the lactate climbs more slowly than if nothing were given').toBeLessThan(
+        none.lactate,
+      );
+    });
+
+    it('gains more from one unit of red cells, at a far lower pressure', () => {
+      const params = patient('haemorrhage');
+      const pressed = hour(params, 0.3);
+      const transfused = hour(params, 0, 1);
+      expect(transfused.do2, 'a unit of blood beats a hard dose of noradrenaline on delivery').toBeGreaterThan(
+        pressed.do2,
+      );
+      expect(pressed.map - transfused.map, 'and it does it 25 mmHg lower').toBeGreaterThan(25);
+    });
   });
 });
