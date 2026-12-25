@@ -637,6 +637,45 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// Addresses that are not pages. Everything unknown used to fall through to the primer, so a stale
+// link looked like a page that had lost its heading, with no tab marked current.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(() => localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  const heading = async (route) => {
+    await page.goto(`${base}#${route}`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+    return page.evaluate(() => document.querySelector('main h1')?.textContent ?? '');
+  };
+  const checks = [
+    ['/', /primer/i],
+    ['/primer', /primer/i],
+    ['/drugs', /nothing at that address/i],
+    ['/cases/septic', /nothing at that address/i],
+    ['/Sandbox', /nothing at that address/i],
+  ];
+  const bad = [];
+  for (const [route, want] of checks) {
+    const h1 = await heading(route);
+    visited++;
+    if (!want.test(h1)) bad.push(`${route} -> "${h1}"`);
+  }
+  // The page it shows has to offer a way out of itself.
+  await page.goto(`${base}#/drugs`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  const links = await page.evaluate(() => document.querySelectorAll('main a[href]').length);
+  if (links < 7) bad.push(`only ${links} ways out`);
+  if (bad.length || errors.length) {
+    failures++;
+    console.log('\u2717 [routing]', { bad, errors });
+  } else {
+    console.log(`\u2713 [routing] unknown addresses say so, with ${links} ways out`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);

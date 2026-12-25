@@ -16,6 +16,7 @@ import { ComparePage } from './pages/compare';
 import { EvidencePage } from './pages/evidence';
 import { ModelPage } from './pages/model';
 import { AboutPage } from './pages/about';
+import { NotFoundPage } from './pages/notfound';
 
 // Seven tabs became six. The simulator and the scenarios are one page now (pages/case.tsx), the
 // physiology laboratory is both a drawer inside a case and the Sandbox tab, and "The model" is
@@ -84,8 +85,15 @@ export function App() {
         return <ModelPage />;
       case '/about':
         return <AboutPage />;
-      default:
+      case '/':
+      case '/primer':
         return <PrimerPage />;
+      default:
+        // Anything else used to fall through to the primer, so a mistyped or stale address showed a
+        // page with no tab marked current and no sign that the address was wrong. The model page
+        // and the physiology laboratory are reachable from links rather than tabs, which makes a
+        // wrong address easy to arrive at and worth naming.
+        return <NotFoundPage path={loc.path} />;
     }
   }, [loc.path, loc.query.toString()]);
 
