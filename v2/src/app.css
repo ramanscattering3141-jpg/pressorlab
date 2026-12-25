@@ -406,10 +406,15 @@ nav.tabs a[aria-current='page'] {
 
 footer.foot {
   border-top: 1px solid var(--line);
-  padding: 14px 16px 40px;
+  /* Centred text that runs the whole width of a desktop screen breaks in the wrong places and
+     leaves a short last line adrift under a very long one. Held to a readable block it breaks
+     where it should. */
+  padding: 16px 16px 40px;
   color: var(--ink-faint);
   font-size: var(--fs-xs);
   text-align: center;
+  max-width: 860px;
+  margin-inline: auto;
 }
 
 /* ---------- generic cards ---------- */
@@ -1523,23 +1528,46 @@ nav.tabs::-webkit-scrollbar {
 
 .case-card {
   display: grid;
-  gap: 4px;
-  padding: 14px;
+  /* The description takes whatever room it needs and the drug list is pushed to the foot, so the
+     five cards line their last row up with each other however long their text runs. */
+  grid-template-rows: auto 1fr auto;
+  gap: 5px;
+  padding: 15px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-raised);
   text-decoration: none;
   color: inherit;
   min-height: 44px;
+  box-shadow: var(--shadow);
 }
 
 .case-card:hover {
   border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.case-card:active {
+  transform: none;
+}
+
+/* The drug list is the card's footer: a rule above it separates what the case is from what it
+   lets you reach for. */
+.case-card > .tiny {
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
 }
 
 @media (min-width: 760px) {
   .case-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1040px) {
+  .case-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

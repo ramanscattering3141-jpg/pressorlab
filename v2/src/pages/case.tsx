@@ -121,7 +121,7 @@ export function CasePage(props: { query: URLSearchParams }) {
 
 function CaseIndex() {
   return (
-    <main class="page narrow">
+    <main class="page reading">
       <h1 class="visually-first">Cases</h1>
       <p class="lead">
         Five patients. Each one opens with the chart and the first set of observations, before the clock starts and
