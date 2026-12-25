@@ -121,10 +121,10 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
 
   dobutamine: {
     summary:
-      'A β₁-dominant inotrope. It raises cardiac output and lowers filling pressures, and it lowers systemic vascular resistance at the same time. Whether the blood pressure follows the flow or the resistance is the question it asks at the bedside; in this model the flow always wins, in every patient here and at every dose.',
+      'A β₁-dominant inotrope. It raises cardiac output and lowers filling pressures, and it is usually described as lowering systemic vascular resistance as well — but it carries α₁ activity that works the other way, and the human studies find the resistance barely moves. In this model the pressure rises in every patient at every dose, which is the direction those studies point; what the model overstates is how far.',
     receptorNotes: {
       b1: 'The main action: inotropy, with chronotropy that is modest at low doses and unmistakable at high ones.',
-      b2: 'Peripheral vasodilation, which lowers systemic vascular resistance and therefore left ventricular afterload. At the bedside it is why the mean arterial pressure can fall while the cardiac output rises. The modelled β₂ effect is small enough that it never does here: the resistance falls, and the pressure still goes up because the output rises further. Treat that as a limit of the model, not as a property of the drug.',
+      b2: 'Peripheral vasodilation, which lowers systemic vascular resistance and therefore left ventricular afterload. It is opposed by the drug’s own α₁ activity, and the two are closer than dobutamine’s reputation as an inodilator suggests: Shebuski and colleagues found that β-blockade made racemic dobutamine a stronger vasoconstrictor, because β₂ had been masking an α₁ effect that was there all along. In people the net is close to nothing. Chamberlain compared dobutamine against isoprenaline and dopamine after cardiac surgery and found no alteration in systemic vascular resistance at any dose up to 10 mcg/kg/min, with isoprenaline the lower of the two; Magnani titrated 2.5 to 10 mcg/kg/min in coronary disease and found cardiac output up at every dose and blood pressure not significantly changed. So the pressure rising here rather than falling is not the model misbehaving. Where the model overstates is the size of that rise, because its inotropy is calibrated at the top of the published spread. Milrinone, not dobutamine, is the drug whose vasodilatation is large enough to decide the pressure.',
       a1: 'Present but weak. Dobutamine is a racemic mixture whose enantiomers have opposing α₁ activity, so the net α effect is small.',
     },
     cellular: [
@@ -159,7 +159,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'It is not a vasopressor. In this simulator it raises the pressure a little even in the septic case, because the flow it adds outweighs the modelled β₂ vasodilatation — but it does it without touching the resistance, which is what is wrong with a vasodilated patient in the first place. At the bedside the pressure more often falls instead; this is one of the places the model is kinder than the ward.',
       'It needs a functioning β receptor; in a chronically β-blocked or desensitised heart its effect is blunted. The model has no β-blockade and no receptor downregulation, so it will not show you that — milrinone’s advantage there is described, not simulated.',
     ],
-    refs: ['ssc2026', 'ruffolo1987', 'mathew2021', 'annane2007', 'overgaard2008', 'beregovich1975', 'silke1987'],
+    refs: ['ssc2026', 'ruffolo1987', 'mathew2021', 'annane2007', 'overgaard2008', 'beregovich1975', 'silke1987', 'chamberlain1980', 'magnani1977', 'shebuski1987'],
   },
 
   milrinone: {

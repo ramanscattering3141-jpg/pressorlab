@@ -16,6 +16,9 @@ import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, renalScaling, settle, totalVolumeMl } from '../src/engine/simulate';
 import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
+import { COUPLING } from '../src/engine/effects';
+import { DRUG_CONTENT } from '../src/content/drugs';
+import { REFS } from '../src/content/refs';
 
 function patient(id: string): PatientParams {
   const s = SCENARIOS.find((x) => x.id === id);
@@ -650,11 +653,14 @@ describe('what the limitations list promises', () => {
 });
 
 // Whether an inodilator raises or lowers the blood pressure is the whole question at the bedside,
-// and the model answers it differently for the two drugs. Dobutamine's modelled β₂ dilation never
-// wins: the pressure rises in every patient at every dose, which is a limit of the model and is
-// written down as one on its page. Milrinone's does win, and wins exactly where it should — in the
-// patients whose ventricles have reserve and therefore little extra flow to find. Neither pattern
-// is something to assert on a page without holding it here.
+// and the model answers it differently for the two drugs. That difference was once written up as a
+// defect — dobutamine's β₂ dilation "never winning" — until the human studies were read: Chamberlain
+// 1980 found no alteration in systemic vascular resistance on dobutamine up to 10 mcg/kg/min, and
+// Magnani 1977 found the blood pressure not significantly changed while the output rose at every
+// dose. Dobutamine is not much of a vasodilator in people, and the model is right to raise the
+// pressure with it. Milrinone is, and the model lowers the pressure with it in exactly the patients
+// where it should — the ones whose ventricles have reserve and therefore no extra flow to find.
+// Neither pattern is something to assert on a page without holding it here.
 describe('what an inodilator does to the pressure', () => {
   it('dobutamine lowers the resistance everywhere and raises the pressure anyway', () => {
     for (const { name, params } of PATIENTS) {
@@ -853,5 +859,44 @@ describe('the septic case says what the monitor will do, including where it misl
     const after = evaluate({ ...p, ...sc().stages![0].patch }, at20);
     expect(after.haemo.cardiacOutput, 'lower output on the same dose').toBeLessThan(before.haemo.cardiacOutput - 1);
     expect(after.haemo.map).toBeLessThan(before.haemo.map - 10);
+  });
+});
+
+// The vascular half of dobutamine's calibration, which effects.ts now documents against the human
+// studies. These hold the figures that note quotes, so that anyone who later decides the β₂ gain is
+// too small has to argue with the measurements rather than with a reputation.
+describe('dobutamine is a net direct vasoconstrictor, and the studies say that is right', () => {
+  const withoutReflex = (dose: number) => {
+    const p = { ...NORMAL, baroreflexGain: 0 };
+    const infusions = noInfusions();
+    infusions.dobutamine = { on: true, dose };
+    return evaluate(p, advance(p, settle(p).state, infusions, 60 * 25));
+  };
+
+  it('with the reflex off its own vascular effect raises resistance, by less than a tenth', () => {
+    const off = withoutReflex(0);
+    const on = withoutReflex(20);
+    const change = (on.haemo.svr - off.haemo.svr) / off.haemo.svr;
+    expect(change, 'it constricts').toBeGreaterThan(0);
+    // Chamberlain 1980 measured no alteration in resistance in people, so a large move either way
+    // would be the thing to worry about. This is the bound that keeps it small.
+    expect(change, 'but barely').toBeLessThan(0.1);
+  });
+
+  it('because α₁ and β₂ nearly cancel at the occupancies it reaches', () => {
+    const on = withoutReflex(20);
+    expect(on.receptors.a1).toBeGreaterThan(0.1);
+    expect(on.receptors.b2).toBeGreaterThan(on.receptors.a1);
+    const a1Push = on.receptors.a1 * COUPLING.arterialTone.gains.a1!;
+    const b2Pull = -on.receptors.b2 * COUPLING.arterialTone.gains.b2!;
+    expect(a1Push).toBeGreaterThan(b2Pull);
+    expect(a1Push - b2Pull, 'the two are close').toBeLessThan(0.15);
+  });
+
+  it('and the pages cite the studies that settle it', () => {
+    for (const id of ['chamberlain1980', 'magnani1977', 'shebuski1987']) {
+      expect(DRUG_CONTENT.dobutamine.refs, id).toContain(id);
+      expect(REFS[id], `${id} is a real reference`).toBeDefined();
+    }
   });
 });

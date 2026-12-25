@@ -23,7 +23,7 @@ export const COUPLING: Record<string, CouplingTerm> = {
   arterialTone: {
     gains: { a1: 1.4, a2: 0.45, v1: 1.5, b2: -0.5, pde3: -0.55 },
     label: 'Arteriolar tone',
-    note: 'α₁ and V₁ₐ contract arteriolar smooth muscle, β₂ and PDE-3 inhibition relax it. V₁ₐ is given a slightly larger gain than α₁ because vasopressin raises resistance without any opposing β effect.',
+    note: 'α₁ and V₁ₐ contract arteriolar smooth muscle, β₂ and PDE-3 inhibition relax it. V₁ₐ is given a slightly larger gain than α₁ because vasopressin raises resistance without any opposing β effect. The β₂ gain was questioned in version 2 because dobutamine, with these gains and its own receptor profile, is a net direct vasoconstrictor: at 20 mcg/kg/min it occupies about 16 per cent of α₁ and 29 per cent of β₂, which with the baroreflex switched off raises arteriolar tone by about 8 per cent. That turns out to be right rather than wrong. Shebuski 1987 showed β-blockade makes racemic dobutamine a stronger vasoconstrictor, so the α₁ limb is real and is normally masked; Chamberlain 1980 found no alteration in systemic vascular resistance on dobutamine up to 10 mcg/kg/min in people, and Magnani 1977 found blood pressure not significantly changed while cardiac output rose at every dose. A drug whose measured effect on resistance is nil is not well represented by a large dilatory gain. The gain was therefore left alone and the pages that had called the behaviour a modelling defect were corrected instead.',
   },
   venousTone: {
     gains: { a1: 1.0, a2: 0.3, v1: 0.6, b2: -0.18, pde3: -0.28 },

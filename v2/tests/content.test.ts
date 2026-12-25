@@ -14,7 +14,10 @@ describe('references', () => {
   it('are all well formed', () => {
     for (const [key, r] of Object.entries(REFS)) {
       expect(r.id, key).toBe(key);
-      expect(r.pmid, key).toMatch(/^\d{7,8}$/);
+      // PMIDs are assigned sequentially from 1, so the older the paper the shorter its number:
+      // Magnani 1977 is 838109, six digits. The bound here is that it is digits and plausible, not
+      // that it is eight of them.
+      expect(r.pmid, key).toMatch(/^\d{1,8}$/);
       expect(r.year, key).toBeGreaterThan(1940);
       expect(r.year, key).toBeLessThanOrEqual(2026);
       expect(r.authors.length, key).toBeGreaterThan(3);
