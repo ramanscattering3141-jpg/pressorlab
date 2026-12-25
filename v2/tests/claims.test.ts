@@ -731,3 +731,40 @@ describe('the figures the case hints quote', () => {
     expect(at(20).co).toBeGreaterThan(at(0).co);
   });
 });
+
+// The cardiogenic case's noradrenaline hint, which is the one place a page asks the reader to
+// distrust a monitor channel. The claim has three parts and the third is the interesting one.
+describe('what escalating noradrenaline costs the cardiogenic lung', () => {
+  const run = (dose: number) => {
+    const p = SCENARIOS.find((s) => s.id === 'cardiogenic')!.params;
+    const infusions = noInfusions();
+    infusions.norepinephrine = { on: true, dose };
+    return evaluate(p, advance(p, settle(p).state, infusions, 60 * 25));
+  };
+
+  it('the output rises, so the pressure is not bought with flow', () => {
+    expect(run(0.8).haemo.cardiacOutput).toBeGreaterThan(run(0).haemo.cardiacOutput);
+  });
+
+  it('the wedge and the lung water climb the whole way', () => {
+    const off = run(0);
+    const top = run(0.8);
+    expect(off.haemo.wedge).toBeCloseTo(25, 0);
+    expect(top.haemo.wedge).toBeGreaterThan(30);
+    expect(off.lungWater).toBeCloseTo(272, -1);
+    expect(top.lungWater).toBeGreaterThan(2 * off.lungWater);
+  });
+
+  it('but the saturation dips and comes back while the lung goes on filling', () => {
+    // The hint used to list the saturation beside the wedge and the lung water as though it fell
+    // with them. It does not: the shunt grows, and the mixed venous saturation feeding it grows
+    // faster, so the arterial saturation recovers while the lung is still wetting. That is the
+    // reason the hint now points at it — a channel that has returned to normal and should not be
+    // read as reassurance.
+    const sat = (dose: number) => run(dose).haemo.sao2 * 100;
+    expect(sat(0.1), 'the dip').toBeLessThan(sat(0) - 1.5);
+    expect(sat(0.8), 'and the recovery').toBeGreaterThan(sat(0.1));
+    expect(sat(0.8)).toBeGreaterThan(sat(0) - 1.5);
+    expect(run(0.8).lungWater, 'while the lung is wetter than ever').toBeGreaterThan(run(0.1).lungWater);
+  });
+});
