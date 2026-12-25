@@ -815,3 +815,43 @@ describe('two ways of making the bled patient look better', () => {
     expect(pressor().haemo.lactate, 'drug').toBeGreaterThan(base);
   });
 });
+
+describe('the septic case says what the monitor will do, including where it misleads', () => {
+  const sc = () => SCENARIOS.find((s) => s.id === 'septic')!;
+
+  const onDobutamine = (dose: number) => {
+    const p = sc().params;
+    const infusions = noInfusions();
+    infusions.dobutamine = { on: true, dose };
+    return evaluate(p, advance(p, settle(p).state, infusions, 60 * 25));
+  };
+
+  it('dobutamine does take the pressure past the target here, which is why the debrief says so', () => {
+    expect(onDobutamine(0).haemo.map).toBeCloseTo(58, 0);
+    const target = sc().targets?.map;
+    expect(target, 'the case has a pressure target').toBe(65);
+    expect(onDobutamine(20).haemo.map, 'past the 65 mmHg target').toBeGreaterThan(target!);
+    expect(onDobutamine(20).haemo.map).toBeCloseTo(69, 0);
+  });
+
+  it('while the resistance it was given for falls, which is the number to read', () => {
+    expect(onDobutamine(20).haemo.svr).toBeLessThan(onDobutamine(0).haemo.svr);
+  });
+
+  it('and the flow was adequate before it was given', () => {
+    const off = onDobutamine(0);
+    expect(off.haemo.cardiacOutput).toBeGreaterThan(5.5);
+    expect(off.haemo.svo2 * 100).toBeGreaterThan(50);
+  });
+
+  it('the cardiomyopathy stage costs flow on an unchanged dose, as its message says', () => {
+    const p = sc().params;
+    const infusions = noInfusions();
+    infusions.norepinephrine = { on: true, dose: 0.2 };
+    const at20 = advance(p, settle(p).state, infusions, 60 * 20);
+    const before = evaluate(p, at20);
+    const after = evaluate({ ...p, ...sc().stages![0].patch }, at20);
+    expect(after.haemo.cardiacOutput, 'lower output on the same dose').toBeLessThan(before.haemo.cardiacOutput - 1);
+    expect(after.haemo.map).toBeLessThan(before.haemo.map - 10);
+  });
+});
