@@ -10,7 +10,7 @@
 // Each test below quotes the claim it is checking and where the claim is written.
 
 import { describe, expect, it } from 'vitest';
-import { measure } from './harness';
+import { PATIENTS, measure } from './harness';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, settle } from '../src/engine/simulate';
@@ -495,5 +495,63 @@ describe('two scenario experiments that had to be checked against the model', ()
       return (before.strokeVolume - after.strokeVolume) / before.strokeVolume;
     };
     expect(loss(1), 'a failing ventricle').toBeGreaterThan(loss(2.3) * 1.5);
+  });
+
+  // content/drugs.ts, dobutamine: "in this model the flow always wins, in every patient here and
+  // at every dose", and the β₂ note that says the same. If a coupling change ever makes dobutamine
+  // drop a pressure, both sentences have to be rewritten rather than quietly left wrong.
+  it('dobutamine lowers the resistance and raises the pressure anyway, in every patient', () => {
+    for (const { name, params } of PATIENTS) {
+      const off = measure(name, params, 'dobutamine', 0);
+      let previous = off.map;
+      for (const dose of [2.5, 10, 20]) {
+        const on = measure(name, params, 'dobutamine', dose);
+        expect(on.svr, `${name} at ${dose}: resistance falls`).toBeLessThan(off.svr);
+        expect(on.map, `${name} at ${dose}: and the pressure rises anyway`).toBeGreaterThan(previous);
+        previous = on.map;
+      }
+    }
+  });
+
+  describe('epinephrine', () => {
+    const septic = PATIENTS.find((p) => p.name === 'septic')!;
+
+    // content/drugs.ts: "in a septic patient the modelled heart rate peaks near 0.1 mcg/kg/min and
+    // comes back down as the dose climbs".
+    it('adds rate that peaks mid-range and comes back down', () => {
+      const rate = (d: number) => measure('septic', septic.params, 'epinephrine', d).hr;
+      expect(rate(0.1), 'the peak is above where it started').toBeGreaterThan(rate(0) + 15);
+      expect(rate(1), 'and the top of the range sits below the peak').toBeLessThan(rate(0.1) - 5);
+      expect(rate(1), 'while still above the untreated rate').toBeGreaterThan(rate(0));
+    });
+
+    // "At low doses β₂-mediated vasodilation ... so the mean arterial pressure may barely move
+    // while flow increases."
+    it('raises flow at a low dose while the pressure barely moves', () => {
+      const off = measure('septic', septic.params, 'epinephrine', 0);
+      const low = measure('septic', septic.params, 'epinephrine', 0.03);
+      expect(low.co - off.co, 'the flow').toBeGreaterThan(0.5);
+      expect(low.map - off.map, 'the pressure').toBeLessThan(5);
+    });
+
+    // "Across the five patients it is the strongest chronotrope of the six, except in septic shock,
+    // where dobutamine adds more rate."
+    it('is the strongest chronotrope everywhere but in sepsis, where dobutamine is', () => {
+      const added = (name: string, params: PatientParams, id: DrugId) => {
+        const { max } = DRUGS[id].doseRange;
+        const base = measure(name, params, id, 0).hr;
+        return Math.max(...[0.25, 0.5, 1].map((f) => measure(name, params, id, max * f).hr)) - base;
+      };
+      for (const { name, params } of PATIENTS) {
+        const epi = added(name, params, 'epinephrine');
+        const rest = DRUG_IDS.filter((id) => id !== 'epinephrine').map((id) => added(name, params, id));
+        const best = Math.max(...rest);
+        if (name === 'septic') {
+          expect(added(name, params, 'dobutamine'), 'dobutamine leads in sepsis').toBeGreaterThan(epi);
+        } else {
+          expect(epi, `epinephrine leads in ${name}`).toBeGreaterThan(best);
+        }
+      }
+    });
   });
 });

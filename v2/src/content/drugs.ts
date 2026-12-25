@@ -73,7 +73,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
 
   epinephrine: {
     summary:
-      'One drug that does several jobs: inotrope, chronotrope and, as the dose rises, vasopressor. The price is tachycardia, arrhythmia and a lactate that becomes hard to read.',
+      'One drug that does several jobs: inotrope, chronotrope and, as the dose rises, vasopressor. The price is tachycardia, arrhythmia and a lactate that becomes hard to read. The rate it adds is not monotonic: in a septic patient the modelled heart rate peaks near 0.1 mcg/kg/min and comes back down as the dose climbs, because the pressure the α₁ effect builds lets the baroreflex take back some of what β₁ gave. Read that as the two effects arriving at different doses, not as the tachycardia going away.',
     receptorNotes: {
       b1: 'Potent, and reached at low doses. Inotropy and chronotropy.',
       b2: 'Potent, and reached at low doses. Vasodilation in skeletal muscle, bronchodilation, and the metabolic effects.',
@@ -91,7 +91,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
       'Venoconstriction at higher doses raises mean systemic filling pressure as norepinephrine does.',
     ],
     cardiac: [
-      'Contractility and heart rate both rise substantially; of the six drugs here it is the strongest chronotrope.',
+      'Contractility and heart rate both rise substantially. Across the five patients it is the strongest chronotrope of the six, except in septic shock, where dobutamine adds more rate because it has no α₁ effect to raise the pressure and recruit the reflex against itself.',
       'Myocardial oxygen demand rises with rate, contractility and wall stress together, which is the concern in ischaemic heart disease.',
       'Arrhythmia risk is the practical limit on the dose.',
     ],
@@ -121,10 +121,10 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
 
   dobutamine: {
     summary:
-      'A β₁-dominant inotrope. It raises cardiac output and lowers filling pressures, and it will lower the blood pressure if the resistance it removes matters more than the flow it adds.',
+      'A β₁-dominant inotrope. It raises cardiac output and lowers filling pressures, and it lowers systemic vascular resistance at the same time. Whether the blood pressure follows the flow or the resistance is the question it asks at the bedside; in this model the flow always wins, in every patient here and at every dose.',
     receptorNotes: {
       b1: 'The main action: inotropy, with chronotropy that is modest at low doses and unmistakable at high ones.',
-      b2: 'Peripheral vasodilation, which is why mean arterial pressure can fall while cardiac output rises.',
+      b2: 'Peripheral vasodilation, which lowers systemic vascular resistance and therefore left ventricular afterload. At the bedside it is why the mean arterial pressure can fall while the cardiac output rises. The modelled β₂ effect is small enough that it never does here: the resistance falls, and the pressure still goes up because the output rises further. Treat that as a limit of the model, not as a property of the drug.',
       a1: 'Present but weak. Dobutamine is a racemic mixture whose enantiomers have opposing α₁ activity, so the net α effect is small.',
     },
     cellular: [
