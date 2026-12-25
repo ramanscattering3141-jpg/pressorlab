@@ -5,6 +5,56 @@
  * theme is the one a bedside monitor uses; the light theme is for reading on a laptop in daylight.
  */
 
+/* ---------- type ----------
+ *
+ * Two self-hosted variable faces, so that the interface looks the same on a hospital Windows
+ * machine as it does on a laptop, and so that a screenshot of the monitor taken by one person
+ * matches the one taken by another. Nothing is fetched from a third party at runtime: the files
+ * are in the repository and the build hashes them alongside the rest of the assets.
+ *
+ * No `unicode-range` is declared on purpose. These are the Latin subsets, and the content is full
+ * of glyphs they do not carry — the Greek letters naming the receptors, the superscripts in
+ * dyn·s·cm⁻⁵, the arrows in the transduction table. Leaving the range open lets the browser fall
+ * back per glyph, so a β sits in the system face beside Inter rather than forcing the whole run
+ * of text out of it.
+ */
+@font-face {
+  font-family: 'Inter var';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Inter var';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-latin-wght-italic.woff2') format('woff2-variations');
+}
+
+/* The Greek subset, 19 kB, so that the α and the β naming the receptors are the same typeface as
+ * the word beside them rather than whatever the operating system reaches for. It carries a range
+ * because it is the narrower file: the browser tries the Latin one first, finds no α in it, and
+ * comes here. */
+@font-face {
+  font-family: 'Inter var';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-greek-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono var';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url('./fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 :root {
   --bg: #f3f6f8;
   --bg-raised: #ffffff;
@@ -67,8 +117,8 @@
   /* Reading measure. Prose longer than this is harder to track back to the next line, and the
    * tables and monitors opt out of it explicitly rather than inheriting a width meant for words. */
   --measure: 74ch;
-  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono var', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --sans: 'Inter var', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -195,10 +245,17 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 16px;
+  /* Inter has a larger x-height than the system faces it replaces, so the same pixel size reads
+     noticeably bigger; 15.5 px of Inter sits where 16 px of system-ui did. */
+  font-size: 15.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Inter's contextual alternates fix the spacing around quotes and hyphens; tabular figures
+     everywhere mean a number never changes width when it changes value, which matters on a
+     monitor that updates five times a second. */
+  font-feature-settings: 'calt' 1, 'ss03' 1;
+  font-variant-numeric: tabular-nums;
 }
 
 a {
