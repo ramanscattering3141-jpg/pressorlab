@@ -130,9 +130,13 @@ export function RefList(props: { ids: string[]; title?: string }) {
   return (
     <div class="stack" style="gap:4px">
       {props.title && <div class="card-title" style="margin-bottom:0">{props.title}</div>}
-      {ids.map((id) => (
-        <RefLine key={id} id={id} />
-      ))}
+      {/* Several references in a card as wide as the page left the whole right half of it empty,
+          because each line is capped at the reading measure. Past four they flow into columns. */}
+      <div class={ids.length > 3 ? 'reflist columns' : 'reflist'}>
+        {ids.map((id) => (
+          <RefLine key={id} id={id} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -1138,6 +1138,25 @@ ol.tight li {
   color: var(--ink-soft);
 }
 
+.reflist {
+  display: grid;
+  gap: 4px;
+}
+/* A long reference list in a wide card. Columns rather than a grid, so the lines keep their
+   natural heights and the balancing is the browser's; a reference is never split across them. */
+@media (min-width: 1000px) {
+  .reflist.columns {
+    display: block;
+    column-count: 2;
+    column-gap: 38px;
+  }
+  .reflist.columns .refline {
+    max-width: none;
+    break-inside: avoid;
+    margin-bottom: 4px;
+  }
+}
+
 .clock {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
@@ -2521,7 +2540,14 @@ figure.trend .chart {
 }
 @media (min-width: 1080px) {
   .patient-edit {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  /* Five groups across, so the tallest sets a ledge the others nearly reach rather than leaving a
+     quarter of the card empty under the short ones. */
+  .patient-edit {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 .patient-field {

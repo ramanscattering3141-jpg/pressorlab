@@ -169,15 +169,16 @@ export const GROUPS: Array<{ title: string; note: string; controls: Control[] }>
         format: (v) => `×${v.toFixed(2)}`,
         hint: 'Mostly hepatic. Shock lowers it, which is part of why lactate falls slowly.',
       },
-      {
-        key: 'creatinineClearance',
-        label: 'Creatinine clearance',
-        min: 10,
-        max: 140,
-        step: 5,
-        format: (v) => `${v.toFixed(0)} mL/min`,
-        hint: 'Scales both the plasma time constant and the level a constant infusion settles at, for the renally cleared drugs — milrinone above all, which is 85 per cent renally cleared. At a quarter of normal clearance the same infusion ends up with over three times the drug on board.',
-      },
+    ],
+  },
+  {
+    // These two were under "Oxygen and metabolism", which is where they ended up rather than where
+    // they belong: neither carries oxygen or burns it. What they have in common is that they decide
+    // how much drug a given infusion puts into this patient — one at the pump, one at the kidney —
+    // and nothing else in the model reads them.
+    title: 'Dose and clearance',
+    note: '',
+    controls: [
       {
         key: 'weightKg',
         label: 'Body weight',
@@ -186,6 +187,15 @@ export const GROUPS: Array<{ title: string; note: string; controls: Control[] }>
         step: 1,
         format: (v) => `${v.toFixed(0)} kg`,
         hint: 'Changes the weight-based doses: the same mL/h delivers a different mcg/kg/min.',
+      },
+      {
+        key: 'creatinineClearance',
+        label: 'Creatinine clearance',
+        min: 10,
+        max: 140,
+        step: 5,
+        format: (v) => `${v.toFixed(0)} mL/min`,
+        hint: 'Scales both the plasma time constant and the level a constant infusion settles at, for the renally cleared drugs — milrinone above all, which is 85 per cent renally cleared. At a quarter of normal clearance the same infusion ends up with over three times the drug on board.',
       },
     ],
   },
