@@ -136,7 +136,16 @@ export function App() {
         <footer class="foot">
           PressorLab is an educational simulation of cardiovascular physiology and pharmacology. It is not a
           medical device, and nothing in it is clinical advice. ·{' '}
-          <a href={href('/about')}>About and limitations</a> · <a href={href('/model')}>What the model assumes</a>
+          <a href={href('/about')}>About and limitations</a> · <a href={href('/model')}>What the model assumes</a> ·{' '}
+          {/* The only link from the first version to the second. Everything else here is left as it
+              was built; a reader who arrives at this one has no other way of learning that a newer
+              one exists.
+
+              The path is relative with no "../". This page is served from the site root in local
+              preview but from /pressorlab/ on GitHub Pages, and "../v2/" resolves to /v2/ there,
+              which is off the site entirely. "v2/" is right in both places, and the hash router
+              does not affect it because a fragment plays no part in resolving a relative URL. */}
+          <a href="v2/">There is a second version of this simulator</a>
         </footer>
       </div>
     </SimContext.Provider>
