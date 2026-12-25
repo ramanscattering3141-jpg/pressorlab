@@ -124,11 +124,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #07121a;
-    --bg-raised: #0e1d27;
+    --bg-raised: #10212e;
     --bg-sunken: #0a1620;
     --bg-monitor: #050e14;
-    --line: #1d313e;
-    --line-strong: #2b4555;
+    --line: #24404f;
+    --line-strong: #35556a;
     --ink: #e4eef4;
     --ink-soft: #9fb6c3;
     --ink-faint: #7a94a4;
@@ -200,11 +200,11 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #07121a;
-  --bg-raised: #0e1d27;
+  --bg-raised: #10212e;
   --bg-sunken: #0a1620;
   --bg-monitor: #050e14;
-  --line: #1d313e;
-  --line-strong: #2b4555;
+  --line: #24404f;
+  --line-strong: #35556a;
   --ink: #e4eef4;
   --ink-soft: #9fb6c3;
   --ink-faint: #7a94a4;
@@ -491,6 +491,18 @@ input[type='text'] {
 
 .btn:hover {
   background: var(--bg-sunken);
+}
+
+/* A control that answers the press reads as a control rather than as a picture of one. Both are
+ * short enough not to delay anything, and the global reduced-motion rule turns them off. */
+.btn,
+.case-card,
+.primer-head {
+  transition: background 110ms ease, border-color 110ms ease, color 110ms ease, transform 70ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 a.btn {
@@ -1069,7 +1081,6 @@ ol.tight li {
   }
 }
 
-/* The page's own heading. The tab bar already says where you are, so this is quiet. */
 /* The page's own name. It is not the loudest thing on the page — the content is — so it reads as
  * a label above the content rather than as a headline competing with it. */
 .visually-first {
@@ -1609,9 +1620,6 @@ details.other-drugs summary {
   flex-wrap: wrap;
 }
 
-/* The pump's own controls. A concentration menu stretched across a wide screen is harder to use
- * than one the width of the longest label it holds, not easier, and a row of short fields in a
- * long row reads as a form rather than as a pump. */
 /* A concentration menu stretched across a wide screen is harder to use than one the width of the
  * longest label it holds, not easier. `auto` lets the control size to its own longest option and
  * stop there, instead of filling the grid cell it sits in. */
@@ -2137,10 +2145,21 @@ main .monitor .small {
   max-width: 520px;
   background: var(--bg-raised);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow);
+  border-radius: calc(var(--radius) + 4px);
+  padding: 24px 26px;
+  /* It sits over a darkened page, so it needs real lift, not the hairline a card in the flow
+     gets. This is the first thing anyone sees of the application. */
+  box-shadow: 0 8px 20px rgba(7, 18, 26, 0.24), 0 24px 60px rgba(7, 18, 26, 0.3);
+  animation: ack-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
+
+@keyframes ack-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
 
 .ack h2 {
   margin: 0 0 10px;
