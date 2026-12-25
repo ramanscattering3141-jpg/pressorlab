@@ -927,7 +927,10 @@ table.data td {
   font-variant-numeric: tabular-nums;
 }
 
-table.data tbody tr:hover td {
+/* The row header is part of the row. Highlighting only the data cells left the sweep starting
+   somewhere in the middle of the table, which looked like a rendering fault. */
+table.data tbody tr:hover td,
+table.data tbody tr:hover th {
   background: var(--bg-sunken);
 }
 
@@ -1569,6 +1572,21 @@ nav.tabs::-webkit-scrollbar {
   .case-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* The debrief is a stack of narrow tables: a name, and two or three numbers. Left to run the
+   width of the window, the name sat at one edge of the screen and its number at the other, and
+   the eye had to cross the whole desk to join them. */
+.debrief {
+  display: grid;
+  gap: 12px;
+  max-width: 1020px;
+}
+
+.debrief table.data th[scope='row'] {
+  /* So the first column takes what the longest label needs and no more. */
+  width: 1%;
+  white-space: nowrap;
 }
 
 /* The dose is typed, not dragged. The box carries the number, the steppers do the one-step nudges,
