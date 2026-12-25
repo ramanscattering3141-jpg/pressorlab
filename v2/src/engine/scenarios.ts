@@ -269,7 +269,7 @@ export const SCENARIOS: Scenario[] = [
     oneLine: 'Low resistance and a weak ventricle at the same time: the case for using two drugs rather than more of one.',
     presentation: [
       'A 68-year-old woman with known ischaemic cardiomyopathy (ejection fraction 30%) is admitted with urosepsis.',
-      'She has had 20 mL/kg of crystalloid, is on norepinephrine at 0.2 mcg/kg/min, and remains hypotensive with a lactate that is not falling.',
+      'She has had 20 mL/kg of crystalloid and remains hypotensive with a lactate that is not falling. A patient this far along would already be on a vasopressor; the simulator starts every case with the pumps at zero, so the numbers below are what she looks like with nothing running, and the first dose you give is the first dose she has had.',
     ],
     bedside: [
       'Cool peripheries despite a vasodilated picture on examination earlier in the day',

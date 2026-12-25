@@ -8,6 +8,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '../src/engine/scenarios';
+import { DRUGS } from '../src/engine/pharmacology';
+import { DRUG_IDS } from '../src/engine/types';
 import { settle } from '../src/engine/simulate';
 
 /** Patterns that would be a claim about a vital sign if they appeared in scenario prose. */
@@ -45,6 +47,32 @@ describe('scenario prose', () => {
         // perfusion problem, or the story and the parameters have come apart.
         expect(h.map < 72 || h.svo2 < 0.6 || h.lactate > 2).toBe(true);
       });
+    });
+  }
+});
+
+// A scenario carries a patient and nothing else: there is no machinery for starting a case with an
+// infusion already running, so every pump reads zero on the Manage screen. A chart line saying a
+// drug is running would contradict the screen beside it, and would make a learner who matched the
+// stated dose add a second dose's worth of effect to a patient tuned without any.
+describe('no case claims a drug is already running', () => {
+  const names = [...DRUG_IDS.map((id) => DRUGS[id].name), ...DRUG_IDS.map((id) => DRUGS[id].altName)]
+    .filter((n): n is string => Boolean(n))
+    .map((n) => n.toLowerCase());
+
+  for (const scenario of SCENARIOS) {
+    it(scenario.title, () => {
+      for (const line of [...scenario.presentation, ...scenario.bedside]) {
+        const lower = line.toLowerCase();
+        for (const drug of names) {
+          if (!lower.includes(drug)) continue;
+          // Naming a drug is fine; saying the patient is on it is not, unless the sentence also
+          // says the simulator is not running it.
+          const claimsRunning = /\b(is on|running at|infusion of|started on|receiving)\b/.test(lower);
+          const disowned = /simulator|model is not|pumps at zero/.test(lower);
+          expect(claimsRunning && !disowned, `"${line}"`).toBe(false);
+        }
+      }
     });
   }
 });
