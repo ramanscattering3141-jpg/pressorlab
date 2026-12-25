@@ -477,4 +477,23 @@ describe('two scenario experiments that had to be checked against the model', ()
       expect(atRate(200).sv, 'and the stroke volume it is left with').toBeCloseTo(36, 0);
     });
   });
+  // content/physiology.ts, equation 4: "Venoconstriction shifts volume out of V₀ into the stressed
+  // compartment. It raises preload without a drop of fluid."
+  it('venoconstriction raises filling pressure with the same blood in the patient', () => {
+    const open = settle({ ...NORMAL, venousCapacitance: 1 }).frame.haemo;
+    const squeezed = settle({ ...NORMAL, venousCapacitance: 0.7 }).frame.haemo;
+    expect(squeezed.pmsf, 'mean systemic filling pressure').toBeGreaterThan(open.pmsf + 3);
+    expect(squeezed.strokeVolume, 'and the preload it buys').toBeGreaterThan(open.strokeVolume);
+  });
+
+  // Equation 5: "The weaker the ventricle, the more of any rise in Ea comes out of stroke volume."
+  it('the weaker ventricle loses proportionally more stroke volume to the same afterload', () => {
+    const loss = (ees: number) => {
+      const before = settle({ ...NORMAL, lvContractility: ees, arterialTone: 1 }).frame.haemo;
+      const after = settle({ ...NORMAL, lvContractility: ees, arterialTone: 1.5 }).frame.haemo;
+      expect(after.arterialElastance, 'the tone change does raise Ea').toBeGreaterThan(before.arterialElastance);
+      return (before.strokeVolume - after.strokeVolume) / before.strokeVolume;
+    };
+    expect(loss(1), 'a failing ventricle').toBeGreaterThan(loss(2.3) * 1.5);
+  });
 });
