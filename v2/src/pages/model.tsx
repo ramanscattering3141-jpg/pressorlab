@@ -293,6 +293,41 @@ export function ModelPage() {
         <RefList ids={['brigham1979']} />
       </Card>
 
+      <Card title="A second thing it was not told: what a vasopressor is worth">
+        <p>
+          The norepinephrine-equivalent dose in the corner of the screen uses Goradia's factors:
+          adrenaline one for one, phenylephrine a tenth, vasopressin two and a half. One number per drug,
+          the same for every patient. The engine has never seen them. The equivalence is displayed and
+          never simulated, so the same question can be asked of the circulation directly: what dose of each
+          drug lifts the mean pressure to exactly where noradrenaline at 0.1 mcg/kg/min puts it, in the
+          same patient?
+        </p>
+        <p>
+          The answer is not one number per drug. Phenylephrine stands in for noradrenaline at a ratio of
+          about 6.9 in the septic patient, 7.2 after haemorrhage, 9.7 in the mixed picture and 14.5 in
+          cardiogenic shock. Vasopressin runs between 1.6 and 2.8 against a published 2.5. Adrenaline is
+          the most striking: 0.64 in the septic patient, where its β₂ is working against its own α₁, and
+          2.58 in the cardiogenic one, where the β₁ it brings is the thing that was missing. The readout
+          calls it parity for both.
+        </p>
+        <p>
+          Two things are worth taking from that. The first is that the published factors are not wrong -
+          every phenylephrine ratio above sits inside the 1.1 to 16.3 that Goradia's review actually found
+          across its trials, and the vasopressin and adrenaline numbers bracket the published values rather
+          than drifting away from them. The engine reaches them from receptor occupancy and a closed
+          circulation, having been told none of them.
+        </p>
+        <p>
+          The second is the more useful one at the bedside. Those ranges in the literature are wide because
+          the patient is in them. A pure α₁ agonist has no way to help a ventricle that cannot eject, so it
+          loses ground against noradrenaline exactly where output rather than tone is the problem; a drug
+          with β₁ gains ground in the same place. Read the equivalent dose as a measure of how much
+          vasopressor is running, which is what it is for, and not as a claim that two infusions at the same
+          equivalent dose are doing the same thing to the patient in front of you.
+        </p>
+        <RefList ids={['goradia2021']} />
+      </Card>
+
       <Card title="One thing the model was not told, and does anyway">
         <p>
           The coupling between the ventricle and its load is built from Sunagawa's formulation, which was

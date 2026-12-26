@@ -1484,3 +1484,88 @@ describe('the ventricle and its load couple the way the literature says they do'
     expect(lost).toBeLessThan(0.45);
   });
 });
+
+// What the equivalence factors look like from inside the model.
+//
+// The norepinephrine-equivalent dose on the screen uses Goradia's factors: adrenaline 1,
+// phenylephrine a tenth, vasopressin two and a half. Those are single numbers that apply to every
+// patient, and the paper is candid that the trials behind them did not agree - phenylephrine fell
+// anywhere between 1.1 and 16.3 across the studies the review found.
+//
+// Nothing in this engine was fitted to any of that. The NEE is displayed and never simulated. So
+// the factors can be measured from the other side: find the dose of each drug that lifts the mean
+// pressure to exactly where noradrenaline at 0.1 mcg/kg/min puts it, in the same patient, and read
+// off the ratio. What comes back is not one number per drug but one number per patient, bracketing
+// the published value and moving for reasons you can name. That is the useful lesson, and it is why
+// the literature's ranges are as wide as they are: the spread is the patient, not the measurement.
+describe('the equivalence factors the engine implies, against the ones it displays', () => {
+  const equipressorDose = (scenarioId: string, drug: DrugId, lo: number, hi: number) => {
+    const params = SCENARIOS.find((s) => s.id === scenarioId)!.params;
+    const mapAt = (d: DrugId, dose: number) => {
+      const inf = noInfusions();
+      if (dose > 0) inf[d] = { on: true, dose };
+      return settle(params, inf, 15).frame.haemo.map;
+    };
+    const target = mapAt('norepinephrine', 0.1);
+    let a = lo;
+    let b = hi;
+    for (let i = 0; i < 20; i += 1) {
+      const mid = (a + b) / 2;
+      if (mapAt(drug, mid) < target) a = mid;
+      else b = mid;
+    }
+    return (a + b) / 2;
+  };
+
+  const phenylFactor = (scenarioId: string) => {
+    const weight = SCENARIOS.find((s) => s.id === scenarioId)!.params.weightKg;
+    // Goradia quotes phenylephrine as a divisor - a tenth of noradrenaline - and gives the spread
+    // across trials in the same form, so the ratio is taken that way round here: how many
+    // mcg/kg/min of phenylephrine stand in for one of noradrenaline.
+    return equipressorDose(scenarioId, 'phenylephrine', 1, 1500) / weight / 0.1;
+  };
+
+  it('puts phenylephrine inside the range the review actually found', () => {
+    // Goradia's observed spread, not the single factor the readout uses.
+    for (const id of ['septic', 'cardiogenic']) {
+      const factor = phenylFactor(id);
+      expect(factor, `${id} phenylephrine factor`).toBeGreaterThan(1.1);
+      expect(factor, `${id} phenylephrine factor`).toBeLessThan(16.3);
+    }
+  });
+
+  it('agrees with the four ratios the model page prints', () => {
+    // The page names these, so they are held here like every other figure in the prose.
+    for (const [id, expected] of [
+      ['septic', 6.9],
+      ['haemorrhage', 7.2],
+      ['mixed', 9.7],
+      ['cardiogenic', 14.5],
+    ] as const) {
+      expect(phenylFactor(id), `${id} phenylephrine ratio`).toBeCloseTo(expected, 0);
+    }
+  });
+
+  it('needs relatively more phenylephrine where the problem is output, not tone', () => {
+    // A pure alpha-1 agonist has no way to help a ventricle that cannot eject, so it loses ground
+    // against noradrenaline in the cardiogenic patient and holds it in the vasodilated one.
+    expect(phenylFactor('cardiogenic')).toBeGreaterThan(phenylFactor('septic') + 2);
+  });
+
+  it('has adrenaline on both sides of parity, for the reason its receptors predict', () => {
+    // The readout calls adrenaline 1:1 with noradrenaline for everyone. Here it is weaker than
+    // parity in a vasodilated patient, where beta-2 works against the alpha-1, and stronger in a
+    // failing ventricle, where the beta-1 it brings is the thing that was missing.
+    const septic = 0.1 / equipressorDose('septic', 'epinephrine', 0.001, 2);
+    const cardiogenic = 0.1 / equipressorDose('cardiogenic', 'epinephrine', 0.001, 2);
+    expect(septic, 'adrenaline in septic shock').toBeLessThan(1);
+    expect(cardiogenic, 'adrenaline in cardiogenic shock').toBeGreaterThan(1);
+  });
+
+  it('brackets the published vasopressin factor rather than reproducing it', () => {
+    const septic = 0.1 / equipressorDose('septic', 'vasopressin', 0.001, 0.15);
+    const cardiogenic = 0.1 / equipressorDose('cardiogenic', 'vasopressin', 0.001, 0.15);
+    expect(Math.min(septic, cardiogenic)).toBeLessThan(2.5);
+    expect(Math.max(septic, cardiogenic)).toBeGreaterThan(2.5);
+  });
+});
