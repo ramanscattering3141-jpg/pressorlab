@@ -54,7 +54,20 @@ export interface CompartmentVolumes {
   pulmonary: number;
 }
 
-const PULMONARY_UNSTRESSED = 150; // mL, a fixed unstressed pulmonary blood volume
+
+/**
+ * Total arterial compliance at a given vasoconstrictor tone, mL/mmHg.
+ *
+ * Constricting the arterial tree stiffens it, so the same stroke volume opens a wider pulse
+ * pressure at a high resistance. One share of compliance is insensitive to tone and the remainder
+ * scales with it; the remainder is derived here rather than written down, so the two cannot drift
+ * out of sum and silently move the compliance a patient at normal tone sees.
+ */
+export function arterialCompliance(arterialTone: number): number {
+  const fixed = CIRC.arterialComplianceToneFloor.value;
+  const variable = 1 - fixed;
+  return CIRC.arterialComplianceRef.value / (fixed + variable * Math.max(0.3, arterialTone));
+}
 
 /**
  * Systolic duration, seconds. Systole shortens with rate, but much less than diastole does.
@@ -101,7 +114,7 @@ export function diastolicPressure(volume: number, p0: number, k: number, v0: num
  * away from and the monitor was reporting without consequence.
  */
 export function pulmonaryPressure(volume: number): number {
-  const stressed = volume - PULMONARY_UNSTRESSED;
+  const stressed = volume - CIRC.pulmonaryUnstressedMl.value;
   if (stressed <= 0) return 0;
   const knee = CIRC.pulmonaryKneePressure.value;
   const kneeVolume = knee * CIRC.pulmonaryCompliance.value;
@@ -287,11 +300,11 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
 
   // Pulse pressure from stroke volume and arterial compliance. Vasoconstriction stiffens the
   // arterial tree, so the same stroke volume gives a wider pulse pressure at a high resistance.
-  const cArt = CIRC.arterialComplianceRef.value / (0.55 + 0.45 * Math.max(0.3, p.arterialTone));
+  const cArt = arterialCompliance(p.arterialTone);
   const tau = svrWood * 0.06 * cArt; // seconds
   const cycle = 60 / hr;
   const decay = Math.exp(-cycle / Math.max(0.05, tau));
-  const pulse = (svLv / cArt) * (1 - decay) / (1 - decay * 0.55);
+  const pulse = ((svLv / cArt) * (1 - decay)) / (1 - decay * CIRC.windkesselReservoir.value);
   // The split is two thirds up, one third down, so that (S + 2D)/3 returns the mean exactly. The
   // previous 0.62/0.38 split left the three numbers disagreeing by about 5 mmHg at a wide pulse
   // pressure, and the first thing anyone does with a displayed S, D and mean is check that triple.

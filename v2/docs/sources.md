@@ -10,7 +10,7 @@ Every physiological constant carries one of three labels.
 
 - **measured** (18 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
 - **derived** (9) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
-- **assumption** (55) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
+- **assumption** (58) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
 The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe. The coupling gains in section 3, which decide what occupying a receptor actually does, are assumptions in the same sense and for the same reason.
 
@@ -195,7 +195,7 @@ A drug in this model writes no haemodynamic value. It produces receptor occupanc
 
 ## 4. Physiological constants
 
-All 82 of them, exactly as the `What the model assumes` panel in the application lists them.
+All 85 of them, exactly as the `What the model assumes` panel in the application lists them.
 
 ### Circulation
 
@@ -226,6 +226,9 @@ Compliances, resistances, elastances, and the pulmonary circulation.
 | `rvEdpvrK` | 0.025 | per mL | assumption | As for the LV but a more compliant chamber. |
 | `rvV0Diastolic` | 30 | mL | assumption | Unstressed diastolic RV volume. |
 | `fillingTimeConstant` | 0.16 | s | derived | Time constant of ventricular filling; sets the heart rate above which short diastole limits end-diastolic volume. |
+| `pulmonaryUnstressedMl` | 150 | mL | assumption | Unstressed pulmonary blood volume: the part of the pulmonary compartment that generates no pressure. It was a bare 150 in circulation.ts with a trailing comment, which is a haemodynamic value written into the engine, and the one rule this model is built on says there are not supposed to be any of those. It is fixed, so the pulmonary bed does not recruit or derecruit the way the systemic veins do, and it is not scaled by body size. |
+| `arterialComplianceToneFloor` | 0.55 | fraction | assumption | How much of arterial compliance is insensitive to vasoconstrictor tone. The rest, 1 minus this, scales with tone, so the denominator of the compliance term is this plus that times the tone, and total arterial compliance falls as the tree is constricted - which is why the same stroke volume gives a wider pulse pressure at a high resistance. The two shares used to be written as 0.55 and 0.45 side by side in circulation.ts, with nothing holding them to a sum of one. That sum is not cosmetic: it is what makes a patient at normal tone see exactly the reference compliance documented above, so changing one number without the other would quietly move every patient’s pulse pressure. The second share is now derived from this one rather than stated, so the pair cannot be broken apart, and a test pins the identity at normal tone. The split itself is a fit with no source. |
+| `windkesselReservoir` | 0.55 | fraction | assumption | Shape term in the two-element Windkessel pulse: how much of the diastolic runoff is already accounted for when the next beat arrives. It sets how sharply pulse pressure widens as the time constant shortens. A fit, previously a bare number in the pulse-pressure line, carrying no provenance beyond reproducing the waveform the monitor has always drawn. |
 | `systolicFloor` | 0.16 | seconds | assumption | Floor on systolic duration: the part that does not shorten however fast the heart goes. With the per-cycle term below this gives ts = 0.16 + 0.2 × cycle, capped at half the cycle, which is the law the engine has always used - it was simply written into circulation.ts as two bare numbers, while a documented constant called systolicFraction sat in this file putting systole at 0.35 of the cycle at 75 beats per minute and was read by nothing. At 75 the law gives 0.32 s of a 0.8 s cycle, which is 0.40, so the documented figure was both inert and wrong about the engine it claimed to describe. These two carry no provenance beyond reproducing that law: systole does shorten far less than diastole as rate rises, which is the behaviour that matters and which this shape delivers, but the coefficients themselves are a fit and are labelled as one. |
 | `systolicPerCycle` | 0.2 | fraction of cycle length | assumption | The part of systolic duration that does scale with cycle length. See the floor above for why these two exist and what they are worth. |
 | `ventricularInterdependence` | 0.55 | fractional rise in LV stiffness per 100 mL of RV dilation | assumption | The septum is shared. A distended right ventricle, within a pericardium that does not stretch acutely, shifts the septum leftwards and makes the left ventricle stiffer at any given volume. The magnitude here is an assumption; the direction is not. |

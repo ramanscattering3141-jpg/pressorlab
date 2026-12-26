@@ -5,8 +5,9 @@
 // fails, and the table is wrong.
 
 import { describe, expect, it } from 'vitest';
-import { NORMAL } from '../src/engine/config';
-import { settle } from '../src/engine/simulate';
+import { CIRC, NORMAL } from '../src/engine/config';
+import { noInfusions, settle } from '../src/engine/simulate';
+import { arterialCompliance } from '../src/engine/circulation';
 import { scenarioById } from '../src/engine/scenarios';
 import { DRUGS } from '../src/engine/pharmacology';
 import { REFS } from '../src/content/refs';
@@ -108,5 +109,46 @@ describe('primer tables are complete', () => {
     for (const bad of ['hemodynamic', 'hemorrhag', 'anemi', 'ischemi', 'vasodilation ']) {
       expect(text.toLowerCase()).not.toContain(bad);
     }
+  });
+});
+
+// The identity that two numbers used to have to honour by agreement.
+//
+// Arterial compliance is split into a share that ignores vasoconstrictor tone and a share that
+// scales with it. Those were 0.55 and 0.45 written side by side in circulation.ts, and nothing
+// made them sum to one. The sum is what makes a patient at normal tone see exactly the reference
+// compliance that config.ts documents and the sources sheet publishes; break it and every
+// patient's pulse pressure moves, quietly, with no test failing and the documented reference still
+// reading the same. The variable share is now derived from the fixed one, so the identity holds by
+// construction, and this pins it anyway.
+describe('arterial compliance at normal tone is the compliance the sheet claims', () => {
+  it('equals the documented reference exactly at a tone of 1', () => {
+    expect(arterialCompliance(1)).toBeCloseTo(CIRC.arterialComplianceRef.value, 10);
+  });
+
+  it('falls as the tree is constricted and rises as it dilates', () => {
+    expect(arterialCompliance(2)).toBeLessThan(arterialCompliance(1));
+    expect(arterialCompliance(0.5)).toBeGreaterThan(arterialCompliance(1));
+    expect(arterialCompliance(3)).toBeLessThan(arterialCompliance(2));
+  });
+
+  it('stays positive and finite at every tone a control can reach', () => {
+    for (const tone of [0.1, 0.4, 1, 2.5, 6, 20]) {
+      const c = arterialCompliance(tone);
+      expect(c, `tone ${tone}`).toBeGreaterThan(0);
+      expect(Number.isFinite(c), `tone ${tone}`).toBe(true);
+    }
+  });
+
+  it('widens the pulse pressure for the same stroke volume when tone rises', () => {
+    // The consequence a learner sees, rather than the coefficient. Hold the ventricle, volume and
+    // rate still so the only thing moving is the tree the blood is ejected into.
+    const held = { ...NORMAL, baroreflexGain: 0 };
+    const at = (arterialTone: number) => {
+      const { frame } = settle({ ...held, arterialTone }, noInfusions(), 12);
+      const h = frame.haemo;
+      return (h.systolic - h.diastolic) / h.strokeVolume;
+    };
+    expect(at(2)).toBeGreaterThan(at(1));
   });
 });

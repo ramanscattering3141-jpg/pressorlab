@@ -288,6 +288,24 @@ export const CIRC = {
    * model uses a diastolic filling time constant; above about 140 beats/min filling falls away.
    */
   fillingTimeConstant: d(0.16, 's', 'derived', 'Time constant of ventricular filling; sets the heart rate above which short diastole limits end-diastolic volume.'),
+  pulmonaryUnstressedMl: d(
+    150,
+    'mL',
+    'assumption',
+    'Unstressed pulmonary blood volume: the part of the pulmonary compartment that generates no pressure. It was a bare 150 in circulation.ts with a trailing comment, which is a haemodynamic value written into the engine, and the one rule this model is built on says there are not supposed to be any of those. It is fixed, so the pulmonary bed does not recruit or derecruit the way the systemic veins do, and it is not scaled by body size.',
+  ),
+  arterialComplianceToneFloor: d(
+    0.55,
+    'fraction',
+    'assumption',
+    'How much of arterial compliance is insensitive to vasoconstrictor tone. The rest, 1 minus this, scales with tone, so the denominator of the compliance term is this plus that times the tone, and total arterial compliance falls as the tree is constricted - which is why the same stroke volume gives a wider pulse pressure at a high resistance. The two shares used to be written as 0.55 and 0.45 side by side in circulation.ts, with nothing holding them to a sum of one. That sum is not cosmetic: it is what makes a patient at normal tone see exactly the reference compliance documented above, so changing one number without the other would quietly move every patient\u2019s pulse pressure. The second share is now derived from this one rather than stated, so the pair cannot be broken apart, and a test pins the identity at normal tone. The split itself is a fit with no source.',
+  ),
+  windkesselReservoir: d(
+    0.55,
+    'fraction',
+    'assumption',
+    'Shape term in the two-element Windkessel pulse: how much of the diastolic runoff is already accounted for when the next beat arrives. It sets how sharply pulse pressure widens as the time constant shortens. A fit, previously a bare number in the pulse-pressure line, carrying no provenance beyond reproducing the waveform the monitor has always drawn.',
+  ),
   systolicFloor: d(
     0.16,
     'seconds',
