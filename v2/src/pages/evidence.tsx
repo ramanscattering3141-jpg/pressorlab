@@ -168,7 +168,8 @@ export function EvidencePage(props: { query: URLSearchParams }) {
       <p class="small muted">
         Recommendations are what a panel concluded after weighing the trials; they are not themselves
         experimental results, and the strength of a recommendation is separate from the certainty of the
-        evidence behind it. The numbering and wording below are the Surviving Sepsis Campaign's own.
+        evidence behind it. The wording below is the Surviving Sepsis Campaign's own; the numbering is as
+        this laboratory recorded it and has not been checked against an open copy of the document.
       </p>
       <div class="stack">
         {guidelines.map((g, i) => {

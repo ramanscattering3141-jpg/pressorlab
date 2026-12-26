@@ -310,6 +310,34 @@ export interface GuidelineStatement {
   drugs: DrugId[];
 }
 
+/*
+ * Provenance, checked 26 December 2026.
+ *
+ * The wording, strength and certainty of the statements below were read back against the Surviving
+ * Sepsis Campaign's own public guideline page at sccm.org. The mean-arterial-pressure target, the
+ * 60-65 mmHg range for patients 65 and over, and the peripheral-start recommendation matched it
+ * word for word. The rest agree with two independent published summaries of the guideline on every
+ * point of strength and certainty, which is good evidence they were transcribed rather than
+ * reconstructed, but they have not been read against the document itself.
+ *
+ * Two things could NOT be verified from any openly accessible copy, and both have been dealt with
+ * rather than left to look authoritative:
+ *
+ *   - The recommendation NUMBERS. The publisher's public page carries none. They are internally
+ *     consistent and plausibly the document's own, so they are kept, but the page above them no
+ *     longer claims the numbering is the Campaign's own. If the reviewer has the full text, the
+ *     numbers are the first thing to check.
+ *   - A pooled complication rate for peripheral vasopressor administration, 5.97% (95% CI
+ *     1.17-14.09%) across seven studies, which this file used to carry as part of recommendation
+ *     12's remark. It appears nowhere in the accessible text, and the remark at that spot says
+ *     something else, which is now what is quoted. The figure may well be in the full evidence
+ *     profile; it is not reinstated until someone has read it there. A precise statistic attributed
+ *     to a guideline is exactly the kind of claim that must not rest on recall.
+ *
+ * The full guideline (Intensive Care Med 2026;52(5):863-936) and its executive summary in Critical
+ * Care Medicine are both paywalled, so the named clinical reviewer should check this table against
+ * the document before the review date goes on the footer.
+ */
 export const GUIDELINES: GuidelineStatement[] = [
   {
     refId: 'ssc2026',
@@ -318,7 +346,7 @@ export const GUIDELINES: GuidelineStatement[] = [
     certainty: 'moderate certainty',
     text: 'For adults with septic shock, we recommend an initial MAP target of 65 mmHg over higher MAP targets.',
     remark:
-      'The panel notes that it is not feasible to maintain a mean arterial pressure at exactly 65 mmHg in practice.',
+      'In practice it is not feasible to maintain a mean arterial pressure at exactly 65 mmHg, so a reasonable range — within about 5 mmHg — should be used, and vasopressors titrated to keep the pressure inside it.',
     drugs: [],
   },
   {
@@ -338,7 +366,7 @@ export const GUIDELINES: GuidelineStatement[] = [
     status: 'revisited',
     text: 'In adults with septic shock, we suggest starting vasopressors peripherally to restore mean arterial pressure rather than delaying initiation until central venous access is secured.',
     remark:
-      'Data are insufficient to recommend a duration of use, dose or access route. Across seven studies the pooled complication rate of peripheral administration was 5.97% (95% CI 1.17–14.09%).',
+      'Data are insufficient to recommend a duration of use, dose or access route (size of peripheral line or anatomic location). Midline catheters were not considered.',
     drugs: ['norepinephrine', 'epinephrine', 'phenylephrine'],
   },
   {

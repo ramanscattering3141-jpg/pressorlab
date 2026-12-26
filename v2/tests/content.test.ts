@@ -186,3 +186,51 @@ describe('spelling', () => {
     }
   });
 });
+
+// Three of the guideline statements were read back word for word against the Surviving Sepsis
+// Campaign's own public guideline page on 26 December 2026. The full guideline and its executive
+// summary are both paywalled, so these three are the only ones this laboratory can prove, and they
+// are pinned here against the exact text that was checked. A rewrite that improves the prose is a
+// rewrite that breaks the proof, which is the point: the wording belongs to the panel, not to us.
+describe('the guideline statements that were checked against the source stay checked', () => {
+  const find = (number: string) => {
+    const statement = GUIDELINES.find((g) => g.refId === 'ssc2026' && g.number === number);
+    expect(statement, `SSC 2026 statement ${number}`).toBeTruthy();
+    return statement!;
+  };
+
+  it('quotes the mean arterial pressure target as the panel words it', () => {
+    const map = find('13');
+    expect(map.text).toBe(
+      'For adults with septic shock, we recommend an initial MAP target of 65 mmHg over higher MAP targets.',
+    );
+    expect(map.strength).toBe('strong');
+    expect(map.certainty).toBe('moderate certainty');
+    // The remark is useless without the half that says what to do instead.
+    expect(map.remark).toMatch(/5 mmHg/);
+    expect(map.remark).toMatch(/titrat/i);
+  });
+
+  it('quotes the range for older patients as the panel words it', () => {
+    const older = find('14');
+    expect(older.text).toBe(
+      'For adults with septic shock 65 years old or older, we suggest an initial MAP range of 60–65 mmHg over higher ranges.',
+    );
+    expect(older.strength).toBe('conditional');
+    expect(older.certainty).toBe('low certainty');
+  });
+
+  it('quotes the peripheral-start remark, and not the figure that could not be found in it', () => {
+    const peripheral = find('12');
+    expect(peripheral.strength).toBe('conditional');
+    expect(peripheral.certainty).toBe('very low certainty');
+    expect(peripheral.remark).toMatch(/Midline catheters were not considered/);
+    // This pooled complication rate was carried here as part of the panel's remark and appears
+    // nowhere in the accessible text, where the remark says something else. It does not come back
+    // without someone reading it in the full evidence profile first.
+    expect(peripheral.remark ?? '').not.toMatch(/5\.97|14\.09|pooled complication/i);
+    for (const statement of GUIDELINES) {
+      expect(statement.remark ?? '', `remark on statement ${statement.number}`).not.toMatch(/5\.97%/);
+    }
+  });
+});
