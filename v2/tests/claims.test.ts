@@ -1036,6 +1036,83 @@ describe('the coronary bed has a tone of its own', () => {
 // and claimed the output ends below where it started when it ends slightly above; the milrinone
 // resistances in the right-heart case were both a little stale. Pinned here so the next engine
 // change fails a test rather than quietly making a page wrong.
+// content/drugs.ts, phenylephrine: "In the cardiogenic case phenylephrine takes the output from 3.4
+// to 2.5 L/min while the wedge climbs from 25 to 34 mmHg; in the right ventricular failure case it
+// takes the output from 3.4 to 2.1 while the central venous pressure climbs from 13 to 22." Four
+// figures on a page, and the α₁ coronary limb added in version 2 acts on exactly this drug in
+// exactly these patients, so they are worth holding rather than re-deriving by hand each time.
+// pages/model.tsx, on afterload-dependent contractility. This paragraph was wrong when it was first
+// written: it quoted a wedge climbing from 33 to 36 and a coupling ratio from 1.3 to 1.5 as though
+// adrenaline caused them, when those were the figures before and after the coronary limb was added
+// at one fixed dose — a comparison no learner can make on the screen. The real behaviour is better
+// teaching anyway, and this holds it: past 0.5 mcg/kg/min the cardiogenic ventricle gets worse, and
+// the monitor shows it.
+describe('the model page describes the derating by something a learner can see', () => {
+  const card = (dose: number) => {
+    const scenario = SCENARIOS.find((x) => x.id === 'cardiogenic')!;
+    const inf = noInfusions();
+    if (dose) inf.epinephrine = { on: true, dose };
+    return settle(scenario.params, inf, 18).frame;
+  };
+
+  it('adrenaline past half a microgram costs the cardiogenic ventricle output', () => {
+    const half = card(0.5);
+    const full = card(1);
+    expect(half.haemo.cardiacOutput).toBeCloseTo(6.1, 1);
+    expect(full.haemo.cardiacOutput).toBeCloseTo(5.7, 1);
+    expect(full.haemo.cardiacOutput, 'doubling the dose loses output').toBeLessThan(half.haemo.cardiacOutput);
+    expect(full.haemo.wedge).toBeCloseTo(36, 0);
+    expect(full.haemo.coupling).toBeCloseTo(1.5, 1);
+    expect(full.haemo.coupling, 'and the coupling worsens with it').toBeGreaterThan(half.haemo.coupling);
+    // The derating is the reason, so it has to be deepening too.
+    expect(full.lvPerfusion).toBeLessThan(half.lvPerfusion);
+  });
+
+  it('phenylephrine costs the mixed ventricle the quoted fractions of contractility', () => {
+    const mixed = (dose: number) => {
+      const scenario = SCENARIOS.find((x) => x.id === 'mixed')!;
+      const inf = noInfusions();
+      if (dose) inf.phenylephrine = { on: true, dose };
+      return settle(scenario.params, inf, 18).frame;
+    };
+    expect(1 - mixed(200).lvPerfusion, 'about five per cent at 200').toBeCloseTo(0.05, 2);
+    expect(1 - mixed(400).lvPerfusion, 'about eleven per cent at 400').toBeCloseTo(0.11, 2);
+  });
+});
+
+describe('the phenylephrine page quotes the two failing ventricles correctly', () => {
+  const at = (id: string, dose: number) => {
+    const scenario = SCENARIOS.find((x) => x.id === id)!;
+    const inf = noInfusions();
+    inf.phenylephrine = { on: true, dose };
+    return settle(scenario.params, inf, 18).frame.haemo;
+  };
+
+  it('the left ventricle loses a litre of output and gains nine mmHg of wedge', () => {
+    const off = at('cardiogenic', 0);
+    const top = at('cardiogenic', 400);
+    expect(off.cardiacOutput).toBeCloseTo(3.4, 1);
+    expect(top.cardiacOutput).toBeCloseTo(2.5, 1);
+    // 25.7 after this settling time, and a shade under 25.5 if it is left longer, so the page says
+    // "about 26" rather than the flat "25" it used to: rounding 25.7 down loses the half the reader
+    // would notice if they read the monitor themselves.
+    expect(off.wedge).toBeGreaterThan(25);
+    expect(off.wedge).toBeLessThan(26);
+    expect(top.wedge).toBeCloseTo(34, 0);
+  });
+
+  it('the right ventricle loses more, and congests instead', () => {
+    const off = at('rvfailure', 0);
+    const top = at('rvfailure', 400);
+    expect(off.cardiacOutput).toBeCloseTo(3.4, 1);
+    expect(top.cardiacOutput).toBeCloseTo(2.1, 1);
+    expect(off.cvp).toBeCloseTo(13, 0);
+    expect(top.cvp).toBeCloseTo(22, 0);
+    // "The right ventricle is the one that suffers more" — the page says so, so the test does too.
+    expect(top.cardiacOutput).toBeLessThan(at('cardiogenic', 400).cardiacOutput);
+  });
+});
+
 describe('the older cases still quote the model correctly', () => {
   const at = (id: string, drug: DrugId, dose: number) => {
     const scenario = SCENARIOS.find((x) => x.id === id)!;

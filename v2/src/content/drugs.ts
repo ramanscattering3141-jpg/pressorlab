@@ -56,7 +56,7 @@ export const DRUG_CONTENT: Record<DrugId, DrugContent> = {
     adverse: [
       'Digital, mesenteric and renal ischaemia at high or prolonged exposure',
       'Extravasation injury, though peripheral administration for a limited period is now accepted practice',
-      'Excessive afterload in a failing ventricle: a better blood pressure bought with a worse cardiac output. The simulator shows this on both sides. In the cardiogenic case phenylephrine takes the output from 3.4 to 2.5 L/min while the wedge climbs from 25 to 34 mmHg; in the right ventricular failure case it takes the output from 3.4 to 2.1 while the central venous pressure climbs from 13 to 22. The right ventricle is the one that gives way first. What the model still leaves out is a ventricle whose contractility falls with the wall stress it works against, which at the bedside makes the left-sided version worse than this.',
+      'Excessive afterload in a failing ventricle: a better blood pressure bought with a worse cardiac output. The simulator shows this on both sides. In the cardiogenic case phenylephrine takes the output from 3.4 to 2.5 L/min while the wedge climbs from about 26 to 34 mmHg; in the right ventricular failure case it takes the output from 3.4 to 2.1 while the central venous pressure climbs from about 13 to 22. The right ventricle is the one that gives way first. What the model still leaves out is a ventricle whose contractility falls with the wall stress it works against, which at the bedside makes the left-sided version worse than this.',
       'Bradycardia, which is usually the reflex doing its job rather than a problem',
     ],
     indications: [

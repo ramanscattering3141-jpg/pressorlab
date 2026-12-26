@@ -258,10 +258,12 @@ export function ModelPage() {
             coronary bed has α₁ receptors of its own, so an α₁ agonist keeps back some of the diastolic
             pressure it appears to deliver. Where a ventricle has coronary reserve, neither matters: the
             healthy patient does not derate at any phenylephrine dose. Where it has none, both do. In the
-            mixed case, at a mean pressure of 51, phenylephrine now takes about five per cent of contractility
-            away and deepens the fall in output; high-dose adrenaline does the same to the cardiogenic
-            ventricle, where the wedge climbs from 33 to 36 and the ventricular–arterial ratio from 1.3 to
-            1.5. What is still missing is the reserve itself: the threshold below which contractility suffers
+            mixed case, at a mean pressure of 51, phenylephrine takes about five per cent of contractility away
+            at 200 mcg/min and about eleven per cent at 400. In the cardiogenic case the effect is visible on
+            the monitor as a dose that stops helping: adrenaline at 0.5 mcg/kg/min lifts the output to 6.1
+            L/min, and doubling it to 1.0 drops the output to 5.7 while the wedge climbs from 33 to 36 and the
+            ventricular–arterial ratio worsens from 1.3 to 1.5. The extra β₁ is still there; the ventricle can
+            no longer afford it. What is still missing is the reserve itself: the threshold below which contractility suffers
             was deliberately calibrated low, so that the loop stays inert at every scenario's own baseline,
             and the cardiogenic patient at rest sits only just above it. Read the derating as a guard rail
             that catches the extremes, not as a faithful account of how a failing ventricle meets a load.
