@@ -102,9 +102,15 @@ export const GROUPS: Array<{ title: string; note: string; controls: Control[] }>
       },
       {
         key: 'pulmonaryTone',
+        // The ceiling was 4 until the acute pulmonary embolism case arrived needing 5.8, and a
+        // slider cannot be allowed to under-report the patient it is describing: clamped at 4 it
+        // read "×4" while the circulation was running at 5.8, and nudging it would have silently
+        // made the patient better. Acute cor pulmonale from a large central clot is a real state
+        // and the control should be able to reach it. A test holds every scenario inside the range
+        // of every control, so the next case that needs more fails rather than misreports.
         label: 'Pulmonary vascular tone',
         min: 0.4,
-        max: 4,
+        max: 6,
         step: 0.05,
         format: (v) => `×${v.toFixed(2)}`,
         hint: 'Multiplies the reference pulmonary resistance: the right ventricle feels this directly.',

@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { PATIENTS, measure } from './harness';
+import { GROUPS } from '../src/ui/PhysioPanel';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, renalScaling, settle, totalVolumeMl } from '../src/engine/simulate';
@@ -1096,6 +1097,29 @@ describe('the model page describes the derating by something a learner can see',
 // This holds the declaration to the prose. It reads the scenarios themselves rather than their
 // source text, because the source has escaped apostrophes that desynchronise naive quote-matching,
 // and a guard that silently stops seeing half the prose is worse than none.
+// The physiology panel is the honest window onto the patient's parameters, and a slider clamped
+// below the value the engine is using is not honest. The embolism case runs a pulmonary tone of
+// 5.8 against a control that stopped at 4, so the panel read "×4" while the circulation ran at
+// 5.8, and a learner who nudged that slider would have made the patient better without meaning to.
+// The range moved rather than the scenario, because acute cor pulmonale is a real state.
+describe('every case fits inside the controls that describe it', () => {
+  it('has no parameter outside its own slider range', () => {
+    const controls = GROUPS.flatMap((group) => group.controls);
+    expect(controls.length, 'controls on the physiology panel').toBeGreaterThan(10);
+    const outside: string[] = [];
+    for (const scenario of SCENARIOS) {
+      for (const control of controls) {
+        const value = scenario.params[control.key];
+        if (typeof value !== 'number') continue;
+        if (value < control.min || value > control.max) {
+          outside.push(`${scenario.id}: ${control.key} is ${value}, control allows ${control.min} to ${control.max}`);
+        }
+      }
+    }
+    expect(outside, 'parameters the panel cannot show truthfully').toEqual([]);
+  });
+});
+
 describe('every case shows the channels its own experiments send you to read', () => {
   const MENTIONS: Record<string, RegExp> = {
     wedge: /wedge|pulmonary artery occlusion|PAOP/i,
