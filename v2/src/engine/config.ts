@@ -251,7 +251,7 @@ export const CIRC = {
     0.7,
     'fraction of blood volume',
     'measured',
-    'About 70% of the blood volume is unstressed at rest, so only ~30% generates mean systemic filling pressure.',
+    'About 70% of the blood volume is unstressed at rest, so only ~30% generates mean systemic filling pressure. Rothe\u2019s review of vascular capacitance is where the concept and the ways of measuring it are set out, and it is the place to start. Rothe 1983. Being exact about what that citation does and does not do: it is the standard reference for unstressed volume, and the particular figure of 70% has not been traced back to a specific measurement in it. Read the number as the one conventionally taught rather than as one this laboratory has checked.',
   ),
   lvV0: d(10, 'mL', 'measured', 'LV volume-axis intercept of the end-systolic pressure–volume relation.'),
   rvV0: d(15, 'mL', 'assumption', 'RV volume-axis intercept; the RV pressure–volume relation is less well characterised than the LV.'),
@@ -417,7 +417,7 @@ export const METAB = {
     0.75,
     'fraction of delivered oxygen',
     'measured',
-    'The highest oxygen extraction ratio the whole body can reach, used here to stop mixed venous saturation from falling below the roughly 20–25% seen in the worst low-output states. Lactate production is driven by the critical oxygen delivery index below, not by this ceiling.',
+    'The highest oxygen extraction ratio the whole body can reach, used here to stop mixed venous saturation from falling below the roughly 20–25% seen in the worst low-output states. This one is genuinely measured: Ronco and colleagues found a maximal extraction ratio of 0.74 in septic and 0.80 in non-septic patients as oxygen delivery was withdrawn, so 0.75 sits inside what they report. Ronco 1993. Lactate production is driven by the critical oxygen delivery index below, not by this ceiling.',
   ),
   lactatePerO2Debt: d(
     4,
