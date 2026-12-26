@@ -65,7 +65,12 @@ export function CasePage(props: { query: URLSearchParams }) {
 
   if (!scenario) return <CaseIndex />;
 
-  const admit = () => {
+  // Every stage but the admission card reads the simulation, so every stage but the admission card
+  // needs this scenario loaded into it. Only the manage tab used to do that, which meant going
+  // straight from admission to the debrief reported the default healthy adult as though it were
+  // the patient: on the embolism case, a mean pressure of 85 and a wedge of 11 under the heading
+  // "where the patient started", when the admitted patient starts at 71 with a wedge of 2.
+  const admit = (to: Stage = 'manage') => {
     // With variation on, this is a patient with this diagnosis rather than the diagnosis itself.
     // The seed is in the settings menu, so two people can admit the same one.
     const realism = getRealism();
@@ -73,8 +78,10 @@ export function CasePage(props: { query: URLSearchParams }) {
       ? varyPatient(scenario.params, realism.seed + hashId(scenario.id))
       : scenario.params;
     sim.loadScenario(scenario.id, params, scenario.title);
-    sim.setRunning(true);
-    setStage('manage');
+    // The clock is for managing a patient. Opening the debrief of a case nobody has managed should
+    // describe the admitted patient truthfully, not quietly start treating them.
+    sim.setRunning(to === 'manage');
+    setStage(to);
   };
 
   return (
@@ -88,7 +95,7 @@ export function CasePage(props: { query: URLSearchParams }) {
             type="button"
             class={`stage-tab ${stage === s ? 'on' : ''}`}
             aria-current={stage === s ? 'step' : undefined}
-            onClick={() => (s === 'manage' && sim.scenarioId !== scenario.id ? admit() : setStage(s))}
+            onClick={() => (s !== 'admission' && sim.scenarioId !== scenario.id ? admit(s) : setStage(s))}
           >
             <span class="stage-num">{i + 1}</span>
             {s === 'admission' ? 'Admission' : s === 'manage' ? 'Manage' : 'Debrief'}
@@ -96,7 +103,9 @@ export function CasePage(props: { query: URLSearchParams }) {
         ))}
       </nav>
 
-      {stage === 'admission' && <Admission scenario={scenario} onStart={admit} />}
+      {/* Wrapped, not passed bare: admit() now takes a stage, and handing it straight to a click
+          handler feeds it the MouseEvent instead. That silently broke "Start the clock". */}
+      {stage === 'admission' && <Admission scenario={scenario} onStart={() => admit()} />}
       {stage === 'manage' && (
         <Manage
           scenario={scenario}

@@ -678,6 +678,38 @@ for (const [w, h, label] of [
   await page.close();
 }
 
+// The debrief reads the simulation, and until now only the manage tab loaded the scenario into it.
+// Going straight from the admission card to the debrief therefore reported the default healthy
+// adult under the heading "where the patient started": on the embolism case a mean pressure of 85
+// and a wedge of 11, when the admitted patient starts at 71 with a wedge of 2. The check is the
+// case's own signature — a wedge below the central venous pressure — because that is exactly what
+// the healthy adult does not have, so a default patient leaking back in fails it.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+  await page.addInitScript(() => localStorage.setItem('pressorlab-v2-acknowledged', 'yes'));
+  await page.goto(`${base}#/cases?case=embolism`);
+  await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: /Debrief/ }).first().click();
+  await page.waitForTimeout(1500);
+  const read = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('tr'));
+    const first = (name) => {
+      const row = rows.find((r) => r.textContent.trim().startsWith(name));
+      if (!row) return null;
+      const cell = row.querySelectorAll('td')[0];
+      return cell ? Number(cell.textContent.trim()) : null;
+    };
+    return { cvp: first('CVP'), wedge: first('PAOP'), map: first('MAP') };
+  });
+  if (read.cvp === null || read.wedge === null || !(read.wedge < read.cvp)) {
+    failures++;
+    console.log('\u2717 [debrief] straight to the debrief shows the wrong patient', read);
+  } else {
+    console.log(`\u2713 [debrief] opened without managing, and still the admitted patient (CVP ${read.cvp}, PAOP ${read.wedge})`);
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);
