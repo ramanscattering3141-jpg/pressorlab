@@ -12,7 +12,7 @@ Every physiological constant carries one of three labels.
 - **derived** (10) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
 - **assumption** (51) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
-The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe.
+The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe. The coupling gains in section 3, which decide what occupying a receptor actually does, are assumptions in the same sense and for the same reason.
 
 ## 1. Clinical evidence
 
@@ -160,7 +160,35 @@ Every reference the laboratory cites, 60 in all. Each was looked up on PubMed �
 - Concentrations offered: 100 mcg/mL (10 mg in 100 mL); 200 mcg/mL (20 mg in 100 mL); 40 mcg/mL (10 mg in 250 mL). All configurable; no institution’s standard concentration is presented as universal.
 - Pharmacokinetics: plasma time constant 4 min, effect-site ke0 1.4/min, renal clearance fraction 0.2. Not a catecholamine: it is not a substrate for COMT, so it lasts somewhat longer than norepinephrine, but an infusion still reaches a steady state within about ten minutes.
 
-## 3. Physiological constants
+## 3. Receptor coupling: what occupying a receptor does
+
+A drug in this model writes no haemodynamic value. It produces receptor occupancy, and occupancy acts only on the properties below, which are the same properties the physiology laboratory exposes as sliders. The gains are the whole of that link: a gain of 1.4 means full occupancy of that receptor multiplies the property by about 2.4, and a negative gain opposes it. They are **assumptions** — chosen so that each drug reproduces the direction and the rough size of effect that human studies describe — and the notes say what each was chosen against and where it is uncertain.
+
+| Property | α₁ | α₂ | β₁ | β₂ | V₁ₐ | PDE-3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Arteriolar tone (`arterialTone`) | 1.4 | 0.45 | — | -0.5 | 1.5 | -0.55 |
+| Venous tone (`venousTone`) | 1 | 0.3 | — | -0.18 | 0.6 | -0.28 |
+| Contractility (Ees) (`contractility`) | — | — | 1.9 | — | — | 1.6 |
+| Heart rate (`chronotropy`) | — | — | 0.42 | 0.12 | — | 0.15 |
+| Relaxation (lusitropy) (`lusitropy`) | — | — | 0.3 | — | — | 0.55 |
+| Coronary arteriolar tone (`coronaryTone`) | 0.35 | — | — | — | — | — |
+| Pulmonary arteriolar tone (`pulmonaryTone`) | 1.3 | 0.2 | — | -0.4 | — | -0.9 |
+
+**Arteriolar tone** (`arterialTone`) — α₁ and V₁ₐ contract arteriolar smooth muscle, β₂ and PDE-3 inhibition relax it. V₁ₐ is given a slightly larger gain than α₁ because vasopressin raises resistance without any opposing β effect. The β₂ gain was questioned in version 2 because dobutamine, with these gains and its own receptor profile, is a net direct vasoconstrictor: at 20 mcg/kg/min it occupies about 16 per cent of α₁ and 29 per cent of β₂, which with the baroreflex switched off raises arteriolar tone by about 8 per cent. That turns out to be right rather than wrong. Shebuski 1987 showed β-blockade makes racemic dobutamine a stronger vasoconstrictor, so the α₁ limb is real and is normally masked; Chamberlain 1980 found no alteration in systemic vascular resistance on dobutamine up to 10 mcg/kg/min in people, and Magnani 1977 found blood pressure not significantly changed while cardiac output rose at every dose. A drug whose measured effect on resistance is nil is not well represented by a large dilatory gain. The gain was therefore left alone and the pages that had called the behaviour a modelling defect were corrected instead.
+
+**Venous tone** (`venousTone`) — Venoconstriction shifts blood from the unstressed to the stressed compartment, raising mean systemic filling pressure and venous return. This is how norepinephrine increases preload (Persichini 2012; Monnet 2011). The β₂ and PDE-3 venodilatory gains were halved in version 2: at their previous values the venodilatation stripped preload as fast as the added contractility ejected it, so dobutamine raised stroke volume by about one millilitre across a fourfold dose range, where Beregovich 1975 put 10 mcg/kg/min at a 73% rise in cardiac output with a 45% rise in stroke volume. Venodilatation by these agents is real and both still lower filling pressures; the magnitude relative to their inotropy was wrong.
+
+**Contractility (Ees)** (`contractility`) — Calibrated in version 2 against the published human dose-response to dobutamine at 10 mcg/kg/min, which the previous gain of 1.0 could not produce once the venodilatory limb was taking preload away. Beregovich 1975 titrated 14 patients in chronic cardiac failure through 2.5, 5 and 10 mcg/kg/min and found cardiac output rising from 3.7 to 6.4 L/min (73%) and stroke volume from 44 to 64 mL, with the wedge and central venous pressures falling. Silke 1987 gave the equivalent of 13 mcg/kg/min to patients in left ventricular failure after infarction and found cardiac index up by 0.7 L/min/m² (25%) at an unchanged wedge. At this gain the model raises cardiac index by 25% in the healthy adult and 76% in the cardiogenic-shock patient, which is the top of that published spread rather than the middle of it. The PDE-3 gain keeps milrinone a little below dobutamine as an inotrope while its vasodilatation is stronger, which is what makes it an inodilator. β₁ raises contractility through Gs–adenylyl cyclase–cAMP; PDE-3 inhibition raises the same cAMP by preventing its breakdown, which is why milrinone works in a β-blocked or desensitised heart.
+
+**Heart rate** (`chronotropy`) — Direct effect on the sinus node, before the baroreflex. A drug that raises blood pressure can therefore slow the heart overall even while stimulating β₁.
+
+**Relaxation (lusitropy)** (`lusitropy`) — Faster calcium reuptake into the sarcoplasmic reticulum lowers the filling pressure needed for a given end-diastolic volume. PDE-3 inhibition is the stronger lusitrope.
+
+**Coronary arteriolar tone** (`coronaryTone`) — The coronary bed has α₁ receptors of its own, and until version 2 this model did not: coronary supply was the driving pressure alone, as though a drug that raised the diastolic pressure delivered all of that gain to the myocardium. It does not. Dodd-o and Gwirtz blocked α₁ receptors inside the circumflex artery of exercising dogs and found 15 ± 7, 24 ± 9 and 35 ± 10 per cent greater coronary flow at the three hardest workloads, with the extra flow producing significant rises in both regional and global left ventricular contractile function — the constrictor tone was limiting the muscle. The gain here is 0.35, so full α₁ occupancy raises coronary resistance by about a third, which is the top of that range; Heusch reviews the mechanism. α₂ is left at zero deliberately: Bache and colleagues compared prazosin against phentolamine during exercise and found a modest α₁ role but failed to document any additional postsynaptic α₂ coronary vasoconstriction. Two honest limits. Only drugs generate receptor occupancy in this model, so the endogenous sympathetic tone that Dodd-o was blocking has no representation here and the limb fires only when an α₁ agonist is running; and the coronary bed is still a resistance and a driving pressure, not a flow.
+
+**Pulmonary arteriolar tone** (`pulmonaryTone`) — Moved in version 2 to match the study the previous numbers cited. Currigan et al. (Anesthesiology 2014;121:930-6) found that norepinephrine and phenylephrine constrict human pulmonary and radial arteries with SIMILAR potency, and that vasopressin had no significant effect on pulmonary artery. The model previously gave α₁ half its systemic pulmonary gain, where the paper says similar, and gave V₁ₐ a pulmonary gain at all, where the paper says none. α₁ is now close to its systemic gain and V₁ₐ is zero. PDE-3 inhibition remains a relatively strong pulmonary vasodilator, which is why milrinone is reached for in right ventricular failure. The consequence is that vasopressin raises systemic pressure in right ventricular failure without raising the load the right ventricle is failing against, and norepinephrine does not — which is the teaching point this coupling exists for.
+
+## 4. Physiological constants
 
 All 80 of them, exactly as the `What the model assumes` panel in the application lists them.
 
@@ -314,7 +342,7 @@ The baseline systemic and pulmonary resistances the normal adult is built around
 | `lactateClearance` | 1 |
 | `creatinineClearance` | 100 |
 
-## 4. What has no source
+## 5. What has no source
 
 Stated plainly, because a teaching tool that hides this is worse than one with gaps:
 

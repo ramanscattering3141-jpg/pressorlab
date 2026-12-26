@@ -1030,6 +1030,63 @@ describe('the coronary bed has a tone of its own', () => {
   });
 });
 
+// Numbers quoted in a case's own experiments drift when the engine moves under them, and prose that
+// contradicts the engine is the one thing the brief rules out absolutely. These were found drifted:
+// the septic phenylephrine sweep still quoted a cardiac output of 4.67 from an earlier calibration,
+// and claimed the output ends below where it started when it ends slightly above; the milrinone
+// resistances in the right-heart case were both a little stale. Pinned here so the next engine
+// change fails a test rather than quietly making a page wrong.
+describe('the older cases still quote the model correctly', () => {
+  const at = (id: string, drug: DrugId, dose: number) => {
+    const scenario = SCENARIOS.find((x) => x.id === id)!;
+    const inf = noInfusions();
+    inf[drug] = { on: true, dose };
+    return settle(scenario.params, inf, 18).frame.haemo;
+  };
+
+  it('septic shock: phenylephrine peaks between 50 and 60 mcg/min, at the quoted outputs', () => {
+    const base = at('septic', 'phenylephrine', 0);
+    const peak = at('septic', 'phenylephrine', 60);
+    expect(base.cardiacOutput).toBeCloseTo(6.19, 1);
+    expect(peak.cardiacOutput).toBeCloseTo(6.5, 1);
+    // The peak is a peak: lower either side of it.
+    expect(peak.cardiacOutput).toBeGreaterThan(at('septic', 'phenylephrine', 30).cardiacOutput);
+    expect(peak.cardiacOutput).toBeGreaterThan(at('septic', 'phenylephrine', 100).cardiacOutput);
+  });
+
+  it('septic shock: by 200 mcg/min the pressure still climbs and the output has given the gain back', () => {
+    const base = at('septic', 'phenylephrine', 0);
+    const top = at('septic', 'phenylephrine', 200);
+    const peak = at('septic', 'phenylephrine', 60);
+    expect(top.map, 'the pressure is still climbing').toBeGreaterThan(peak.map);
+    expect(top.cardiacOutput, 'the output has fallen back from its peak').toBeLessThan(peak.cardiacOutput);
+    expect(top.cardiacOutput).toBeCloseTo(6.28, 1);
+    // The case says "almost all of that gain back", not "below where it started". Both halves matter.
+    expect(top.cardiacOutput).toBeGreaterThan(base.cardiacOutput);
+    expect(top.cardiacOutput - base.cardiacOutput).toBeLessThan((peak.cardiacOutput - base.cardiacOutput) / 3);
+  });
+
+  it('right heart failure: milrinone drops both resistances by the quoted amounts', () => {
+    const off = at('rvfailure', 'milrinone', 0);
+    const top = at('rvfailure', 'milrinone', 0.75);
+    expect(off.pvr).toBeCloseTo(384, -1);
+    expect(top.pvr).toBeCloseTo(331, -1);
+    expect(off.svr).toBeCloseTo(1386, -2);
+    expect(top.svr).toBeCloseTo(1231, -2);
+    // "and yet the blood pressure edges up rather than down"
+    expect(top.map).toBeGreaterThan(off.map);
+  });
+
+  it('haemorrhage: noradrenaline buys less oxygen than a unit of red cells, at a far higher pressure', () => {
+    const off = at('haemorrhage', 'norepinephrine', 0);
+    const on = at('haemorrhage', 'norepinephrine', 0.3);
+    expect(off.do2).toBeCloseTo(417, -1);
+    expect(on.map, 'past 110').toBeGreaterThan(110);
+    // A unit of red cells is worth about 94 mL/min of delivery here; the drug buys about 78.
+    expect(on.do2 - off.do2).toBeLessThan(94);
+  });
+});
+
 describe('the two cases added in version 2 quote the model correctly', () => {
   const sc = (id: string) => SCENARIOS.find((x) => x.id === id)!;
   const run = (id: string, drug: DrugId | null, dose: number) => {
