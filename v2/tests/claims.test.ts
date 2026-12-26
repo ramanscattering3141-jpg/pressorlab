@@ -1691,3 +1691,56 @@ describe('lactate leaves at the rate its note says it does', () => {
     expect(after(0.4), 'excess left after 15 min with poor clearance').toBeGreaterThan(after(1));
   });
 });
+
+// Prose that says the model does NOT do something.
+//
+// There are eight such claims across the content and they are the hardest kind to keep true,
+// because they go stale by the engine gaining a mechanism rather than by anything in the sentence
+// changing. One had: the phenylephrine page said the model "still leaves out a ventricle whose
+// contractility falls with the wall stress it works against", which version 2 added, so the page
+// was telling a learner the simulator lacked a limb that acts on that very drug in those very
+// patients. It now describes what the limb does and what is still conservative about it.
+//
+// Two of the others are claims about receptors, and those can be pinned to the structure of the
+// coupling table rather than to a behaviour. If someone gives vasopressin an inotropic gain or adds
+// a presynaptic limb, these fail and the sentences have to be rewritten with them.
+describe('the mechanisms the content says are missing are still missing', () => {
+  it('gives vasopressin no inotropy, as the primer says', () => {
+    // physiology.ts: "the weak myocardial inotropy is described here and is not simulated".
+    expect(COUPLING.contractility.gains.v1, 'V1a gain on contractility').toBeUndefined();
+    expect(COUPLING.lusitropy.gains.v1, 'V1a gain on relaxation').toBeUndefined();
+  });
+
+  it('uses α₂ only postsynaptically, as the noradrenaline page says', () => {
+    // drugs.ts: "presynaptic α₂ receptors inhibit further noradrenaline release, which this model
+    // does not represent". Postsynaptic α₂ constricts, and that is all it does here.
+    // It reaches four properties, and the point is that all four are smooth-muscle tone: arteriolar,
+    // venous, pulmonary, and coronary at an explicit zero, which is a statement rather than an
+    // omission. Nothing it touches is contractility, rate or relaxation, and no gain is negative,
+    // which is what a release-inhibiting limb would have to look like.
+    const touched = Object.entries(COUPLING)
+      .filter(([, term]) => term.gains.a2 !== undefined)
+      .map(([property]) => property)
+      .sort();
+    expect(touched).toEqual(['arterialTone', 'coronaryTone', 'pulmonaryTone', 'venousTone']);
+    for (const property of touched) {
+      expect(COUPLING[property].gains.a2, `${property} α₂ gain`).toBeGreaterThanOrEqual(0);
+    }
+    for (const property of ['contractility', 'chronotropy', 'lusitropy']) {
+      expect(COUPLING[property].gains.a2, `${property} α₂ gain`).toBeUndefined();
+    }
+  });
+
+  it('still has no β-blockade and no receptor downregulation', () => {
+    // drugs.ts, on tachyphylaxis. Both would have to appear as something acting on the receptor
+    // activity itself, and nothing does: occupancy is a function of dose and nothing else.
+    const sustained = (minutes: number) => {
+      const inf = noInfusions();
+      inf.norepinephrine = { on: true, dose: 0.2 };
+      return settle({ ...NORMAL }, inf, minutes).frame.receptors.a1;
+    };
+    // Not exact: the effect site is still creeping towards its asymptote. Downregulation would
+    // show as occupancy falling away, not as a part in a million.
+    expect(sustained(120), 'α₁ occupancy after two hours').toBeCloseTo(sustained(20), 4);
+  });
+});
