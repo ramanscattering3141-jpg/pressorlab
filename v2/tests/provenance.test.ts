@@ -43,12 +43,21 @@ describe('provenance', () => {
 // critical oxygen delivery index carried the pooled-data figure that Ronco set out to correct, and
 // is now labelled an assumption with the discrepancy written into its note.
 //
+// What "cited" means here is narrower than it sounds, and the distinction has mattered twice. It
+// means the note names a source a reader can go and check, not that the number has been proven from
+// it. Two of the cited notes say in so many words that the figure beside them has not been traced to
+// the paper they name: the unstressed fraction cites Rothe's review as the place the concept is set
+// out while admitting the 70% is convention, and the lymphatic ceiling cites Brigham for what lung
+// lymph flow does under endotoxin while stating plainly that 8 mL/min is nobody's measurement. A
+// note that cites and then disclaims is more use than a bare "measured", which is why those count,
+// but the count is a measure of traceability and not of truth.
+//
 // This is a ratchet, not a target. It fails if the number of uncited "measured" constants goes up,
 // so a new constant cannot quietly claim to be measured without saying by whom, and it fails if
 // the number goes down without the bound being moved, so working through the backlog is recorded
 // rather than silently absorbed. Lower the bound when you cite one.
 describe('a constant that claims to be measured should say by whom', () => {
-  const UNCITED_MEASURED_ALLOWED = 13;
+  const UNCITED_MEASURED_ALLOWED = 12;
 
   const measured = () =>
     documentedConstants().filter((c) => (c as { certainty?: string }).certainty === 'measured');

@@ -245,7 +245,14 @@ export function ModelPage() {
           <li>
             The only fluid shift is out of the pulmonary capillaries into the lung, against a capped lymphatic
             return. There is no capillary leak elsewhere, no change in plasma oncotic pressure, and no
-            redistribution between the systemic compartments.
+            redistribution between the systemic compartments. Inside the lung the filtration is driven by
+            pressure alone: there is no permeability term, so the barrier is as tight in the septic patient as
+            in the healthy one. That is the most consequential thing missing from this limb, and it matters
+            most in exactly the case people reach for first. Brigham and colleagues infused <i>E. coli</i>{' '}
+            endotoxin into sheep and saw lung lymph flow run at five times baseline for hours with the
+            pulmonary artery and left atrial pressures not significantly raised at all. A septic lung floods
+            at filling pressures this model will keep dry. Read a normal wedge and an empty lung-water flag
+            here as the model having no mechanism for that injury, not as evidence the lungs are fine.
           </li>
           <li>
             Vasopressin's V₂ effects are described in the drug pages but are not simulated. The kidney is here
@@ -283,6 +290,7 @@ export function ModelPage() {
             that catches the extremes, not as a faithful account of how a failing ventricle meets a load.
           </li>
         </ul>
+        <RefList ids={['brigham1979']} />
       </Card>
 
       <Card title="One thing the model was not told, and does anyway">

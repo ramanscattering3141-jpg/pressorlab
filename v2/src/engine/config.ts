@@ -214,7 +214,7 @@ export const CIRC = {
     18,
     'mmHg',
     'measured',
-    'Left atrial pressure above which net filtration out of the pulmonary capillaries exceeds the normal lymphatic return, of the order of 18–20 mmHg at a normal plasma oncotic pressure. The threshold falls when the capillary membrane leaks, which this model does not represent.',
+    'Left atrial pressure above which net filtration out of the pulmonary capillaries exceeds the normal lymphatic return, of the order of 18–20 mmHg at a normal plasma oncotic pressure. That range is the one conventionally taught and this laboratory has not traced it to a measurement it can read, so take it as convention rather than as checked. The threshold falls when the capillary membrane leaks, and this model has no permeability term at all: the barrier is as tight in the septic patient as in the healthy one, which is the most consequential omission in this limb and is set out for the reader in the limitations list rather than left in a comment.',
   ),
   filtrationCoefficient: d(
     1.6,
@@ -226,7 +226,7 @@ export const CIRC = {
     8,
     'mL/min',
     'measured',
-    'Ceiling on pulmonary lymphatic clearance. Lung lymph flow is a fraction of a millilitre a minute at rest and rises roughly tenfold with chronic elevation of filling pressure; it cannot keep pace with acute filtration, which is why acute pulmonary oedema happens at pressures a chronically congested patient tolerates.',
+    'Ceiling on pulmonary lymphatic clearance. Lung lymph flow is a fraction of a millilitre a minute at rest and rises several-fold when the lung is stressed: Brigham and colleagues measured it running at five times baseline for hours in endotoxaemic sheep, and did so with the pulmonary artery and left atrial pressures unchanged, which is also the clearest demonstration that permeability and pressure are separate routes to a wet lung. Brigham 1979. The ceiling of 8 mL/min is not their figure, nor anyone\u2019s that this laboratory has read: it is the value at which the modelled lymphatics stop keeping pace, chosen with the filtration coefficient beside it. The note here used to say this ceiling is why acute oedema happens at pressures a chronically congested patient tolerates. It is not: there is one ceiling and one threshold for every patient in this model, and no representation of the weeks of adaptation that separate the two, so that contrast is real physiology the engine does not reproduce.',
   ),
   lymphRate: d(
     0.03,
