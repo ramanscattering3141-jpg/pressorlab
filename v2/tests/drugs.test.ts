@@ -301,3 +301,37 @@ describe('the same drug in different patients', () => {
     }
   });
 });
+
+// The milrinone page's claim about heart rate, which has three parts and was held by nothing.
+//
+// "Heart rate rises less than with dobutamine, although it still rises, partly directly and partly
+// through the baroreflex response to the falling pressure." All three are true, and the third is
+// separable by switching the reflex off: at 0.75 mcg/kg/min the rate rises 1.2 beats with no reflex
+// at all, which is the PDE-3 chronotropic gain acting directly, and 2.1 with the reflex on, because
+// the pressure falls further without it. Dobutamine at 10 raises it 15.
+describe('milrinone and the heart rate', () => {
+  const dHr = (dose: number, drug: 'milrinone' | 'dobutamine', baroreflexGain: number) => {
+    const patient = { ...NORMAL, baroreflexGain };
+    const base = settle(patient, noInfusions(), 14).frame.haemo.heartRate;
+    const inf = noInfusions();
+    inf[drug] = { on: true, dose };
+    return settle(patient, inf, 14).frame.haemo.heartRate - base;
+  };
+
+  it('raises it, and by more at a higher dose', () => {
+    expect(dHr(0.25, 'milrinone', 1)).toBeGreaterThan(0);
+    expect(dHr(0.75, 'milrinone', 1)).toBeGreaterThan(dHr(0.25, 'milrinone', 1));
+  });
+
+  it('raises it far less than dobutamine does', () => {
+    expect(dHr(0.75, 'milrinone', 1) * 3).toBeLessThan(dHr(10, 'dobutamine', 1));
+  });
+
+  it('raises it directly, with no baroreflex in the circuit at all', () => {
+    expect(dHr(0.75, 'milrinone', 0)).toBeGreaterThan(0);
+  });
+
+  it('raises it further once the baroreflex can answer the falling pressure', () => {
+    expect(dHr(0.75, 'milrinone', 1)).toBeGreaterThan(dHr(0.75, 'milrinone', 0));
+  });
+});
