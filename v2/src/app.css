@@ -1434,6 +1434,14 @@ ul.spaced li {
   line-height: 1.5;
 }
 
+/* The underfilled-ventricle caveat above the loop's figures. Same ink as the caption it qualifies,
+   so it adds no new text colour to check, marked only with a rule down the side. */
+.pvloop .caption.note {
+  border-left: 2px solid var(--warn);
+  padding-left: 8px;
+  margin-top: 8px;
+}
+
 .btn.tiny.step {
   min-width: 26px;
   padding: 2px 6px;

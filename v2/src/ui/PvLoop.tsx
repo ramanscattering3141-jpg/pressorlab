@@ -12,7 +12,7 @@
 // pressure–volume framework set out by Suga and Sagawa and reviewed for clinical use by
 // Burkhoff, Mirsky and Suga (2005).
 
-import { CIRC } from '../engine/config';
+import { CARD, CIRC } from '../engine/config';
 import { diastolicPressure } from '../engine/circulation';
 import type { Frame } from '../engine/simulate';
 
@@ -102,11 +102,26 @@ export function PvLoop(props: { frame: Frame; height?: number }) {
         <circle cx={x(esv)} cy={y(pEs)} r="2.6" fill="var(--accent)" />
         <circle cx={x(edv)} cy={y(pEd)} r="2.6" fill="var(--ink-faint)" />
       </svg>
+      {/* The ejection fraction printed below is understated in an underfilled ventricle, for two
+          reasons set out in the model page's limitations: the volume-axis intercept is fixed, so it
+          weighs more as the chamber empties, and the baroreflex has no inotropic limb, so a patient
+          below the set point gets no extra contractility. The caveat belongs where the number is,
+          not only in the limitations list. The threshold is a display choice, not a model value:
+          it marks the point where the chamber is clearly small for this model's reference. */}
+      {edv < CARD.referenceLvEdv.value * 0.85 && (
+        <p class="caption note">
+          This ventricle is underfilled, and the ejection fraction below reads lower than it should.
+          The intercept is fixed, so it weighs more as the chamber empties, and the baroreflex here
+          raises rate and vascular tone but never contractility. Read the direction, not the figure.
+        </p>
+      )}
       <p class="caption">
         End-diastolic volume {edv.toFixed(0)} mL, end-systolic volume {esv.toFixed(0)} mL, stroke volume{' '}
         {h.strokeVolume.toFixed(0)} mL, ejection fraction {((h.strokeVolume / edv) * 100).toFixed(0)}%. Ea/Ees{' '}
-        {(ea / ees).toFixed(2)} — near 1.0 the ventricle is working at its most efficient coupling; above about 1.5 it is
-        afterload-mismatched and each further rise in afterload costs more stroke volume than the last.
+        {(ea / ees).toFixed(2)} &mdash; near 1.0 the ventricle hands over the most stroke work it can; it works most
+        economically at a ratio well below that, because past there each extra unit of work costs more oxygen than the
+        last. Above about 1.5 it is afterload-mismatched and each further rise in afterload costs more stroke volume
+        than the one before.
       </p>
     </div>
   );
