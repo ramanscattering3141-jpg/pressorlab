@@ -16,7 +16,7 @@ The receptor parameters in the next section are **not** measured receptor affini
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 60 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 61 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -52,6 +52,7 @@ Every reference the laboratory cites, 60 in all. Each was looked up on PubMed �
 | `magder2016` | review | Magder S Volume and its relationship to cardiac output and venous return. Crit Care 2016;20(1):271. | [27613307](https://pubmed.ncbi.nlm.nih.gov/27613307/) | [10.1186/s13054-016-1438-7](https://doi.org/10.1186/s13054-016-1438-7) | erratum: Erratum. Crit Care 2017;21(1):16 |
 | `suga1974` | physiology | Suga H, Sagawa K, Shoukas AA Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. Circ Res 1974;35(1):117-26. | [4841253](https://pubmed.ncbi.nlm.nih.gov/4841253/) | [10.1161/01.res.35.1.117](https://doi.org/10.1161/01.res.35.1.117) | — |
 | `sunagawa1983` | physiology | Sunagawa K, Maughan WL, Burkhoff D, Sagawa K Left ventricular interaction with arterial load studied in isolated canine ventricle. Am J Physiol 1983;245(5 Pt 1):H773-80. | [6638199](https://pubmed.ncbi.nlm.nih.gov/6638199/) | [10.1152/ajpheart.1983.245.5.H773](https://doi.org/10.1152/ajpheart.1983.245.5.H773) | — |
+| `burkhoff1986` | physiology | Burkhoff D, Sagawa K Ventricular efficiency predicted by an analytical model. Am J Physiol 1986;250(6 Pt 2):R1021-7. | [3717375](https://pubmed.ncbi.nlm.nih.gov/3717375/) | [10.1152/ajpregu.1986.250.6.R1021](https://doi.org/10.1152/ajpregu.1986.250.6.R1021) | — |
 | `sunagawa1985` | physiology | Sunagawa K, Maughan WL, Sagawa K Optimal arterial resistance for the maximal stroke work studied in isolated canine left ventricle. Circ Res 1985;56(4):586-95. | [3978773](https://pubmed.ncbi.nlm.nih.gov/3978773/) | [10.1161/01.res.56.4.586](https://doi.org/10.1161/01.res.56.4.586) | — |
 | `smith2004` | physiology | Smith BW, Chase JG, Nokes RI, Shaw GM, Wake G Minimal haemodynamic system model including ventricular interaction and valve dynamics. Med Eng Phys 2004;26(2):131-9. | [15036180](https://pubmed.ncbi.nlm.nih.gov/15036180/) | [10.1016/j.medengphy.2003.10.001](https://doi.org/10.1016/j.medengphy.2003.10.001) | — |
 | `persichini2012` | physiology | Persichini R, Silva S, Teboul JL, et al. Effects of norepinephrine on mean systemic pressure and venous return in human septic shock. Crit Care Med 2012;40(12):3146-53. | [22926333](https://pubmed.ncbi.nlm.nih.gov/22926333/) | [10.1097/CCM.0b013e318260c6c3](https://doi.org/10.1097/CCM.0b013e318260c6c3) | — |

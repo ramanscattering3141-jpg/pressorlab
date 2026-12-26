@@ -271,6 +271,48 @@ export function ModelPage() {
         </ul>
       </Card>
 
+      <Card title="One thing the model was not told, and does anyway">
+        <p>
+          The coupling between the ventricle and its load is built from Sunagawa's formulation, which was
+          fitted to an isolated canine ventricle at a fixed filling volume. Nothing in this engine was
+          calibrated against where the optimum of that curve should sit. So it is worth asking what it does
+          when you look.
+        </p>
+        <p>
+          Hold the ventricle, the volume and the heart rate still, switch the baroreflex off, and sweep the
+          systemic arterial tone from 0.3 to 3.2. The ventricular–arterial ratio moves from 0.18 to about
+          1.9. Three things happen at once, and they peak in three different places. Cardiac output is
+          highest at the bottom of the range and falls the whole way up. External stroke work peaks at a
+          ratio of about 1.55. Work per unit of the rate–pressure product — a rough stand-in for work per
+          unit of oxygen bought, not the pressure–volume area the literature uses — peaks at about 0.55.
+        </p>
+        <p>
+          Burkhoff and Sagawa derived two results from an analytical model of the same relationship: that
+          stroke work is maximal when the arterial elastance equals the ventricular one, a ratio of 1, and
+          that the afterload giving the greatest efficiency is <em>always</em> lower than the one giving the
+          most work. The second is the one to check here, because it is a statement about ordering rather
+          than about a particular number, and this engine was never told about either. The ordering holds:
+          0.55 for efficiency, 1.55 for work. Their oxygen cost is the pressure–volume area and this one is
+          the rate–pressure product, so the closeness of 0.55 to the figure usually quoted for the
+          efficiency optimum is suggestive and not more than that. The ordering is the real result.
+        </p>
+        <p>
+          The work optimum sitting above their 1 is expected rather than a discrepancy. Their analysis, and
+          Sunagawa's experiment before it, holds the filling volume still. Nothing holds it still in a
+          closed circulation: raising the arterial tone shifts volume back towards the chest, the ventricle
+          fills more, and it keeps gaining work past the point an isolated one would stop.
+        </p>
+        <p>
+          This is also the answer to a question the cardiogenic case raises. It tells you that a ratio above
+          about 1.5 means a ventricle badly matched to its load, which sounds odd beside a model whose
+          stroke work is maximal at 1.55. Both are true and they are not in conflict. Past 0.55 every extra
+          unit of work is bought at a worse exchange rate, and by 1.55 the output is about a quarter below
+          where it was at the efficient ratio. The ventricle is doing its most work and the patient is
+          getting less blood: that is what badly matched means.
+        </p>
+        <RefList ids={['sunagawa1983', 'burkhoff1986']} />
+      </Card>
+
       <Card title="Principal sources for the structure">
         <RefList
           ids={[

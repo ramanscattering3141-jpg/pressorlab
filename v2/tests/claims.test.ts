@@ -1402,3 +1402,80 @@ describe('the two cases added in version 2 quote the model correctly', () => {
     });
   });
 });
+
+// Ventricular–arterial coupling, checked against the literature rather than against itself.
+//
+// The engine builds the coupling from Sunagawa's formulation, which was fitted to an isolated
+// canine ventricle at a fixed filling volume. Nothing here was calibrated against where the
+// optima of that curve should fall, so where they do fall is a real test of the structure rather
+// than a restatement of its inputs. The published figures are a stroke-work optimum at a ratio
+// near 1 and an efficiency optimum near 0.5 (Sunagawa 1983; Burkhoff and Sagawa 1986).
+//
+// The work optimum here sits higher than 1, and should: the classical result holds the filling
+// volume still and a closed circulation does not. Raising the arterial tone shifts volume back
+// towards the chest, the ventricle fills more, and it keeps gaining work past the point an
+// isolated one would. The efficiency optimum has no such excuse, and it lands on 0.55.
+//
+// The efficiency surrogate is stroke work per unit rate–pressure product, not per unit
+// pressure–volume area, which is what the literature uses. Landing beside the published figure is
+// therefore suggestive and not a proof of equivalence, and the model page says so in those words.
+describe('the ventricle and its load couple the way the literature says they do', () => {
+  const sweep = () => {
+    const base = SCENARIOS.find((s) => s.id === 'septic')!.params;
+    // Hold everything but the arterial tone still, and take the reflex out of the way, so the
+    // ratio is the only thing moving.
+    const held: PatientParams = {
+      ...base,
+      lvContractility: 2.3,
+      bloodVolumeL: 5.6,
+      venousCapacitance: 1,
+      intrinsicHeartRate: 72,
+      baroreflexGain: 0,
+      lactateProduction: 0,
+      lactateClearance: 1,
+    };
+    const rows: { ratio: number; work: number; perOxygen: number; output: number }[] = [];
+    for (let tone = 0.3; tone <= 3.2; tone += 0.05) {
+      const { frame } = settle({ ...held, arterialTone: tone }, noInfusions(), 14);
+      const h = frame.haemo;
+      rows.push({
+        ratio: h.coupling,
+        work: h.strokeWork,
+        perOxygen: h.strokeWork / h.ratePressureProduct,
+        output: h.cardiacOutput,
+      });
+    }
+    return rows;
+  };
+  const peakOf = (rows: ReturnType<typeof sweep>, key: 'work' | 'perOxygen' | 'output') =>
+    rows.reduce((best, row) => (row[key] > best[key] ? row : best));
+
+  it('puts the efficiency optimum where the literature puts it', () => {
+    const rows = sweep();
+    expect(rows.length, 'the sweep should cover the range').toBeGreaterThan(50);
+    const efficient = peakOf(rows, 'perOxygen');
+    expect(efficient.ratio, 'work per unit oxygen cost should peak near a ratio of 0.5').toBeGreaterThan(0.4);
+    expect(efficient.ratio).toBeLessThan(0.75);
+  });
+
+  it('puts the work optimum above the efficiency optimum, as a closed circulation should', () => {
+    const rows = sweep();
+    const efficient = peakOf(rows, 'perOxygen');
+    const hardest = peakOf(rows, 'work');
+    expect(hardest.ratio, 'stroke work should peak above the efficient ratio').toBeGreaterThan(efficient.ratio);
+    expect(hardest.ratio, 'and above the isolated-ventricle figure of 1').toBeGreaterThan(1);
+    expect(hardest.ratio, 'but not absurdly so').toBeLessThan(2);
+  });
+
+  it('loses output the whole way up, which is what badly matched means', () => {
+    const rows = sweep();
+    const efficient = peakOf(rows, 'perOxygen');
+    const hardest = peakOf(rows, 'work');
+    // Output peaks at the bottom of the range and falls monotonically: the ventricle doing its
+    // most work is not the ventricle delivering the most blood.
+    expect(peakOf(rows, 'output').ratio).toBeLessThan(efficient.ratio);
+    const lost = (efficient.output - hardest.output) / efficient.output;
+    expect(lost, 'output at the work optimum, against the efficient ratio').toBeGreaterThan(0.15);
+    expect(lost).toBeLessThan(0.45);
+  });
+});
