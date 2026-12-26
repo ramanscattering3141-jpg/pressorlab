@@ -225,9 +225,9 @@ export const SCENARIOS: Scenario[] = [
       'Intramuscular adrenaline has been given once and the team has called for help.',
     ],
     bedside: [
-      'Flushed and warm peripherally, with a urticarial rash and angio-oedema of the lips',
+      'Flushed and warm peripherally, with an urticarial rash and angio-oedema of the lips',
       'Audible wheeze; saturations 88 per cent on 15 litres',
-      'Pulse thready at 150-odd, blood pressure unrecordable at the wrist',
+      'Pulse thready at 120-odd, blood pressure unrecordable at the wrist',
       'Jugular venous pressure not visible with the patient flat',
     ],
     params: base({

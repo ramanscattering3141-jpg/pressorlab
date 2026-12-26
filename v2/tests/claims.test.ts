@@ -1080,6 +1080,60 @@ describe('the model page describes the derating by something a learner can see',
   });
 });
 
+// The admission card is prose, and the monitor is the engine, and nothing had been holding them to
+// each other. Lowering the anaphylactic patient's intrinsic rate to stop her fibrillating on her own
+// treatment moved the monitor to about 123 and left the bedside note saying "thready at 150-odd" —
+// a learner reading the card and then the screen would have found two different patients. These
+// parse the vitals back out of the prose, so a new case is covered the day it is written rather
+// than the day somebody looks.
+describe('the bedside note and the monitor describe the same patient', () => {
+  const settled = (scenario: (typeof SCENARIOS)[number]) => settle(scenario.params, noInfusions(), 18).frame.haemo;
+
+  it('quotes the arterial saturation the model computes', () => {
+    let checked = 0;
+    for (const scenario of SCENARIOS) {
+      for (const line of scenario.bedside) {
+        const m = /(?:saturations|SpO₂)\s*(\d{2})\s*(?:per cent|%)/.exec(line);
+        if (!m) continue;
+        checked++;
+        const quoted = Number(m[1]);
+        const actual = settled(scenario).sao2 * 100;
+        expect(Math.abs(actual - quoted), `${scenario.id}: bedside says ${quoted}%, monitor reads ${actual.toFixed(0)}%`).toBeLessThan(1.5);
+      }
+    }
+    expect(checked, 'cases quoting a saturation at the bedside').toBeGreaterThanOrEqual(3);
+  });
+
+  it('quotes a pulse the model would produce', () => {
+    let checked = 0;
+    for (const scenario of SCENARIOS) {
+      for (const line of scenario.bedside) {
+        const m = /[Pp]ulse[^.]*?(\d{2,3})-odd/.exec(line);
+        if (!m) continue;
+        checked++;
+        const quoted = Number(m[1]);
+        const actual = settled(scenario).heartRate;
+        // "120-odd" is a bedside estimate, not a reading, so it has to round to the same ten.
+        expect(Math.abs(actual - quoted), `${scenario.id}: bedside says ${quoted}-odd, monitor reads ${actual.toFixed(0)}`).toBeLessThan(10);
+      }
+    }
+    expect(checked, 'cases quoting a pulse at the bedside').toBeGreaterThanOrEqual(1);
+  });
+
+  it('quotes the haemoglobin the patient was built with', () => {
+    let checked = 0;
+    for (const scenario of SCENARIOS) {
+      for (const line of scenario.bedside) {
+        const m = /[Hh]aemoglobin\s*(\d{2,3})\s*g\/L/.exec(line);
+        if (!m) continue;
+        checked++;
+        expect(scenario.params.haemoglobin, `${scenario.id}: bedside haemoglobin`).toBe(Number(m[1]));
+      }
+    }
+    expect(checked, 'cases quoting a haemoglobin').toBeGreaterThanOrEqual(1);
+  });
+});
+
 describe('the phenylephrine page quotes the two failing ventricles correctly', () => {
   const at = (id: string, dose: number) => {
     const scenario = SCENARIOS.find((x) => x.id === id)!;

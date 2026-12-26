@@ -38,7 +38,7 @@ moves here wants either a test pinning it to the engine or a reason it needs non
 - Now add dobutamine at 5 mcg/kg/min.
 - Now put up phenylephrine at 200 mcg/min and noradrenaline at 0.2 mcg/kg/min in turn, and compare them at the pressure rather than the dose.
 - Phenylephrine reaches a mean pressure of about 82 and delivers roughly 1053 mL/min of oxygen;
-- Pulse thready at 150-odd, blood pressure unrecordable at the wrist
+- Pulse thready at 120-odd, blood pressure unrecordable at the wrist
 - Push norepinephrine alone up towards 0.6 mcg/kg/min.
 - Push the vasoconstrictor to 0.3 mcg/kg/min and read the two numbers side by side:
 - She has had 20 mL/kg of crystalloid and remains hypotensive with a lactate that is not falling.
