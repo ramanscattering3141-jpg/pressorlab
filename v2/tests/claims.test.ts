@@ -1793,3 +1793,65 @@ describe('the bedside estimate of compliance is not the compliance constant', ()
     expect(svOverPp(2.5) / arterialCompliance(2.5)).toBeGreaterThan(svOverPp(0.5) / arterialCompliance(0.5));
   });
 });
+
+// Ejection fraction, which the pressure-volume loop prints and nothing was holding.
+//
+// It is the one number in the whole tool that every reader already has an opinion about, and it is
+// not a parameter: it falls out of the Sunagawa coupling and the volume-axis intercept. Measured
+// across the eight patients it is right in seven of them - 58 per cent in the healthy adult, 24 in
+// cardiogenic shock, a right ventricle at 20 against a left at 40 in both right-heart cases,
+// preserved in anaphylaxis where the problem is distributive.
+//
+// The eighth is the bled patient at 45 per cent, and that is too low. Haemorrhage with an intact
+// sympathetic response preserves ejection fraction or raises it; the ventricle is small but it
+// empties well. Two things in the model push the other way. The volume-axis intercept is a fixed
+// 10 mL, so as end-diastolic volume falls the intercept is a larger share of it and the fraction
+// ejected drops with contractility unchanged. And the baroreflex here has a rate limb and a tone
+// limb and no inotropic limb at all, so a patient 20 mmHg below the set point gets a faster heart
+// and tighter vessels and not one unit of extra contractility.
+//
+// The second of those is a real gap and it is expressible exactly the way the brief wants - a reflex
+// gain on contractility, applying to everyone, no drug named. I am not adding it tonight: it would
+// move all eight baselines the way the unstressed-volume fix does, and the same argument applies,
+// that re-deriving the scenarios belongs to somebody who can say whether the new ones are still the
+// patients they are meant to be. Pinned here instead, with the understatement named, so the day the
+// limb lands this test fails and is rewritten on purpose.
+describe('ejection fraction falls out of the model and mostly lands where it should', () => {
+  const ef = (scenarioId: string) => {
+    const found = PATIENTS.find((candidate) => candidate.name === scenarioId);
+    if (!found) throw new Error(`no patient ${scenarioId}`);
+    const h = settle({ ...found.params }, noInfusions(), 14).frame.haemo;
+    return { lv: h.strokeVolume / h.lvEdv, rv: h.rvStrokeVolume / h.rvEdv };
+  };
+
+  it('is normal in the healthy adult', () => {
+    const { lv } = ef('healthy');
+    expect(lv).toBeGreaterThan(0.5);
+    expect(lv).toBeLessThan(0.7);
+  });
+
+  it('is severely reduced in cardiogenic shock and mildly so in sepsis', () => {
+    expect(ef('cardiogenic').lv).toBeLessThan(0.3);
+    expect(ef('septic').lv).toBeGreaterThan(0.45);
+    expect(ef('septic').lv).toBeLessThan(0.6);
+  });
+
+  it('separates the ventricles in both right-heart cases', () => {
+    for (const scenarioId of ['rvfailure', 'embolism']) {
+      const { lv, rv } = ef(scenarioId);
+      expect(rv, `${scenarioId} right`).toBeLessThan(0.3);
+      expect(lv, `${scenarioId} left`).toBeGreaterThan(rv + 0.1);
+    }
+  });
+
+  it('is preserved in anaphylaxis, where the problem is not the pump', () => {
+    expect(ef('anaphylaxis').lv).toBeGreaterThan(0.5);
+  });
+
+  it('understates it in haemorrhage, for want of a reflex inotropic limb', () => {
+    // Should be at or above the healthy value. It is below it, and this holds the gap at its
+    // present size rather than blessing it.
+    expect(ef('haemorrhage').lv).toBeLessThan(ef('healthy').lv);
+    expect(ef('haemorrhage').lv).toBeGreaterThan(0.4);
+  });
+});

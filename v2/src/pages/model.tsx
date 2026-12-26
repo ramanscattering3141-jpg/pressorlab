@@ -255,6 +255,17 @@ export function ModelPage() {
             here as the model having no mechanism for that injury, not as evidence the lungs are fine.
           </li>
           <li>
+            The baroreflex has a rate limb and a vascular tone limb and no inotropic limb. A patient
+            20 mmHg below the set point therefore gets a faster heart and tighter vessels and not one
+            unit of extra contractility, where a real sympathetic response would also make the
+            ventricle squeeze harder. The place this shows is the ejection fraction of the bled
+            patient: the loop prints 45 per cent against 58 in the healthy adult, where haemorrhage
+            with an intact reflex should preserve the fraction or raise it. A small ventricle also
+            ejects a smaller share of itself here because the volume-axis intercept is a fixed
+            10 mL, so it weighs more as the chamber empties. Read the ejection fraction in the
+            hypovolaemic patients as understated for both reasons.
+          </li>
+          <li>
             The pulse pressure is built from a two-element Windkessel, and if you estimate this
             model&rsquo;s arterial compliance the way it is estimated at the bedside, by dividing
             stroke volume by pulse pressure, you get about 2.5 mL/mmHg in the healthy adult where the
