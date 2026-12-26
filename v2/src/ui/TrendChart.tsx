@@ -16,7 +16,13 @@ export interface SeriesSpec {
   key: keyof Omit<TrendPoint, 't'>;
   label: string;
   unit: string;
+  /** The stroke on the chart, where the bar is 3:1. */
   colour: string;
+  /**
+   * The same channel, dark enough to be read as a number in the legend. The chart strokes are
+   * tuned against the dark monitor and were being used for the readout as well, on a white card.
+   */
+  textColour: string;
   dp: number;
   /**
    * The narrowest window the y-axis may show, in the channel's own units.
@@ -31,15 +37,15 @@ export interface SeriesSpec {
 }
 
 export const SERIES: SeriesSpec[] = [
-  { key: 'map', label: 'MAP', unit: 'mmHg', colour: 'var(--trace-art)', dp: 0, minSpan: 20 },
-  { key: 'hr', label: 'Heart rate', unit: '/min', colour: 'var(--trace-hr)', dp: 0, minSpan: 20 },
-  { key: 'co', label: 'Cardiac output', unit: 'L/min', colour: 'var(--trace-co)', dp: 1, minSpan: 2 },
-  { key: 'svr', label: 'SVR', unit: 'dyn·s·cm⁻⁵', colour: 'var(--trace-svr)', dp: 0, minSpan: 400 },
-  { key: 'sv', label: 'Stroke volume', unit: 'mL', colour: 'var(--trace-sv)', dp: 0, minSpan: 20 },
-  { key: 'cvp', label: 'CVP', unit: 'mmHg', colour: 'var(--trace-cvp)', dp: 1, minSpan: 6 },
-  { key: 'wedge', label: 'PAOP', unit: 'mmHg', colour: 'var(--dr-mil)', dp: 1, minSpan: 8 },
-  { key: 'lactate', label: 'Lactate', unit: 'mmol/L', colour: 'var(--bad)', dp: 1, minSpan: 2 },
-  { key: 'svo2', label: 'SvO₂', unit: '%', colour: 'var(--dr-vaso)', dp: 0, minSpan: 15 },
+  { key: 'map', label: 'MAP', unit: 'mmHg', colour: 'var(--trace-art)', textColour: 'var(--trace-art-text)', dp: 0, minSpan: 20 },
+  { key: 'hr', label: 'Heart rate', unit: '/min', colour: 'var(--trace-hr)', textColour: 'var(--trace-hr-text)', dp: 0, minSpan: 20 },
+  { key: 'co', label: 'Cardiac output', unit: 'L/min', colour: 'var(--trace-co)', textColour: 'var(--trace-co-text)', dp: 1, minSpan: 2 },
+  { key: 'svr', label: 'SVR', unit: 'dyn·s·cm⁻⁵', colour: 'var(--trace-svr)', textColour: 'var(--trace-svr-text)', dp: 0, minSpan: 400 },
+  { key: 'sv', label: 'Stroke volume', unit: 'mL', colour: 'var(--trace-sv)', textColour: 'var(--trace-sv-text)', dp: 0, minSpan: 20 },
+  { key: 'cvp', label: 'CVP', unit: 'mmHg', colour: 'var(--trace-cvp)', textColour: 'var(--trace-cvp-text)', dp: 1, minSpan: 6 },
+  { key: 'wedge', label: 'PAOP', unit: 'mmHg', colour: 'var(--dr-mil)', textColour: 'var(--dr-mil-text)', dp: 1, minSpan: 8 },
+  { key: 'lactate', label: 'Lactate', unit: 'mmol/L', colour: 'var(--bad)', textColour: 'var(--bad)', dp: 1, minSpan: 2 },
+  { key: 'svo2', label: 'SvO₂', unit: '%', colour: 'var(--dr-vaso)', textColour: 'var(--dr-vaso-text)', dp: 0, minSpan: 15 },
 ];
 
 /**
@@ -129,7 +135,7 @@ function Spark(props: { points: TrendPoint[]; spec: SeriesSpec; baseline?: numbe
         <span>
           <span class="swatch" style={`background:${spec.colour}`} /> {spec.label}
         </span>
-        <span class="num" style={`color:${spec.colour}; font-weight:650`}>
+        <span class="num" style={`color:${spec.textColour}; font-weight:650`}>
           {(point ? point[spec.key] : last).toFixed(spec.dp)} <span class="muted">{spec.unit}</span>
           {point && <span class="muted"> at {clockText(point.t)}</span>}
         </span>

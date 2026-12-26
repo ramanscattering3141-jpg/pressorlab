@@ -105,15 +105,28 @@ function Vital(props: {
       type="button"
       class={`vital ${level} ${kind}`}
       onClick={() => props.onExplain?.(props.spec)}
-      aria-label={`${props.spec.label} ${props.text} ${props.spec.unit}. ${kind === 'context' ? 'No target; context only.' : ''} Tap for what this number is.`}
+      /*
+        WCAG 2.5.3, label in name: the accessible name has to contain the control's visible text,
+        so that someone driving the monitor by voice can say "click HR" and be understood. The
+        name used to read "HR 72 /min" while the tile reads "HR/min 72", and the reordering was
+        enough to fail it on all eighteen tiles. Marking the unit aria-hidden does not help —
+        axe still counts it as visible text, correctly, since a sighted speech user can see it.
+        So the name now opens with exactly what is on the tile, arrow included, and explains
+        itself afterwards.
+      */
+      aria-label={`${props.spec.label}${props.spec.unit ?? ''} ${props.text}${mark ?? ''}. ${props.spec.label} is ${props.text} ${props.spec.unit}. ${kind === 'context' ? 'No target; context only.' : ''} Tap for what this number is.`}
     >
       <span class="label">
         {props.spec.label}
-        {props.spec.unit && <span class="unit">{props.spec.unit}</span>}
-      </span>
+        {props.spec.unit && (
+          <span class="unit">{props.spec.unit}</span>
+        )}
+      </span>{' '}
       <span class="value">
         {props.text}
-        {mark && <span class="cue">{mark}</span>}
+        {mark && (
+          <span class="cue">{mark}</span>
+        )}
       </span>
       <RangeBar spec={props.spec} value={props.value} target={props.target} />
     </button>

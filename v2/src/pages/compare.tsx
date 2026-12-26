@@ -177,7 +177,7 @@ export function ComparePage() {
         </Card>
 
         <Card title="Receptor profiles at the doses chosen">
-          <div class="scroll-x">
+          <div class="scroll-x" tabIndex={0} role="group" aria-label="Receptor profiles at the doses chosen, scrolls sideways">
             <table class="data">
               <thead>
                 <tr>
@@ -192,7 +192,7 @@ export function ComparePage() {
               <tbody>
                 {chosen.map((id) => (
                   <tr key={id}>
-                    <td style={`color:${DRUGS[id].colour}; font-weight:600`}>{DRUGS[id].short}</td>
+                    <td style={`color:${DRUGS[id].textColour}; font-weight:600`}>{DRUGS[id].short}</td>
                     {RECEPTORS.map((r) => {
                       const v = receptorEffect(DRUGS[id].receptors[r], doses[id]);
                       return (
@@ -281,7 +281,7 @@ export function ComparePage() {
                 <th>Variable</th>
                 <th class="num">Baseline</th>
                 {chosen.map((id) => (
-                  <th key={id} class="num" style={`color:${DRUGS[id].colour}`}>
+                  <th key={id} class="num" style={`color:${DRUGS[id].textColour}`}>
                     {DRUGS[id].short}
                     <div class="tiny muted">
                       {(() => {

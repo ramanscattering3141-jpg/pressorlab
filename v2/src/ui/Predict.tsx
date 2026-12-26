@@ -149,7 +149,7 @@ export function Predict() {
         directions matched.
         {elapsed < 120 && ' Some of these are still moving: the effect site has not equilibrated.'}
       </p>
-      <div class="scroll-x">
+      <div class="scroll-x" tabIndex={0} role="group" aria-label="Your predictions against the model, scrolls sideways">
         <table class="data">
           <thead>
             <tr>

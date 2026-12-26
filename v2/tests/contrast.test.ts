@@ -30,6 +30,13 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** What a colour-mix wash of `fraction` over `behind` actually resolves to. */
+function mix(fg: string, behind: string, fraction: number): string {
+  const part = (hex: string, i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
+  const byte = (n: number) => Math.round(n).toString(16).padStart(2, '0');
+  return `#${[1, 3, 5].map((i) => byte(part(fg, i) * fraction + part(behind, i) * (1 - fraction))).join('')}`;
+}
+
 export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
@@ -71,6 +78,35 @@ describe('colour contrast', () => {
       it('body text clears 4.5:1 on the page background', () => {
         expect(contrast(vars['--ink'], vars['--bg'])).toBeGreaterThanOrEqual(4.5);
       });
+
+      // This test used to check text against the raised card only, on the assumption that all text
+      // sits on one. It does not: the footer and every page heading sit directly on --bg, which is
+      // darker, and --ink-faint was running at 4.25:1 there while passing at 4.61:1 on a card. An
+      // axe-core sweep of the built pages found it; the stylesheet alone could not, because the
+      // test was not asking. Both backgrounds are now checked.
+      for (const name of TEXT_ON_CARD) {
+        it(`${name} clears 4.5:1 on the page background too`, () => {
+          const colour = vars[name];
+          expect(colour, `${name} is missing from ${selector}`).toBeTruthy();
+          const ratio = contrast(colour, vars['--bg']);
+          expect(Number(ratio.toFixed(2)), `${name} ${colour} on ${vars['--bg']}`).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+
+      // Pills draw their own background: a 12% wash of their own colour over whatever is behind.
+      // The text has to clear the bar against that wash, on a card and on the page. These tokens
+      // exist because the chart stroke colours were being used here and are not text colours.
+      for (const name of ['--trace-co-text', '--trace-sv-text']) {
+        it(`${name} clears 4.5:1 on its own pill`, () => {
+          const colour = vars[name];
+          expect(colour, `${name} is missing from ${selector}`).toBeTruthy();
+          for (const behind of [vars['--bg'], vars['--bg-raised']]) {
+            const wash = mix(colour, behind, 0.12);
+            const ratio = contrast(colour, wash);
+            expect(Number(ratio.toFixed(2)), `${name} ${colour} on its wash over ${behind}`).toBeGreaterThanOrEqual(4.5);
+          }
+        });
+      }
 
       it('chart strokes clear 3:1 on a raised card', () => {
         // Strokes and fills are not text, so the non-text bar applies.

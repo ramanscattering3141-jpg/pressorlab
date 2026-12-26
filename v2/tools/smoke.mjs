@@ -6,6 +6,8 @@
 // Usage: node tools/smoke.mjs            (runs a dev server)
 //        node tools/smoke.mjs dist       (previews a built site)
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { chromium } from '@playwright/test';
 import { createServer, preview } from 'vite';
 
@@ -708,6 +710,66 @@ for (const [w, h, label] of [
     console.log(`\u2713 [debrief] opened without managing, and still the admitted patient (CVP ${read.cvp}, PAOP ${read.wedge})`);
   }
   await page.close();
+}
+
+// Accessibility, measured rather than asserted. A sweep with axe-core found 126 contrast failures
+// across the site, every one of them the same mistake in a different place: colours tuned for a
+// chart stroke, or for a white card, used as text somewhere else. The alarming value on the
+// monitor was the worst of them at 2.82:1, which is the one number that has to be legible at a
+// glance. This keeps the site at zero, in both themes, at both widths. The stylesheet test in
+// tests/contrast.test.ts checks the tokens; this checks what the browser actually painted, which
+// is the only way to catch a colour that is fine in isolation and wrong where it was used.
+{
+  const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core'), 'utf8');
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+  let found = 0;
+  for (const theme of ['light', 'dark']) {
+    for (const width of [1280, 375]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.addInitScript((t) => {
+        localStorage.setItem('pressorlab-v2-acknowledged', 'yes');
+        localStorage.setItem('pressor-theme', t);
+      }, theme);
+      for (const route of ['/', '/compare', '/evidence', '/model', '/sandbox']) {
+        await page.goto(`${base}#${route}`);
+        await page.waitForTimeout(900);
+        await page.evaluate(axe);
+        const result = await page.evaluate(
+          async (t) => await window.axe.run(document, { runOnly: { type: 'tag', values: t } }),
+          tags,
+        );
+        for (const violation of result.violations) {
+          found += violation.nodes.length;
+          const data = violation.nodes[0]?.any?.[0]?.data ?? {};
+          const detail = data.fgColor ? ` ${data.fgColor} on ${data.bgColor} at ${data.contrastRatio}:1` : '';
+          console.log(
+            `\u2717 [a11y] ${violation.id} on ${route} (${theme}, ${width}px): ${violation.nodes.length} node(s)${detail}`,
+          );
+        }
+      }
+      // One case with the clock running: the monitor carries most of the colour.
+      await page.goto(`${base}#/cases?case=cardiogenic`);
+      await page.waitForTimeout(800);
+      await page.getByRole('button', { name: /Manage/ }).first().click();
+      await page.waitForTimeout(2200);
+      await page.evaluate(axe);
+      const live = await page.evaluate(
+        async (t) => await window.axe.run(document, { runOnly: { type: 'tag', values: t } }),
+        tags,
+      );
+      for (const violation of live.violations) {
+        found += violation.nodes.length;
+        const data = violation.nodes[0]?.any?.[0]?.data ?? {};
+        const detail = data.fgColor ? ` ${data.fgColor} on ${data.bgColor} at ${data.contrastRatio}:1` : '';
+        console.log(
+          `\u2717 [a11y] ${violation.id} on a running case (${theme}, ${width}px): ${violation.nodes.length} node(s)${detail}`,
+        );
+      }
+      await page.close();
+    }
+  }
+  if (found) failures++;
+  else console.log('\u2713 [a11y] no WCAG A or AA violations, both themes, desktop and phone');
 }
 
 await browser.close();

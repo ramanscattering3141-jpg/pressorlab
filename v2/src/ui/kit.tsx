@@ -4,8 +4,18 @@ import type { ComponentChildren } from 'preact';
 import { citation, doiUrl, pubmedUrl, ref } from '../content/refs';
 
 export function Card(props: { title?: string; right?: ComponentChildren; children: ComponentChildren; class?: string }) {
+  // A card that scrolls sideways is a scrollable region, and a scrollable region that cannot take
+  // focus cannot be scrolled by anyone using a keyboard: the content past the right edge is simply
+  // unreachable for them. On a 375 pt screen that was four of the wider tables. Giving it a tab
+  // stop and the card's own title as its name is the standard remedy, and costs a sighted mouse
+  // user nothing.
+  const scrolls = props.class?.includes('scroll-x') === true;
   return (
-    <section class={`card ${props.class ?? ''}`}>
+    <section
+      class={`card ${props.class ?? ''}`}
+      tabIndex={scrolls ? 0 : undefined}
+      aria-label={scrolls ? props.title : undefined}
+    >
       {props.title && (
         <h2 class="card-title">
           <span>{props.title}</span>

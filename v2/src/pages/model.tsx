@@ -89,7 +89,7 @@ export function ModelPage() {
               const d = DRUGS[id];
               return (
                 <tr key={id}>
-                  <td style={`color:${d.colour}; font-weight:600`}>{d.short}</td>
+                  <td style={`color:${d.textColour}; font-weight:600`}>{d.short}</td>
                   <td class="tiny">{d.doseUnit}</td>
                   <td class="num tiny">
                     {d.doseRange.min}–{d.doseRange.max}
@@ -125,7 +125,7 @@ export function ModelPage() {
               const d = DRUGS[id];
               return (
                 <tr key={id}>
-                  <td style={`color:${d.colour}; font-weight:600`}>{d.short}</td>
+                  <td style={`color:${d.textColour}; font-weight:600`}>{d.short}</td>
                   <td class="num">{d.pk.plasmaTau}</td>
                   <td class="num">{d.pk.ke0}</td>
                   <td class="num">{d.pk.renalFraction.toFixed(2)}</td>

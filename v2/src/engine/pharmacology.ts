@@ -30,7 +30,14 @@ export interface Drug {
   /** British/International non-proprietary name, where it differs from the US name. */
   altName?: string;
   short: string;
+  /** The saturated colour: a stroke or a fill on a chart, where 3:1 against the background is the bar. */
   colour: string;
+  /**
+   * The same hue, dark enough to be read as words. The two are not interchangeable: the stroke
+   * colours were being used for the drug names in the comparison and model tables, where they ran
+   * between 3.07:1 and 3.6:1 against white. Text needs 4.5:1.
+   */
+  textColour: string;
   doseUnit: DoseUnit;
   /**
    * Whether this drug is charted in mcg/min anywhere, which decides whether the mcg/min display
@@ -77,6 +84,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     altName: 'noradrenaline',
     short: 'NE',
     colour: 'var(--dr-ne)',
+    textColour: 'var(--dr-ne-text)',
     doseUnit: 'mcg/kg/min',
     chartedPerMinute: true,
     doseRange: { min: 0, max: 2, step: 0.01, typicalStart: 0.05 },
@@ -107,6 +115,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     altName: 'adrenaline',
     short: 'Epi',
     colour: 'var(--dr-epi)',
+    textColour: 'var(--dr-epi-text)',
     doseUnit: 'mcg/kg/min',
     chartedPerMinute: true,
     doseRange: { min: 0, max: 1, step: 0.01, typicalStart: 0.03 },
@@ -136,6 +145,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     name: 'Dobutamine',
     short: 'Dob',
     colour: 'var(--dr-dob)',
+    textColour: 'var(--dr-dob-text)',
     doseUnit: 'mcg/kg/min',
     doseRange: { min: 0, max: 20, step: 0.5, typicalStart: 2.5 },
     concentrations: [
@@ -162,6 +172,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     name: 'Milrinone',
     short: 'Milri',
     colour: 'var(--dr-mil)',
+    textColour: 'var(--dr-mil-text)',
     doseUnit: 'mcg/kg/min',
     doseRange: { min: 0, max: 0.75, step: 0.0125, typicalStart: 0.25 },
     concentrations: [
@@ -201,6 +212,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     altName: 'argipressin, antidiuretic hormone',
     short: 'Vaso',
     colour: 'var(--dr-vaso)',
+    textColour: 'var(--dr-vaso-text)',
     doseUnit: 'units/min',
     // The engine works in units/min because that is the unit VASST and VANISH report. The panel
     // shows and accepts units/h, because that is what is charted and what the pump is programmed
@@ -238,6 +250,7 @@ export const DRUGS: Record<DrugId, Drug> = {
     name: 'Phenylephrine',
     short: 'Phenyl',
     colour: 'var(--dr-phe)',
+    textColour: 'var(--dr-phe-text)',
     doseUnit: 'mcg/min',
     doseRange: { min: 0, max: 400, step: 5, typicalStart: 30 },
     concentrations: [
