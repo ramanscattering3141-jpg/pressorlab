@@ -60,6 +60,17 @@ export function ModelPage() {
           Right atrial pressure is found by bisection on the pressure at which right ventricular output equals
           venous return; the left ventricle is then solved against the pulmonary venous pressure that results.
         </p>
+        <p class="tiny muted">
+          One number in the oxygen limb is worth knowing about before you read lactate off this monitor. The
+          delivery below which the model starts making lactate is set at 330 mL/min/m², the figure usually
+          taught, which comes from pooled group data. Ronco and colleagues measured it in individual patients
+          and found it much lower — around 4 mL/min/kg, nearer 170 mL/min/m² for an adult — and said plainly
+          that the pooled figure is too high. The model keeps the higher one because the threshold and the
+          lactate yield beneath it were calibrated as a pair against the concentrations seen at the bedside.
+          The honest consequence is that this patient turns anaerobic earlier than the measurements say a real
+          one would, so read the lactate here as a direction of travel rather than as a number to act on.
+        </p>
+        <RefList ids={['ronco1993']} />
       </Card>
 
       <Card title="Dose–response parameters" class="scroll-x">

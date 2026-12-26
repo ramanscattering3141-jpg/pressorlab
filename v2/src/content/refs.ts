@@ -484,6 +484,18 @@ export const REFS: Record<string, Ref> = {
     doi: '10.1161/01.res.35.1.117',
     kind: 'physiology',
   },
+  ronco1993: {
+    id: 'ronco1993',
+    authors: 'Ronco JJ, Fenwick JC, Tweeddale MG, Wiggs BR, Phang PT, Cooper DJ, Cunningham KF, Russell JA, Walley KR',
+    title: 'Identification of the critical oxygen delivery for anaerobic metabolism in critically ill septic and nonseptic humans',
+    journal: 'JAMA',
+    year: 1993,
+    volume: '270',
+    issue: '14',
+    pages: '1724-30',
+    pmid: '8411504',
+    kind: 'physiology',
+  },
   sunagawa1983: {
     id: 'sunagawa1983',
     authors: 'Sunagawa K, Maughan WL, Burkhoff D, Sagawa K',

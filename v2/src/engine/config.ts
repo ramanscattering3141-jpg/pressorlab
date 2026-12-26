@@ -435,8 +435,11 @@ export const METAB = {
   criticalDo2Index: d(
     330,
     'mL/min/m²',
-    'measured',
-    'Oxygen delivery index below which consumption becomes supply-dependent, of the order of 300–350 mL/min/m² in critically ill adults. The threshold is not sharp: it differs between organs and between patients, and splanchnic beds become hypoperfused before the whole body does.',
+    // Downgraded from 'measured' after reading the measurement. This carried the traditional
+    // figure and the label that goes with it, and the traditional figure is the one Ronco set out
+    // to correct.
+    'assumption',
+    'Oxygen delivery index below which consumption becomes supply-dependent. 300–350 mL/min/m² is the figure usually taught, and it comes from pooled group data. Ronco and colleagues measured it in individual patients as life support was withdrawn and found it much lower — 3.8 mL/min/kg in septic and 4.5 in non-septic patients, which for an 80 kg adult is nearer 170 mL/min/m² — and concluded in terms that the pooled figure is too high. They also found sepsis does not move it. This model keeps 330 because it was calibrated jointly with the lactate yield below, so that the degrees of hypoperfusion the scenarios produce give lactates that look like the ones at the bedside; moving one without the other would break that. Treat the pair as one calibration rather than as two measurements, and note that a model whose threshold is twice the measured one will call tissue supply-dependent earlier than a patient would be. Ronco 1993. The threshold is not sharp in any case: it differs between organs and between patients, and splanchnic beds become hypoperfused before the whole body does.',
   ),
   lactatePerDo2Deficit: d(
     0.04,
