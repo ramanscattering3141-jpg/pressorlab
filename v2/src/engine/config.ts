@@ -265,10 +265,10 @@ export const CIRC = {
     'Pmsf ≈ 10 mmHg and Pra ≈ 3 mmHg at a cardiac output of 5 L/min give (10 − 3)/5 ≈ 1.4. Guyton 1955; Magder 2016.',
   ),
   unstressedFraction: d(
-    0.7,
+    0.72,
     'fraction of blood volume',
     'measured',
-    'About 70% of the blood volume is unstressed at rest, so only ~30% generates mean systemic filling pressure. Rothe\u2019s review of vascular capacitance is where the concept and the ways of measuring it are set out, and it is the place to start. Rothe 1983. Being exact about what that citation does and does not do: it is the standard reference for unstressed volume, and the particular figure of 70% has not been traced back to a specific measurement in it. Read the number as the one conventionally taught rather than as one this laboratory has checked.',
+    'About 70% of the blood volume is unstressed at rest, so only ~30% generates mean systemic filling pressure. This constant was read by nothing until now: circulation.ts carried its own SYSTEMIC_UNSTRESSED_FRACTION of 0.72 and used that, so the sources sheet and the model page were quoting the reader a number the engine did not consult, and an hour before I found it I had added a literature citation to it, which made a decorative number look better founded than it was. The value here is now 0.72, which is what the circulation has always run on and sits comfortably inside the conventional 70 per cent, and the engine reads it from this file, so the two cannot drift apart again. Rothe\u2019s review of vascular capacitance is where the concept and the ways of measuring it are set out, and it is the place to start. Rothe 1983. Being exact about what that citation does and does not do: it is the standard reference for unstressed volume, and the particular figure of 70% has not been traced back to a specific measurement in it. Read the number as the one conventionally taught rather than as one this laboratory has checked.',
   ),
   lvV0: d(10, 'mL', 'measured', 'LV volume-axis intercept of the end-systolic pressure–volume relation.'),
   rvV0: d(15, 'mL', 'assumption', 'RV volume-axis intercept; the RV pressure–volume relation is less well characterised than the LV.'),
@@ -283,22 +283,22 @@ export const CIRC = {
   rvEdpvrP0: d(0.3, 'mmHg', 'assumption', 'As for the LV but a more compliant chamber.'),
   rvEdpvrK: d(0.025, 'per mL', 'assumption', 'As for the LV but a more compliant chamber.'),
   rvV0Diastolic: d(30, 'mL', 'assumption', 'Unstressed diastolic RV volume.'),
-  pulmonaryVenousResistance: d(
-    0.3,
-    'mmHg/(L/min)',
-    'derived',
-    'Resistance between the pulmonary capillaries and the left atrium.',
-  ),
   /**
    * Filling time matters: at fast rates diastole shortens, which limits end-diastolic volume. The
    * model uses a diastolic filling time constant; above about 140 beats/min filling falls away.
    */
   fillingTimeConstant: d(0.16, 's', 'derived', 'Time constant of ventricular filling; sets the heart rate above which short diastole limits end-diastolic volume.'),
-  systolicFraction: d(
-    0.35,
-    'fraction of the cycle at 75 beats/min',
-    'measured',
-    'Systole occupies roughly a third of the cycle at rest and shortens less than diastole as rate rises.',
+  systolicFloor: d(
+    0.16,
+    'seconds',
+    'assumption',
+    'Floor on systolic duration: the part that does not shorten however fast the heart goes. With the per-cycle term below this gives ts = 0.16 + 0.2 \u00d7 cycle, capped at half the cycle, which is the law the engine has always used - it was simply written into circulation.ts as two bare numbers, while a documented constant called systolicFraction sat in this file putting systole at 0.35 of the cycle at 75 beats per minute and was read by nothing. At 75 the law gives 0.32 s of a 0.8 s cycle, which is 0.40, so the documented figure was both inert and wrong about the engine it claimed to describe. These two carry no provenance beyond reproducing that law: systole does shorten far less than diastole as rate rises, which is the behaviour that matters and which this shape delivers, but the coefficients themselves are a fit and are labelled as one.',
+  ),
+  systolicPerCycle: d(
+    0.2,
+    'fraction of cycle length',
+    'assumption',
+    'The part of systolic duration that does scale with cycle length. See the floor above for why these two exist and what they are worth.',
   ),
   ventricularInterdependence: d(
     0.55,

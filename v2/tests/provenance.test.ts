@@ -3,6 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHANGELOG, PROVENANCE } from '../src/content/provenance';
 import { REFS } from '../src/content/refs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { documentedConstants } from '../src/engine/config';
 
 describe('provenance', () => {
@@ -57,7 +60,7 @@ describe('provenance', () => {
 // the number goes down without the bound being moved, so working through the backlog is recorded
 // rather than silently absorbed. Lower the bound when you cite one.
 describe('a constant that claims to be measured should say by whom', () => {
-  const UNCITED_MEASURED_ALLOWED = 12;
+  const UNCITED_MEASURED_ALLOWED = 11;
 
   const measured = () =>
     documentedConstants().filter((c) => (c as { certainty?: string }).certainty === 'measured');
@@ -85,5 +88,53 @@ describe('a constant that claims to be measured should say by whom', () => {
     for (const c of cited) {
       expect((c.note ?? '').length, `${c.group}.${c.key} note`).toBeGreaterThan(40);
     }
+  });
+});
+
+// Every documented constant has to be one the engine actually reads.
+//
+// The sources sheet and the model page present these as the parameters of the simulation, so a
+// constant sitting in config.ts that nothing consults is not a harmless leftover: it tells a reader
+// the model was built on a number it has never seen. A sweep found three. A pulmonary venous
+// resistance described a compartment between the capillaries and the left atrium that does not
+// exist in circulation.ts at all, and was deleted. A systolicFraction put systole at 0.35 of the
+// cycle at 75 beats per minute while the engine computed it from two bare numbers on a line in
+// circulation.ts that work out to 0.40; those numbers are now documented constants and the inert
+// one is gone. The unstressed fraction was the worst of the three, because circulation.ts carried
+// its own copy and used that instead, and because a literature citation had just been added to the
+// unused one.
+//
+// This reads the engine's source rather than calling it, which is crude but catches the thing that
+// matters: a key that appears nowhere outside the file that defines it.
+describe('no documented constant is decorative', () => {
+  const sourcesOutsideConfig = () => {
+    const root = fileURLToPath(new URL('../src/', import.meta.url));
+    const out: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(entry.name) && entry.name !== 'config.ts') {
+          out.push(readFileSync(full, 'utf8'));
+        }
+      }
+    };
+    walk(root);
+    return out.join('\n');
+  };
+
+  it('is read somewhere outside the file that defines it', () => {
+    // The whole application, not just the engine: the transfusion unit volume is consumed by the
+    // actions panel rather than by the circulation, which is where a unit of blood belongs.
+    const sources = sourcesOutsideConfig();
+    expect(sources.length, 'application sources were found').toBeGreaterThan(20000);
+
+    const orphans = documentedConstants()
+      .filter((c) => !sources.includes(`.${c.key}`))
+      .map((c) => `${c.group}.${c.key}`);
+    expect(
+      orphans,
+      'documented constants nothing reads: either wire them up or delete them',
+    ).toEqual([]);
   });
 });

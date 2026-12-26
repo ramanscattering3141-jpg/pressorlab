@@ -55,12 +55,17 @@ export interface CompartmentVolumes {
 }
 
 const PULMONARY_UNSTRESSED = 150; // mL, a fixed unstressed pulmonary blood volume
-const SYSTEMIC_UNSTRESSED_FRACTION = 0.72;
 
-/** Systolic duration, seconds. Systole shortens with rate, but much less than diastole does. */
+/**
+ * Systolic duration, seconds. Systole shortens with rate, but much less than diastole does.
+ *
+ * The two coefficients live in config.ts rather than here. They were bare numbers on this line
+ * until a sweep for documented constants the engine never reads turned up a systolicFraction in
+ * that file, labelled measured, printed in the sources sheet, and consulted by nothing.
+ */
 export function systolicTime(heartRate: number): number {
   const cycle = 60 / heartRate;
-  return Math.min(0.5 * cycle, 0.16 + 0.2 * cycle);
+  return Math.min(0.5 * cycle, CIRC.systolicFloor.value + CIRC.systolicPerCycle.value * cycle);
 }
 
 /**
@@ -218,7 +223,7 @@ export function solve(p: EffectiveParams, vol: CompartmentVolumes): Solution {
   const fill = fillingFraction(hr) * p.atrialKick;
 
   // Systemic venous compartment.
-  const unstressedSys = SYSTEMIC_UNSTRESSED_FRACTION * p.bloodVolumeMl * recruitedCapacitance(p.venousCapacitance);
+  const unstressedSys = CIRC.unstressedFraction.value * p.bloodVolumeMl * recruitedCapacitance(p.venousCapacitance);
   const pmsf = Math.max(0, (vol.systemic - unstressedSys) / CIRC.systemicCompliance.value);
 
   // Left atrial (≈ wedge) pressure from the pulmonary compartment.
