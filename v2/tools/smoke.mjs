@@ -772,6 +772,41 @@ for (const [w, h, label] of [
   else console.log('\u2713 [a11y] no WCAG A or AA violations, both themes, desktop and phone');
 }
 
+// The disclaimer gate is the first thing anyone meets and it gates the whole application. It
+// declares aria-modal, which tells a screen reader that everything behind it is inert, and it was
+// not behaving that way: focus began on the body, and thirteen of fourteen presses of Tab landed
+// on the page behind it. A keyboard user could tab straight past the only button in it. Note that
+// this page deliberately does NOT get the acknowledged flag the rest of this script sets.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(base);
+  await page.waitForTimeout(1200);
+  const inDialog = () => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'));
+  const problems = [];
+  if ((await page.locator('[role=dialog]').count()) !== 1) problems.push('the gate did not appear');
+  if (!(await inDialog())) problems.push('focus did not start inside it');
+  let escaped = 0;
+  for (let i = 0; i < 16; i++) {
+    await page.keyboard.press('Tab');
+    if (!(await inDialog())) escaped++;
+  }
+  if (escaped) problems.push(`${escaped} of 16 tabs reached the page behind it`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  // A gate you can dismiss without answering is not a gate.
+  if ((await page.locator('[role=dialog]').count()) !== 1) problems.push('Escape dismissed it unacknowledged');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(700);
+  if ((await page.locator('[role=dialog]').count()) !== 0) problems.push('Enter did not accept it');
+  if (problems.length) {
+    failures++;
+    console.log(`\u2717 [gate] ${problems.join('; ')}`);
+  } else {
+    console.log('\u2713 [gate] keyboard reaches the disclaimer, cannot leave it, and Escape does not dismiss it');
+  }
+  await page.close();
+}
+
 await browser.close();
 await server.close();
 console.log(failures ? `${failures} failure(s) in ${visited} page visits` : `All ${visited} page visits OK`);
