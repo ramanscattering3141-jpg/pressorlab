@@ -1646,3 +1646,48 @@ describe('a fluid challenge moves the right things in the right order, and not f
     expect(bolus('septic', 500, 5).riseCo).toBeLessThan(15);
   });
 });
+
+
+// The lactate clearance note claims a half-life. The engine can be asked.
+//
+// METAB.lactateClearanceRate says it gives "a half-life of the order of 10-20 minutes with normal
+// liver and kidney function". That is a statement about behaviour rather than about a coefficient,
+// so it is checkable: load the patient with lactate, stop the production, and watch the excess over
+// baseline decay. It comes out at about eleven and a half minutes, which is inside the claim and at
+// the fast end of it. Nothing was holding the note to the engine before this.
+describe('lactate leaves at the rate its note says it does', () => {
+  it('halves the excess over baseline in ten to twenty minutes', () => {
+    const loading = { ...NORMAL, lactateProduction: 6 };
+    let state = settle(loading, noInfusions(), 60).state;
+    const start = evaluate(loading, state).haemo.lactate;
+    expect(start, 'the patient was actually loaded with lactate').toBeGreaterThan(3);
+
+    const clearing = { ...NORMAL, lactateProduction: 0 };
+    const baseline = METAB.lactateBaseline.value;
+    let halfLife = 0;
+    for (let minute = 1; minute <= 40; minute += 1) {
+      for (let i = 0; i < 12; i += 1) state = advance(clearing, state, noInfusions(), 5);
+      const left = (evaluate(clearing, state).haemo.lactate - baseline) / (start - baseline);
+      if (left <= 0.5) {
+        halfLife = minute;
+        break;
+      }
+    }
+    expect(halfLife, 'minutes to clear half the excess').toBeGreaterThanOrEqual(10);
+    expect(halfLife, 'minutes to clear half the excess').toBeLessThanOrEqual(20);
+  });
+
+  it('clears more slowly when the patient cannot clear it', () => {
+    // The patient parameter exists for this, so it should do something. The note's "with normal
+    // liver and kidney function" is describing the default, not a coupling the engine computes.
+    const after = (lactateClearance: number) => {
+      const loading = { ...NORMAL, lactateProduction: 6, lactateClearance };
+      let state = settle(loading, noInfusions(), 60).state;
+      const start = evaluate(loading, state).haemo.lactate;
+      const clearing = { ...NORMAL, lactateProduction: 0, lactateClearance };
+      for (let i = 0; i < (15 * 60) / 5; i += 1) state = advance(clearing, state, noInfusions(), 5);
+      return (evaluate(clearing, state).haemo.lactate - METAB.lactateBaseline.value) / (start - METAB.lactateBaseline.value);
+    };
+    expect(after(0.4), 'excess left after 15 min with poor clearance').toBeGreaterThan(after(1));
+  });
+});

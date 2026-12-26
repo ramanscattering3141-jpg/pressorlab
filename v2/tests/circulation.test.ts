@@ -61,6 +61,25 @@ describe('a normal adult at rest', () => {
     expect(Math.abs(near.venousReturn - near.cardiacOutput)).toBeLessThan(0.5);
   });
 
+  it('runs its venous return curve to zero exactly at mean systemic filling pressure', () => {
+    // The identity that makes this a Guyton curve rather than a line on a chart. Venous return is
+    // driven by the gradient from the filling pressure to the right atrium, so it must vanish when
+    // the two are equal, and the plot is drawn from the same points the solver uses. The crossing
+    // was already held above; the intercept was not, and it is the part a reader checks by eye.
+    const zero = h.curves.filter((c) => c.venousReturn <= 0.05);
+    expect(zero.length, 'the curve is drawn far enough to reach zero').toBeGreaterThan(0);
+    // Within one step of the grid the curve is sampled on.
+    const step = h.curves[1].pra - h.curves[0].pra;
+    expect(Math.abs(zero[0].pra - h.pmsf)).toBeLessThan(step * 1.5);
+  });
+
+  it('never runs venous return backwards above that pressure', () => {
+    for (const c of h.curves) {
+      expect(c.venousReturn, `pra ${c.pra.toFixed(2)}`).toBeGreaterThanOrEqual(0);
+      if (c.pra > h.pmsf + 0.5) expect(c.venousReturn, `pra ${c.pra.toFixed(2)}`).toBeLessThan(0.05);
+    }
+  });
+
   it('is below the critical oxygen delivery threshold only in shock', () => {
     expect(frame.oxygenDebt).toBe(false);
     expect(h.svo2).toBeGreaterThan(0.6);
