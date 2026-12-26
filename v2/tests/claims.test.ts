@@ -15,7 +15,7 @@ import { GROUPS } from '../src/ui/PhysioPanel';
 import { SCENARIOS } from '../src/engine/scenarios';
 import { EVENTS, FLUID, METAB, NORMAL } from '../src/engine/config';
 import { advance, evaluate, noInfusions, renalScaling, settle, totalVolumeMl } from '../src/engine/simulate';
-import { DRUG_IDS, type DrugId, type PatientParams } from '../src/engine/types';
+import { DRUG_IDS, type DrugId, type PatientParams, type SimState } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
 import { COUPLING } from '../src/engine/effects';
 import { DRUG_CONTENT } from '../src/content/drugs';
@@ -1567,5 +1567,82 @@ describe('the equivalence factors the engine implies, against the ones it displa
     const cardiogenic = 0.1 / equipressorDose('cardiogenic', 'vasopressin', 0.001, 0.15);
     expect(Math.min(septic, cardiogenic)).toBeLessThan(2.5);
     expect(Math.max(septic, cardiogenic)).toBeGreaterThan(2.5);
+  });
+});
+
+// Fluid responsiveness, and a structural defect it exposes.
+//
+// A fluid challenge is defined in the literature by a threshold: a rise in cardiac output of about
+// 15% after 500 mL marks a responder. The engine was never fitted to that, and the fluid action is
+// a first-class feature, so it can be asked directly. Giving 500 mL of crystalloid over five
+// minutes to each of the eight patients and reading the output at the end of the bolus:
+//
+//   healthy +2.4   septic +3.4   cardiogenic +1.8   rvfailure +2.0
+//   anaphylaxis +7.5   embolism +2.3   haemorrhage +7.8   mixed +2.7
+//
+// Every direction and every ordering is right. The bled and the anaphylactic patient gain most, the
+// cardiogenic patient gains least and loses ground by twenty minutes, and the two right-heart cases
+// bank the volume as central venous pressure instead of output. Nobody reaches 15%.
+//
+// The ceiling is structural, and it is not the crystalloid redistribution. circulation.ts computes
+// the unstressed systemic volume as a fraction of the volume the patient has *now*:
+//
+//   unstressedSys = unstressedFraction x bloodVolumeMl x recruitedCapacitance(venousCapacitance)
+//
+// with bloodVolumeMl being the live volume, infusions included. So 72% of every millilitre given is
+// assigned to the unstressed compartment at the moment it arrives and generates no filling pressure
+// at all. Tracing a 500 mL bolus into the bled patient: 470 mL is still intravascular at five
+// minutes, and mean systemic filling pressure moves 7.69 to 8.56 mmHg - under a millimetre for
+// nearly half a litre, which is an effective compliance several times the one this model documents.
+//
+// Unstressed volume is a property of the vasculature, not a share of its contents. The same error
+// runs the other way too: bleeding 2.4 L removes 1.7 L of unstressed capacity along with it, when
+// in life the capacity stays and venoconstriction reduces it, which is the compensation and the
+// reason Pmsf falls as steeply as it does.
+//
+// Fixing it means making V0 a function of the patient's reference volume and venous tone rather
+// than of current contents. That is expressible as physiology and applies to everyone, so it is the
+// right shape of fix - but it moves every baseline in the model, and the eight patients' blood
+// volumes were chosen against the present behaviour, so it needs them re-derived and read by
+// somebody. Until that happens this test holds the behaviour as it is and says plainly that the
+// magnitudes are wrong, so nobody mistakes a passing test for a working fluid challenge.
+describe('a fluid challenge moves the right things in the right order, and not far enough', () => {
+  const bolus = (scenarioId: string, ml: number, minutesAfter: number) => {
+    const params = SCENARIOS.find((s) => s.id === scenarioId)!.params;
+    const start = settle(params, noInfusions(), 15);
+    let state: SimState = {
+      ...start.state,
+      actions: [
+        { id: 1, kind: 'crystalloid', remainingMl: ml, mlPerMin: 100, doseMg: 0, givenAtT: start.state.t },
+      ],
+    };
+    for (let i = 0; i < (minutesAfter * 60) / 5; i += 1) state = advance(params, state, noInfusions(), 5);
+    const after = evaluate(params, state).haemo;
+    return {
+      riseCo: (after.cardiacOutput / start.frame.haemo.cardiacOutput - 1) * 100,
+      riseCvp: after.cvp - start.frame.haemo.cvp,
+    };
+  };
+
+  it('helps the patient who is empty more than the patient who is wet', () => {
+    expect(bolus('haemorrhage', 500, 5).riseCo).toBeGreaterThan(bolus('cardiogenic', 500, 5).riseCo + 3);
+  });
+
+  it('turns against the cardiogenic patient if you keep waiting', () => {
+    expect(bolus('cardiogenic', 500, 20).riseCo).toBeLessThan(0);
+  });
+
+  it('is banked as filling pressure by the right heart that cannot use it', () => {
+    const rv = bolus('rvfailure', 500, 5);
+    const bled = bolus('haemorrhage', 500, 5);
+    expect(rv.riseCvp, 'CVP gained by the failing right ventricle').toBeGreaterThan(bled.riseCvp);
+    expect(rv.riseCo, 'output gained by the failing right ventricle').toBeLessThan(bled.riseCo);
+  });
+
+  it('cannot reach the threshold that defines a responder, which is the defect above', () => {
+    // Not an endorsement. This pins the understatement so that the day V0 becomes a property of the
+    // vessels, this test fails and has to be rewritten deliberately.
+    expect(bolus('haemorrhage', 500, 5).riseCo).toBeLessThan(15);
+    expect(bolus('septic', 500, 5).riseCo).toBeLessThan(15);
   });
 });

@@ -255,6 +255,20 @@ export function ModelPage() {
             here as the model having no mechanism for that injury, not as evidence the lungs are fine.
           </li>
           <li>
+            A fluid bolus here moves the right things in the right order and does not move them far
+            enough. Five hundred millilitres into the bled patient gains about 8 per cent of cardiac
+            output, into the septic patient about 3, and into the cardiogenic patient under 2, which it
+            gives back and more by twenty minutes; the two right-heart cases bank it as central venous
+            pressure rather than output. All of that is the right teaching. But a fluid challenge is
+            defined clinically by a rise of about 15 per cent, and no patient in this model reaches it,
+            so the simulator cannot show you a fluid responder. The reason is in the volume model rather
+            than in the fluid: the unstressed venous volume is computed as a share of the volume the
+            patient has at that moment, so most of every millilitre you give is assigned to the
+            compartment that generates no filling pressure as soon as it arrives. Unstressed volume is
+            really a property of the vessels. Use the bolus to see which way a patient moves and what it
+            costs the lungs, and do not read the size of the gain.
+          </li>
+          <li>
             Vasopressin's V₂ effects are described in the drug pages but are not simulated. The kidney is here
             only as something drugs are measured against: creatinine clearance sets how fast the renally cleared
             part of a drug leaves and how high the same infusion settles, and a loop diuretic removes volume at a
