@@ -6,6 +6,9 @@
 import { NORMAL } from './config';
 import type { DrugId, PatientParams } from './types';
 
+/** The channels the focused display leaves out, which a case can ask for by name. */
+export type MonitorChannel = 'wedge' | 'pvr' | 'svo2' | 'coupling';
+
 export interface ScenarioStage {
   /** Minutes into the scenario at which this change happens. */
   atMinute: number;
@@ -27,6 +30,15 @@ export interface Scenario {
   problem: string;
   /** The drugs this scenario is built to make you think about. */
   explore: DrugId[];
+  /**
+   * Monitor channels this case's own experiments ask the learner to read, beyond the eight the
+   * focused display always shows. The focused default is a deliberate choice — the expertise
+   * reversal effect, argued in ui/display.ts — but a case that says "read the wedge against the
+   * central venous pressure" and then hides the wedge is simply broken, so the channels it teaches
+   * are shown while it is open, without touching the reader's own setting. A test checks this list
+   * against what the prose actually mentions, so it cannot fall behind the text.
+   */
+  teaches?: readonly MonitorChannel[];
   /** Things worth trying, phrased as experiments rather than answers. */
   experiments: string[];
   /** The physiological points the debrief should land. */
@@ -82,6 +94,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'Vasoplegia with a preserved — in fact raised — cardiac output, together with the relative hypovolaemia that venodilation produces. The problem is resistance, not flow.',
     explore: ['norepinephrine', 'vasopressin', 'epinephrine', 'phenylephrine'],
+    teaches: ['svo2'],
     experiments: [
       'Start norepinephrine and watch SVR, then watch what happens to CVP and stroke volume. Why does preload rise when you have only given a vasoconstrictor?',
       'Add vasopressin at 0.03 units/min on top of norepinephrine. How much norepinephrine does it let you come down by?',
@@ -141,6 +154,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'A low cardiac output with high filling pressures and compensatory vasoconstriction. Mean arterial pressure is being held up by a resistance the ventricle cannot afford.',
     explore: ['norepinephrine', 'dobutamine', 'milrinone', 'phenylephrine'],
+    teaches: ['wedge', 'svo2', 'coupling'],
     experiments: [
       'Look at the ventriculo-arterial coupling ratio before you do anything. Ea/Ees above about 1.5 means the ventricle is badly matched to its load.',
       'Give phenylephrine. The MAP rises. Watch the cardiac output, the wedge pressure and the mixed venous saturation at the same time.',
@@ -193,6 +207,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'Right ventricular output is the limiting step in the circuit. The left ventricle is not failing: it is empty, because nothing is being delivered to it.',
     explore: ['norepinephrine', 'vasopressin', 'dobutamine', 'milrinone'],
+    teaches: ['pvr', 'wedge'],
     experiments: [
       'Compare the central venous pressure with the wedge pressure. A high CVP and a low wedge is the signature of this problem and nothing else.',
       'Add volume in the physiology laboratory by raising blood volume. Does the cardiac output improve, or does the CVP simply rise?',
@@ -243,6 +258,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'Two problems at once, and they need opposite things said about them. The arterioles have let go, so the resistance is less than half of normal; and the veins have let go as well, so the volume that was generating pressure is now sitting in them doing nothing. The cardiac output is high and the patient is still shocked.',
     explore: ['epinephrine', 'norepinephrine', 'phenylephrine'],
+    teaches: ['wedge'],
     experiments: [
       'Start adrenaline at 0.01 mcg/kg/min and read the resistance rather than the pressure. The mean pressure does not move at all, the cardiac output goes from about 5.5 to 5.7 L/min, and the systemic vascular resistance falls, from roughly 648 to 622. At the bottom of its range adrenaline is a vasodilator, which is the opposite of what it was reached for.',
       'Climb it and watch two things at once. By 0.08 mcg/kg/min the oxygen delivery has gone from about 912 to 1195 mL/min — and the rhythm has gone, within a minute or two, somewhere above 0.03. That is not a quirk of this patient: an adrenaline infusion in this model is arrhythmogenic in everyone, the healthy adult included. It is the cost the drug actually carries, shown rather than described.',
@@ -292,6 +308,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'The obstruction is mechanical and it is fixed. Everything downstream of it is starved and everything upstream of it is congested, and no receptor in this model can dissolve a clot.',
     explore: ['norepinephrine', 'vasopressin', 'dobutamine', 'milrinone'],
+    teaches: ['wedge', 'pvr', 'svo2'],
     experiments: [
       'Read the two filling pressures against each other before you do anything. The central venous pressure is about 10.5 and the wedge is about 2. That gap is the whole diagnosis: the right side is congested and the left side is empty, and they are the same circulation.',
       'Give noradrenaline and climb it to 0.5 mcg/kg/min. The mean pressure goes from about 71 to 103 and the cardiac output from 3.46 to 3.73 L/min — a third of the pressure gain, in proportion. Meanwhile the pulmonary vascular resistance goes from 742 to 1402, the central venous pressure from 10.5 to 15, and the right ventricle dilates from 146 to 169 mL. Most of that pressure was bought by loading the ventricle that is failing.',
@@ -341,6 +358,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'A low stressed volume. Mean systemic filling pressure, and therefore venous return, is the limiting step. No receptor can replace red cells.',
     explore: ['norepinephrine', 'phenylephrine'],
+    teaches: ['svo2'],
     experiments: [
       'Note how normal the blood pressure can look before the blood is replaced, and what the mixed venous saturation says about it.',
       'The MAP is already above 70 and the mixed venous saturation is 27 per cent. Start norepinephrine anyway, as the pressure-driven reflex would have you do, and watch which numbers move and by how much.',
@@ -394,6 +412,7 @@ export const SCENARIOS: Scenario[] = [
     problem:
       'Two problems at once. The resistance is too low for the pressure and the ventricle is too weak for the flow, and a single drug cannot be titrated to both.',
     explore: ['norepinephrine', 'dobutamine', 'milrinone', 'epinephrine', 'vasopressin'],
+    teaches: ['svo2'],
     experiments: [
       'Push norepinephrine alone up towards 0.6 mcg/kg/min. Watch the MAP reach target and the mixed venous saturation stay low, or fall.',
       'Come back down and add dobutamine. Watch cardiac output and SvO₂ move while the MAP is held by the norepinephrine.',

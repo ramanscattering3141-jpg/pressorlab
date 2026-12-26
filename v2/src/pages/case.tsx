@@ -299,6 +299,7 @@ function Manage(props: {
           frame={sim.frame}
           weightKg={sim.patient.weightKg}
           targets={scenario.targets}
+          alsoShow={scenario.teaches}
           onExplain={(s) => props.setExplaining(s)}
         />
         <Transport />

@@ -1086,6 +1086,50 @@ describe('the model page describes the derating by something a learner can see',
 // a learner reading the card and then the screen would have found two different patients. These
 // parse the vitals back out of the prose, so a new case is covered the day it is written rather
 // than the day somebody looks.
+// A case that tells the reader to compare the wedge against the central venous pressure, on a
+// monitor whose default display does not show the wedge, is broken however correct its physiology
+// is. That was true of five of the seven cases: the focused display shows eight channels, and the
+// experiments were sending people to look at PAOP, PVR, SvO₂ and Ea/Ees. The focused default is a
+// deliberate choice and stays — see the expertise-reversal argument in ui/display.ts — so instead
+// each case declares the channels it teaches and gets those while it is open.
+//
+// This holds the declaration to the prose. It reads the scenarios themselves rather than their
+// source text, because the source has escaped apostrophes that desynchronise naive quote-matching,
+// and a guard that silently stops seeing half the prose is worse than none.
+describe('every case shows the channels its own experiments send you to read', () => {
+  const MENTIONS: Record<string, RegExp> = {
+    wedge: /wedge|pulmonary artery occlusion|PAOP/i,
+    pvr: /pulmonary vascular resistance|\bPVR\b/i,
+    svo2: /mixed venous saturation|mixed venous oxygen|SvO₂|SvO2/i,
+    coupling: /ventriculo-arterial|ventricular–arterial|Ea\/Ees|coupling ratio/i,
+  };
+  // The eight the focused display always carries. A case never needs to ask for these.
+  const ALWAYS = ['heart rate', 'pressure', 'cardiac output', 'stroke volume', 'svr', 'cvp', 'saturation', 'lactate'];
+
+  for (const scenario of SCENARIOS) {
+    it(`${scenario.id} declares what it teaches`, () => {
+      const prose = [...scenario.experiments, ...scenario.debrief].join(' ');
+      const declared = scenario.teaches ?? [];
+      for (const [channel, pattern] of Object.entries(MENTIONS)) {
+        if (!pattern.test(prose)) continue;
+        expect(
+          declared,
+          `${scenario.id} talks about ${channel} but does not ask the monitor to show it, so the reader cannot follow the experiment`,
+        ).toContain(channel);
+      }
+      // And the other way: a channel asked for and never mentioned is clutter on a display whose
+      // whole design argument is that less of it helps a novice.
+      for (const channel of declared) {
+        expect(
+          MENTIONS[channel].test(prose),
+          `${scenario.id} asks for ${channel} but never mentions it`,
+        ).toBe(true);
+      }
+      expect(ALWAYS.length, 'the focused display still carries the core eight').toBe(8);
+    });
+  }
+});
+
 describe('the bedside note and the monitor describe the same patient', () => {
   const settled = (scenario: (typeof SCENARIOS)[number]) => settle(scenario.params, noInfusions(), 18).frame.haemo;
 

@@ -154,6 +154,8 @@ export function Monitor(props: {
   weightKg: number;
   targets?: MonitorTargets;
   showDetail?: boolean;
+  /** Channels to show even in the focused display, because the open case teaches them. */
+  alsoShow?: readonly string[];
   static?: boolean;
   onExplain?: (spec: ParameterSpec) => void;
 }) {
@@ -167,6 +169,9 @@ export function Monitor(props: {
   const [silenceUntil, setSilenceUntil] = useState(0);
   const display = useDisplay();
   const detail = props.showDetail ?? display.density === 'full';
+  // A case that teaches a channel gets that channel, whatever the density. Everything else the
+  // focused display leaves out stays out, so the reader's own setting still decides the rest.
+  const shows = (key: string) => detail || props.alsoShow?.includes(key) === true;
   const trace = display.trace && !props.static;
   // Measurement noise lives here, at the instrument, and nowhere else. `trueHaemo` is the
   // circulation; `h` is what the monitor claims about it. Everything below, the alarms included,
@@ -207,19 +212,25 @@ export function Monitor(props: {
         <Vital spec={P.cvp} value={h.cvp} text={h.cvp.toFixed(0)} {...band('cvp', h.cvp)} onExplain={explain} />
         <Vital spec={P.sao2} value={h.sao2 * 100} text={(h.sao2 * 100).toFixed(0)} {...band('sao2', h.sao2 * 100)} onExplain={explain} />
         <Vital spec={P.lactate} value={h.lactate} text={h.lactate.toFixed(1)} {...band('lactate', h.lactate)} onExplain={explain} />
+        {shows('wedge') && (
+          <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band('wedge', h.wedge)} onExplain={explain} />
+        )}
+        {shows('pvr') && (
+          <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band('pvr', h.pvr)} onExplain={explain} />
+        )}
+        {shows('svo2') && (
+          <Vital
+            spec={P.svo2}
+            value={h.svo2 * 100}
+            text={(h.svo2 * 100).toFixed(0)}
+            {...band('svo2', h.svo2 * 100)}
+            target={props.targets?.svo2}
+            onExplain={explain}
+          />
+        )}
+        {shows('coupling') && <Vital spec={P.coupling} value={h.coupling} text={h.coupling.toFixed(2)} onExplain={explain} />}
         {detail && (
           <>
-            <Vital spec={P.wedge} value={h.wedge} text={h.wedge.toFixed(0)} {...band('wedge', h.wedge)} onExplain={explain} />
-            <Vital spec={P.pvr} value={h.pvr} text={h.pvr.toFixed(0)} {...band('pvr', h.pvr)} onExplain={explain} />
-            <Vital
-              spec={P.svo2}
-              value={h.svo2 * 100}
-              text={(h.svo2 * 100).toFixed(0)}
-              {...band('svo2', h.svo2 * 100)}
-              target={props.targets?.svo2}
-              onExplain={explain}
-            />
-            <Vital spec={P.coupling} value={h.coupling} text={h.coupling.toFixed(2)} onExplain={explain} />
             <NotModelled label="EtCO₂" note="Ventilation and gas exchange are not modelled in this version. A capnogram drawn without a gas model would be a picture, not a measurement." />
             <NotModelled label="Temp" note="Thermal physiology is not modelled in this version." />
           </>
