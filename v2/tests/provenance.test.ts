@@ -60,7 +60,7 @@ describe('provenance', () => {
 // the number goes down without the bound being moved, so working through the backlog is recorded
 // rather than silently absorbed. Lower the bound when you cite one.
 describe('a constant that claims to be measured should say by whom', () => {
-  const UNCITED_MEASURED_ALLOWED = 11;
+  const UNCITED_MEASURED_ALLOWED = 9;
 
   const measured = () =>
     documentedConstants().filter((c) => (c as { certainty?: string }).certainty === 'measured');

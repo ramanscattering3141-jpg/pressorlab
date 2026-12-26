@@ -446,7 +446,7 @@ export const METAB = {
     1.34,
     'mL O₂ per g Hb',
     'measured',
-    'Oxygen carried by fully saturated haemoglobin, Hüfner\u2019s constant. Arterial content in this model is this and nothing else: dissolved oxygen is not represented, which costs about 1.5% of content at a normal arterial oxygen tension and more on high inspired oxygen. There is no arterial oxygen tension in the model to compute it from, and inventing one to add a 1.5% term would be a worse kind of wrong. A constant for it used to sit here unused, which made the sources sheet claim the model did something it did not.',
+    'Oxygen carried by fully saturated haemoglobin, Hüfner\u2019s constant. Arterial content in this model is this and nothing else: dissolved oxygen is not represented, which costs about 1.5% of content at a normal arterial oxygen tension and more on high inspired oxygen. There is no arterial oxygen tension in the model to compute it from, and inventing one to add a 1.5% term would be a worse kind of wrong. A constant for it used to sit here unused, which made the sources sheet claim the model did something it did not. The label is earned in direction rather than in the digit: 1.39 is the figure the molecular weight predicts, and the measured factor is reliably below it. Shimizu and colleagues determined it in 31 human, 16 canine and 2 murine blood samples and found both measured and corrected values lower than 1.39, which they put down to inactive haemoglobins they could not identify; Dijkhuizen and colleagues redetermined it in human blood for the same reason. Neither paper is the source of 1.34 specifically, which is the conventional clinical rounding of that measured shortfall. Shimizu 1986; Dijkhuizen 1977.',
   ),
   maxExtraction: d(
     0.75,
@@ -497,8 +497,8 @@ export const METAB = {
   referenceCreatinineClearance: d(
     100,
     'mL/min',
-    'measured',
-    'The creatinine clearance against which renal drug elimination is scaled: a normal adult. A patient at half of it eliminates the renally cleared fraction half as fast. Written as a constant in version 2; it was previously a literal inside an expression that looked like a calculation and was not.',
+    'assumption',
+    'The creatinine clearance against which renal drug elimination is scaled: a normal adult. A patient at half of it eliminates the renally cleared fraction half as fast. Written as a constant in version 2; it was previously a literal inside an expression that looked like a calculation and was not. It was also labelled as measured until an audit asked which measurement, and there is none to point at: it appears exactly once in the engine, as the numerator of a ratio against the patient\u2019s own clearance, so what it really fixes is the meaning of the patient parameter rather than any quantity in a person. Published normal ranges sit somewhere around 90 to 140 mL/min and 100 is a round number inside that, but a different round number with the patients re-expressed against it would give the same model. The label now says so.',
   ),
   maxHeartRate: d(170, 'beats/min', 'assumption', 'Ceiling the model puts on sinus rate, to keep it inside the range the rest of the model was calibrated over.'),
 } as const;
