@@ -213,7 +213,7 @@ export const CIRC = {
   filtrationThreshold: d(
     18,
     'mmHg',
-    'measured',
+    'assumption',
     'Left atrial pressure above which net filtration out of the pulmonary capillaries exceeds the normal lymphatic return, of the order of 18–20 mmHg at a normal plasma oncotic pressure. That range is the one conventionally taught and this laboratory has not traced it to a measurement it can read, so take it as convention rather than as checked. The threshold falls when the capillary membrane leaks, and this model has no permeability term at all: the barrier is as tight in the septic patient as in the healthy one, which is the most consequential omission in this limb and is set out for the reader in the limitations list rather than left in a comment.',
   ),
   filtrationCoefficient: d(
@@ -463,8 +463,8 @@ export const METAB = {
   lactateClearanceRate: d(
     0.06,
     'per min',
-    'measured',
-    'First-order clearance giving a half-life of the order of 10–20 minutes with normal liver and kidney function.',
+    'derived',
+    'First-order clearance giving a half-life of the order of 10–20 minutes with normal liver and kidney function. The half-life is the quantity with a basis; this rate is what produces it, so it is a derivation and was relabelled from measured once the audit asked which measurement. Tested rather than asserted: loading the patient and stopping production clears half the excess over baseline in about eleven and a half minutes, which is the fast end of that range. The patient\u2019s own clearance parameter scales this; it is not computed from the creatinine clearance, and nothing here claims the liver and kidney in the phrase are modelled separately.',
   ),
   lactateBaseline: d(1.0, 'mmol/L', 'measured', 'Normal arterial lactate.'),
   criticalDo2Index: d(
@@ -534,8 +534,8 @@ export const RESISTANCE = {
   pulmonary: d(
     1.6,
     'mmHg/(L/min)',
-    'measured',
-    'A mean pulmonary artery pressure of 15 mmHg, a wedge of 8 mmHg and a cardiac output of 5.4 L/min give about 1.3–1.9, i.e. a PVR of 100–150 dyn·s·cm⁻⁵.',
+    'derived',
+    'A mean pulmonary artery pressure of 15 mmHg, a wedge of 8 mmHg and a cardiac output of 5.4 L/min give about 1.3–1.9, i.e. a PVR of 100–150 dyn·s·cm⁻⁵. The note is the arithmetic, which is what makes this a derivation rather than a measurement: the measured quantities are the pressures and the output, and this resistance is the quotient of them. It was labelled measured until the audit read the note against the label.',
   ),
 } as const;
 

@@ -60,7 +60,7 @@ describe('provenance', () => {
 // the number goes down without the bound being moved, so working through the backlog is recorded
 // rather than silently absorbed. Lower the bound when you cite one.
 describe('a constant that claims to be measured should say by whom', () => {
-  const UNCITED_MEASURED_ALLOWED = 9;
+  const UNCITED_MEASURED_ALLOWED = 6;
 
   const measured = () =>
     documentedConstants().filter((c) => (c as { certainty?: string }).certainty === 'measured');
@@ -106,6 +106,34 @@ describe('a constant that claims to be measured should say by whom', () => {
 //
 // This reads the engine's source rather than calling it, which is crude but catches the thing that
 // matters: a key that appears nowhere outside the file that defines it.
+// Three constants tonight were caught by reading the note against the label and finding the note
+// said the number was not measured: the pulmonary filtration threshold ("has not traced it to a
+// measurement it can read"), the pulmonary resistance (whose note is the arithmetic that produces
+// it), and the lactate clearance rate (chosen to give a stated half-life). That is a contradiction
+// a machine can see, so it should not have needed three separate readings.
+//
+// The phrases are deliberately few and literal. A note may discuss convention and still be measured
+// - Hüfner's constant cites two papers and then explains that 1.34 is the conventional rounding of
+// what they found - so matching the word "convention" would fire on honest notes. These are only
+// the forms that concede the point outright.
+describe('no note contradicts its own certainty label', () => {
+  const CONFESSIONS = [
+    'has not traced it to a measurement',
+    'convention rather than as checked',
+    'is nobody\u2019s measurement',
+    'nobody measured',
+    'untraced',
+  ];
+
+  it('does not call a number measured in the label and unmeasured in the note', () => {
+    const offenders = documentedConstants()
+      .filter((c) => c.certainty === 'measured')
+      .filter((c) => CONFESSIONS.some((phrase) => c.note.includes(phrase)))
+      .map((c) => c.key ?? c.note.slice(0, 60));
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe('no documented constant is decorative', () => {
   const sourcesOutsideConfig = () => {
     const root = fileURLToPath(new URL('../src/', import.meta.url));
