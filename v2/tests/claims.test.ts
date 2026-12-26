@@ -1059,11 +1059,16 @@ describe('the model page describes the derating by something a learner can see',
   it('adrenaline past half a microgram costs the cardiogenic ventricle output', () => {
     const half = card(0.5);
     const full = card(1);
-    expect(half.haemo.cardiacOutput).toBeCloseTo(6.1, 1);
-    expect(full.haemo.cardiacOutput).toBeCloseTo(5.7, 1);
+    // These moved when the atrial contribution to filling stopped being a flat 15%. Both doses put
+    // this patient into fibrillation, and a ventricle at 1.2× normal stiffness now loses 28% of its
+    // filling rather than 15% when that happens, so both outputs are lower than they were. The
+    // claim the page makes is about the turn between the two doses, which is unchanged: they are
+    // compared in the same rhythm, and the higher dose is still the worse one.
+    expect(half.haemo.cardiacOutput).toBeCloseTo(4.9, 1);
+    expect(full.haemo.cardiacOutput).toBeCloseTo(4.6, 1);
     expect(full.haemo.cardiacOutput, 'doubling the dose loses output').toBeLessThan(half.haemo.cardiacOutput);
-    expect(full.haemo.wedge).toBeCloseTo(36, 0);
-    expect(full.haemo.coupling).toBeCloseTo(1.5, 1);
+    expect(full.haemo.wedge).toBeCloseTo(39, 0);
+    expect(full.haemo.coupling).toBeCloseTo(1.7, 1);
     expect(full.haemo.coupling, 'and the coupling worsens with it').toBeGreaterThan(half.haemo.coupling);
     // The derating is the reason, so it has to be deepening too.
     expect(full.lvPerfusion).toBeLessThan(half.lvPerfusion);

@@ -8,15 +8,15 @@ This is an educational simulator, not a medical device and not a clinical decisi
 
 Every physiological constant carries one of three labels.
 
-- **measured** (18 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
+- **measured** (19 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
 - **derived** (10) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
-- **assumption** (52) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
+- **assumption** (53) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
 The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe. The coupling gains in section 3, which decide what occupying a receptor actually does, are assumptions in the same sense and for the same reason.
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 63 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 64 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -52,6 +52,7 @@ Every reference the laboratory cites, 63 in all. Each was looked up on PubMed �
 | `magder2016` | review | Magder S Volume and its relationship to cardiac output and venous return. Crit Care 2016;20(1):271. | [27613307](https://pubmed.ncbi.nlm.nih.gov/27613307/) | [10.1186/s13054-016-1438-7](https://doi.org/10.1186/s13054-016-1438-7) | erratum: Erratum. Crit Care 2017;21(1):16 |
 | `suga1974` | physiology | Suga H, Sagawa K, Shoukas AA Instantaneous pressure-volume relationships and their ratio in the excised, supported canine left ventricle. Circ Res 1974;35(1):117-26. | [4841253](https://pubmed.ncbi.nlm.nih.gov/4841253/) | [10.1161/01.res.35.1.117](https://doi.org/10.1161/01.res.35.1.117) | — |
 | `rothe1983` | physiology | Rothe CF Reflex control of veins and vascular capacitance. Physiol Rev 1983;63(4):1281-342. | [6361810](https://pubmed.ncbi.nlm.nih.gov/6361810/) | [10.1152/physrev.1983.63.4.1281](https://doi.org/10.1152/physrev.1983.63.4.1281) | — |
+| `prioli1998` | physiology | Prioli A, Marino P, Lanzoni L, Zardini P Increasing degrees of left ventricular filling impairment modulate left atrial function in humans. Am J Cardiol 1998;82(6):756-61. | [9761086](https://pubmed.ncbi.nlm.nih.gov/9761086/) | [10.1016/s0002-9149(98)00452-4](https://doi.org/10.1016/s0002-9149(98)00452-4) | — |
 | `ronco1993` | physiology | Ronco JJ, Fenwick JC, Tweeddale MG, Wiggs BR, Phang PT, Cooper DJ, Cunningham KF, Russell JA, Walley KR Identification of the critical oxygen delivery for anaerobic metabolism in critically ill septic and nonseptic humans. JAMA 1993;270(14):1724-30. | [8411504](https://pubmed.ncbi.nlm.nih.gov/8411504/) | — | — |
 | `sunagawa1983` | physiology | Sunagawa K, Maughan WL, Burkhoff D, Sagawa K Left ventricular interaction with arterial load studied in isolated canine ventricle. Am J Physiol 1983;245(5 Pt 1):H773-80. | [6638199](https://pubmed.ncbi.nlm.nih.gov/6638199/) | [10.1152/ajpheart.1983.245.5.H773](https://doi.org/10.1152/ajpheart.1983.245.5.H773) | — |
 | `burkhoff1986` | physiology | Burkhoff D, Sagawa K Ventricular efficiency predicted by an analytical model. Am J Physiol 1986;250(6 Pt 2):R1021-7. | [3717375](https://pubmed.ncbi.nlm.nih.gov/3717375/) | [10.1152/ajpregu.1986.250.6.R1021](https://doi.org/10.1152/ajpregu.1986.250.6.R1021) | — |
@@ -193,7 +194,7 @@ A drug in this model writes no haemodynamic value. It produces receptor occupanc
 
 ## 4. Physiological constants
 
-All 80 of them, exactly as the `What the model assumes` panel in the application lists them.
+All 82 of them, exactly as the `What the model assumes` panel in the application lists them.
 
 ### Circulation
 
@@ -306,7 +307,9 @@ The thresholds at which a titration starts to cost something.
 | `ectopyIndex` | 1.4 | index | assumption | Arrhythmia index at which ventricular ectopy appears. Dobutamine at the upper end of its range and adrenaline at a moderate dose both reach it; noradrenaline at any dose in this model does not, which is the comparison it exists to make. |
 | `fibrillationIndex` | 2.1 | index | assumption | Arrhythmia index at which the model converts the patient to atrial fibrillation. Set just above where dobutamine at the top of its range reaches in an already tachycardic patient, and below where adrenaline reaches at moderate doses in the same patient, so that the two drugs separate. |
 | `fibrillationHoldMin` | 10 | min | assumption | How long the index must stay above the threshold before the rhythm changes. Long enough that a momentary excursion during a dose change converts nobody, and that a learner who notices the ectopy and backs off still has time. |
-| `atrialKickLoss` | 0.15 | fraction | measured | Share of ventricular filling lost when atrial contraction is lost, commonly quoted as 15–30% and largest in a stiff ventricle. This model applies the same fraction to both ventricles and does not make the rate irregular, which is the other half of what atrial fibrillation costs. |
+| `atrialShareNormal` | 0.26 | fraction of ventricular filling | measured | Share of ventricular filling supplied by atrial contraction, and so lost when it stops, in a ventricle of normal stiffness. Prioli and colleagues built left atrial volume curves from Doppler and two-dimensional echocardiography and put the atrial pump at 26% of ventricular filling volume in normal subjects. Prioli 1998. The model applies the same share to both ventricles, scaled by left ventricular stiffness only, and does not make the rate irregular, which is the other half of what atrial fibrillation costs. |
+| `atrialShareStiff` | 0.38 | fraction of ventricular filling | measured | The same share in a ventricle that fills badly. Prioli found 38% in patients with an impaired-relaxation filling pattern: the stiffer the ventricle, the more of its filling the atrium is doing, which is why losing the atrium hurts these patients most. Prioli 1998. In their restrictive group it fell back to 19%, below even the normal subjects, because an atrium facing a ventricle that will not fill runs out of preload reserve as well. The model does not reproduce that reversal; it holds this value as a ceiling instead, which is the conservative half of the finding, and a patient stiff enough to be past the turn is one this model will treat too kindly rather than too harshly. |
+| `atrialShareStiffnessRef` | 2 | × normal left ventricular stiffness | assumption | The stiffness at which the share above is reached, after which it is held. Prioli grouped patients by filling pattern on echocardiography, not by a stiffness multiplier, so there is no measured value to put here: mapping "impaired relaxation" onto twice-normal stiffness is this laboratory’s reading and nothing stronger. The two shares it interpolates between are measured; where along the stiffness axis the second one lands is not. |
 | `ectopyClearFraction` | 0.85 | fraction | assumption | Hysteresis on the ectopy threshold: the index must fall to this share of it before the ectopy is called settled. Without it an index sitting on the threshold would flicker. |
 | `digitalIndex` | 3 | index | assumption | Ischaemia index at which digital ischaemia becomes apparent. The index is cumulative vasoconstrictor exposure as well as current occupancy, so it is reached by a high dose held rather than by a high dose given. |
 | `digitalHoldMin` | 10 | min | assumption | How long the index must stay above the digital threshold before the finding appears. |

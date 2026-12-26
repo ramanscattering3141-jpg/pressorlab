@@ -162,7 +162,7 @@ export function effectiveParams(p: PatientParams, state: SimState, mods: DrugMod
     haemoglobin: effectiveHaemoglobin(p, state),
     sao2: p.sao2,
     shunt: shuntFromLungWater(state.lungWater),
-    atrialKick: state.rhythm === 'fibrillation' ? 1 - EVENTS.atrialKickLoss.value : 1,
+    atrialKick: state.rhythm === 'fibrillation' ? 1 - atrialFillingShare(p.lvStiffness) : 1,
   };
 }
 
@@ -186,6 +186,33 @@ export interface Frame {
 }
 
 /** Everything the interface needs for the current instant, without advancing time. */
+/**
+ * The share of a beat's filling that atrial contraction supplies, and so the share lost when the
+ * atrium stops contracting.
+ *
+ * A stiff ventricle fills less in early diastole and depends more on the atrial push at the end of
+ * it, which is why atrial fibrillation is tolerated badly by exactly the patients who can least
+ * afford it. Both ends of the interpolation are measured (Prioli 1998); where along the stiffness
+ * axis the upper one sits is an assumption, documented as one beside the constant.
+ *
+ * Linear between normal stiffness and the reference, then held. The hold is deliberate and errs
+ * the safe way: Prioli's restrictive patients gave back *less* than normal subjects, the atrium
+ * having run out of reserve against a ventricle that would not fill, and a model that kept
+ * climbing past the turn would overstate the cost in the sickest ventricle of all. Capping
+ * understates it instead.
+ *
+ * Nothing here knows about a drug. It is a function of one patient property, so it applies to
+ * every patient, in every case, including the ones added later.
+ */
+export function atrialFillingShare(lvStiffness: number): number {
+  const normal = EVENTS.atrialShareNormal.value;
+  const stiff = EVENTS.atrialShareStiff.value;
+  const reference = EVENTS.atrialShareStiffnessRef.value;
+  const span = Math.max(1e-6, reference - 1);
+  const along = Math.min(1, Math.max(0, (lvStiffness - 1) / span));
+  return normal + (stiff - normal) * along;
+}
+
 export function evaluate(p: PatientParams, state: SimState): Frame {
   const receptors = receptorActivity(state);
   const mods = modifiers(receptors);
@@ -293,7 +320,7 @@ export function step(
   // Consequences. A risk that has been held long enough stops being a risk, and from then on the
   // patient carries it: the rhythm changes, or the gut starts producing lactate that reducing the
   // vasoconstrictor will not take back.
-  applyEvents(next, state, receptors, h);
+  applyEvents(p, next, state, receptors, h);
 
   // Baroreflex: a first-order chase towards the output the current pressure error calls for.
   const error = (REFLEX.setpointMap.value - h.map) / REFLEX.errorScale.value;
@@ -330,7 +357,13 @@ export function step(
  * consequence, every run, for everybody. Nothing here knows a drug's name; it reads the same two
  * indices the monitor shows, which are themselves computed from receptor occupancy and exposure.
  */
-function applyEvents(next: SimState, state: SimState, receptors: ReceptorActivity, h: Solution) {
+function applyEvents(
+  p: PatientParams,
+  next: SimState,
+  state: SimState,
+  receptors: ReceptorActivity,
+  h: Solution,
+) {
   const arrhythmia = arrhythmiaIndex(receptors, h.heartRate);
   const ischaemia = ischaemiaIndex(
     receptors,
@@ -350,9 +383,9 @@ function applyEvents(next: SimState, state: SimState, receptors: ReceptorActivit
       add(
         'rhythm',
         'Atrial fibrillation',
-        `Atrial contraction is lost, so both ventricles fill to a smaller end-diastolic volume at the same filling pressure. The model takes ${Math.round(
-          EVENTS.atrialKickLoss.value * 100,
-        )}% of ventricular filling away and does not give it back when the drive is reduced.`,
+        `Atrial contraction is lost, so both ventricles fill to a smaller end-diastolic volume at the same filling pressure. This ventricle was relying on the atrium for ${Math.round(
+          atrialFillingShare(p.lvStiffness) * 100,
+        )}% of its filling, and the model takes that away and does not give it back when the drive is reduced.`,
       );
     } else {
       const ectopic =

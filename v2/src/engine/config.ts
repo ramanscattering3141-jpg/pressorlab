@@ -127,11 +127,28 @@ export const EVENTS = {
     'assumption',
     'How long the index must stay above the threshold before the rhythm changes. Long enough that a momentary excursion during a dose change converts nobody, and that a learner who notices the ectopy and backs off still has time.',
   ),
-  atrialKickLoss: d(
-    0.15,
-    'fraction',
+  // These three replace a single flat atrialKickLoss of 0.15. The note on that constant said the
+  // loss is "largest in a stiff ventricle" and the engine then took the same fraction from
+  // everyone, so the prose described a dependence the model did not have; worse, the realised loss
+  // drifted slightly *downwards* as stiffness rose. 0.15 was also the bottom of its own quoted
+  // range, below what is measured in normal subjects.
+  atrialShareNormal: d(
+    0.26,
+    'fraction of ventricular filling',
     'measured',
-    'Share of ventricular filling lost when atrial contraction is lost, commonly quoted as 15–30% and largest in a stiff ventricle. This model applies the same fraction to both ventricles and does not make the rate irregular, which is the other half of what atrial fibrillation costs.',
+    'Share of ventricular filling supplied by atrial contraction, and so lost when it stops, in a ventricle of normal stiffness. Prioli and colleagues built left atrial volume curves from Doppler and two-dimensional echocardiography and put the atrial pump at 26% of ventricular filling volume in normal subjects. Prioli 1998. The model applies the same share to both ventricles, scaled by left ventricular stiffness only, and does not make the rate irregular, which is the other half of what atrial fibrillation costs.',
+  ),
+  atrialShareStiff: d(
+    0.38,
+    'fraction of ventricular filling',
+    'measured',
+    'The same share in a ventricle that fills badly. Prioli found 38% in patients with an impaired-relaxation filling pattern: the stiffer the ventricle, the more of its filling the atrium is doing, which is why losing the atrium hurts these patients most. Prioli 1998. In their restrictive group it fell back to 19%, below even the normal subjects, because an atrium facing a ventricle that will not fill runs out of preload reserve as well. The model does not reproduce that reversal; it holds this value as a ceiling instead, which is the conservative half of the finding, and a patient stiff enough to be past the turn is one this model will treat too kindly rather than too harshly.',
+  ),
+  atrialShareStiffnessRef: d(
+    2,
+    '× normal left ventricular stiffness',
+    'assumption',
+    'The stiffness at which the share above is reached, after which it is held. Prioli grouped patients by filling pattern on echocardiography, not by a stiffness multiplier, so there is no measured value to put here: mapping "impaired relaxation" onto twice-normal stiffness is this laboratory\u2019s reading and nothing stronger. The two shares it interpolates between are measured; where along the stiffness axis the second one lands is not.',
   ),
   ectopyClearFraction: d(
     0.85,

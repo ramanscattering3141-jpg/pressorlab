@@ -271,10 +271,13 @@ export function ModelPage() {
             healthy patient does not derate at any phenylephrine dose. Where it has none, both do. In the
             mixed case, at a mean pressure of 51, phenylephrine takes about five per cent of contractility away
             at 200 mcg/min and about eleven per cent at 400. In the cardiogenic case the effect is visible on
-            the monitor as a dose that stops helping: adrenaline at 0.5 mcg/kg/min lifts the output to 6.1
-            L/min, and doubling it to 1.0 drops the output to 5.7 while the wedge climbs from 33 to 36 and the
-            ventricular–arterial ratio worsens from 1.3 to 1.5. The extra β₁ is still there; the ventricle can
-            no longer afford it. What is still missing is the reserve itself: the threshold below which contractility suffers
+            the monitor as a dose that stops helping: adrenaline at 0.5 mcg/kg/min lifts the output from 3.4 to
+            4.9 L/min, and doubling it to 1.0 drops the output to 4.6 while the wedge climbs from 38 to 39 and
+            the ventricular–arterial ratio worsens from 1.57 to 1.72. The extra β₁ is still there; the ventricle
+            can no longer afford it. Both of those doses have also already put this patient into atrial
+            fibrillation, so both figures carry the cost of that: a ventricle this stiff was getting 28% of its
+            filling from the atrium, and the adrenaline that bought the output took the atrium away. The turn
+            between the two doses is still the derating, because both are being compared in the same rhythm. What is still missing is the reserve itself: the threshold below which contractility suffers
             was deliberately calibrated low, so that the loop stays inert at every scenario's own baseline,
             and the cardiogenic patient at rest sits only just above it. Read the derating as a guard rail
             that catches the extremes, not as a faithful account of how a failing ventricle meets a load.
