@@ -1855,3 +1855,58 @@ describe('ejection fraction falls out of the model and mostly lands where it sho
     expect(ef('haemorrhage').lv).toBeGreaterThan(0.4);
   });
 });
+
+// The second claim in the loop's caption: what rising afterload costs, and whether it accelerates.
+//
+// The caption used to say that above an Ea/Ees of about 1.5 "each further rise in afterload costs
+// more stroke volume than the one before". Measured on an arterial-tone sweep with the reflex off,
+// that is backwards. The marginal cost per unit of coupling ratio peaks at about 22.8 mL around a
+// ratio of 0.7 and then shrinks the whole way up, reaching about 15 mL by 1.9.
+//
+// Sunagawa's own relation says it must: with SV = Ees(EDV - V0)/(Ees + Ea), the derivative with
+// respect to Ea goes as 1/(Ees + Ea)², so every further rise in afterload takes a little less than
+// the one before it, for the plain reason that the one before it has already taken that stroke
+// volume. What is true above 1.5 is that the ventricle is a long way past its best economy and a
+// large share of its output has gone. The caption now says that instead.
+describe('what rising afterload costs the ventricle, and in which direction', () => {
+  const sweep = () => {
+    const rows: { ratio: number; sv: number }[] = [];
+    for (let tone = 0.4; tone <= 3.2001; tone += 0.1) {
+      const h = settle({ ...NORMAL, arterialTone: tone, baroreflexGain: 0 }, noInfusions(), 14).frame.haemo;
+      rows.push({ ratio: h.coupling, sv: h.strokeVolume });
+    }
+    return rows.sort((a, b) => a.ratio - b.ratio);
+  };
+
+  it('takes stroke volume the whole way up', () => {
+    const rows = sweep();
+    for (let i = 1; i < rows.length; i += 1) {
+      expect(rows[i].sv, `ratio ${rows[i].ratio.toFixed(2)}`).toBeLessThan(rows[i - 1].sv);
+    }
+  });
+
+  it('takes less of it with each further rise, not more', () => {
+    // Compared across the two halves rather than point by point, because the sweep is in tone and
+    // the ratio steps are not perfectly even.
+    const rows = sweep();
+    const slope = (from: number, to: number) => {
+      const a = rows.find((r) => r.ratio >= from);
+      const b = rows.filter((r) => r.ratio <= to).pop();
+      if (!a || !b) throw new Error('sweep did not cover the range');
+      return (b.sv - a.sv) / (b.ratio - a.ratio);
+    };
+    const early = slope(0.6, 1.0);
+    const late = slope(1.5, 1.9);
+    expect(Math.abs(late), 'marginal cost high in the range').toBeLessThan(Math.abs(early));
+  });
+
+  it('has already taken about a third of the stroke volume by a ratio of 1.5', () => {
+    const rows = sweep();
+    const dilated = rows[0];
+    const mismatched = rows.find((r) => r.ratio >= 1.5);
+    if (!mismatched) throw new Error('sweep did not reach 1.5');
+    const lost = 1 - mismatched.sv / dilated.sv;
+    expect(lost).toBeGreaterThan(0.25);
+    expect(lost).toBeLessThan(0.45);
+  });
+});

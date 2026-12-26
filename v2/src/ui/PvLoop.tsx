@@ -120,8 +120,11 @@ export function PvLoop(props: { frame: Frame; height?: number }) {
         {h.strokeVolume.toFixed(0)} mL, ejection fraction {((h.strokeVolume / edv) * 100).toFixed(0)}%. Ea/Ees{' '}
         {(ea / ees).toFixed(2)} &mdash; near 1.0 the ventricle hands over the most stroke work it can; it works most
         economically at a ratio well below that, because past there each extra unit of work costs more oxygen than the
-        last. Above about 1.5 it is afterload-mismatched and each further rise in afterload costs more stroke volume
-        than the one before.
+        last. Above about 1.5 it is afterload-mismatched: far past the point of best economy, with
+        roughly a third of the stroke volume it had at a dilated tone already gone. The loss does not
+        accelerate from there &mdash; in this model, as in Sunagawa&rsquo;s algebra, each further rise in
+        afterload costs a little less stroke volume than the one before, because the one before has
+        already taken it.
       </p>
     </div>
   );
