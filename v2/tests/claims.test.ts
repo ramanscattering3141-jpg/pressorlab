@@ -18,6 +18,7 @@ import { advance, evaluate, noInfusions, renalScaling, settle, totalVolumeMl } f
 import { DRUG_IDS, type DrugId, type PatientParams, type SimState } from '../src/engine/types';
 import { DRUGS } from '../src/engine/pharmacology';
 import { COUPLING } from '../src/engine/effects';
+import { arterialCompliance } from '../src/engine/circulation';
 import { DRUG_CONTENT } from '../src/content/drugs';
 import { REFS } from '../src/content/refs';
 
@@ -1742,5 +1743,53 @@ describe('the mechanisms the content says are missing are still missing', () => 
     // Not exact: the effect site is still creeping towards its asymptote. Downregulation would
     // show as occupancy falling away, not as a part in a million.
     expect(sustained(120), 'α₁ occupancy after two hours').toBeCloseTo(sustained(20), 4);
+  });
+});
+
+// Stroke volume over pulse pressure, which is how a bedside reader would estimate the thing the
+// compliance constant is named after.
+//
+// Chemla and colleagues validated SV/PP against the area method in 31 catheterised adults and found
+// the two agree almost exactly, slope 0.99 and intercept 0.05. The engine computes both sides of
+// that comparison without ever having been shown it: the Windkessel element on one side, and a
+// stroke volume and a pulse pressure it derives on the other. Asked, it answers 2.52 against a
+// compliance of 1.60 in the healthy adult, and the factor drifts from about 1.39 at a vasodilated
+// tone to 1.94 at a constricted one.
+//
+// That is not a defect, and the direction is the physiology: part of the stroke volume runs off to
+// the periphery during ejection instead of being stored, so the pulse is smaller than stroke volume
+// over compliance and the ratio reads high. The magnitude and the drift come from the reservoir term
+// in the pulse. What it does mean is that the constant and the bedside estimate are two different
+// quantities sharing a name, which the constant's note now says, so nobody checks 1.6 against a
+// published SV/PP figure and concludes the model agrees with it.
+describe('the bedside estimate of compliance is not the compliance constant', () => {
+  const svOverPp = (arterialTone: number) => {
+    const h = settle({ ...NORMAL, arterialTone }, noInfusions(), 14).frame.haemo;
+    return h.strokeVolume / (h.systolic - h.diastolic);
+  };
+
+  it('tracks the element monotonically', () => {
+    const tones = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5];
+    const ratios = tones.map(svOverPp);
+    for (let i = 1; i < ratios.length; i += 1) {
+      expect(ratios[i], `tone ${tones[i]}`).toBeLessThan(ratios[i - 1]);
+      expect(arterialCompliance(tones[i])).toBeLessThan(arterialCompliance(tones[i - 1]));
+    }
+  });
+
+  it('reads higher than the element at every tone, never lower', () => {
+    for (const tone of [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5]) {
+      const factor = svOverPp(tone) / arterialCompliance(tone);
+      expect(factor, `tone ${tone}`).toBeGreaterThan(1);
+      expect(factor, `tone ${tone}`).toBeLessThan(2.2);
+    }
+  });
+
+  it('overestimates it by about a half in the healthy adult', () => {
+    expect(svOverPp(1) / arterialCompliance(1)).toBeCloseTo(1.57, 1);
+  });
+
+  it('overestimates it more the more constricted the circulation is', () => {
+    expect(svOverPp(2.5) / arterialCompliance(2.5)).toBeGreaterThan(svOverPp(0.5) / arterialCompliance(0.5));
   });
 });

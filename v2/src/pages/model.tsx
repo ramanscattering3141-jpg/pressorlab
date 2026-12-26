@@ -255,6 +255,18 @@ export function ModelPage() {
             here as the model having no mechanism for that injury, not as evidence the lungs are fine.
           </li>
           <li>
+            The pulse pressure is built from a two-element Windkessel, and if you estimate this
+            model&rsquo;s arterial compliance the way it is estimated at the bedside, by dividing
+            stroke volume by pulse pressure, you get about 2.5 mL/mmHg in the healthy adult where the
+            compliance the engine actually used is 1.6. The direction is the physiology rather than a
+            fault: some of the stroke volume runs off to the periphery while the ventricle is still
+            ejecting instead of being stored in the aorta, so the pulse is smaller than stroke volume
+            over compliance, and the ratio reads high. Chemla and colleagues found the same ratio
+            agrees closely with a more careful measurement in catheterised adults, so the overestimate
+            here is larger than theirs and grows as the circulation constricts. Treat the two as
+            different quantities that share a name.
+          </li>
+          <li>
             A fluid bolus here moves the right things in the right order and does not move them far
             enough. Five hundred millilitres into the bled patient gains about 8 per cent of cardiac
             output, into the septic patient about 3, and into the cardiogenic patient under 2, which it
@@ -304,7 +316,7 @@ export function ModelPage() {
             that catches the extremes, not as a faithful account of how a failing ventricle meets a load.
           </li>
         </ul>
-        <RefList ids={['brigham1979']} />
+        <RefList ids={['brigham1979', 'chemla1998']} />
       </Card>
 
       <Card title="A second thing it was not told: what a vasopressor is worth">

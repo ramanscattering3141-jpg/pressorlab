@@ -346,8 +346,8 @@ export const CIRC = {
   arterialComplianceRef: d(
     1.6,
     'mL/mmHg',
-    'measured',
-    'Total arterial compliance in a healthy adult; it sets pulse pressure for a given stroke volume. Falls with age and with vasoconstriction.',
+    'assumption',
+    'The compliance of the Windkessel element, at normal arteriolar tone. It sets pulse pressure for a given stroke volume, and falls with age and with vasoconstriction. Do not compare it with a bedside estimate of total arterial compliance without reading the next sentence, which is why the label was taken off it. The usual bedside estimate is stroke volume divided by pulse pressure, which Chemla and colleagues validated against the area method in 31 catheterised adults and found to agree almost exactly. Asked the same question, this model answers 2.5 mL/mmHg in its healthy adult, not 1.6, and the factor drifts from about 1.4 to 1.9 as arteriolar tone rises. The direction is right and expected: some of the stroke volume runs off to the periphery during ejection rather than being stored, so the pulse is smaller than stroke volume over compliance and the ratio overestimates the element. The size of the gap, and its drift, belong to the reservoir term in the pulse rather than to anything measured. Two different quantities with one name, and only one of them is this constant. Chemla 1998.',
   ),
 } as const;
 

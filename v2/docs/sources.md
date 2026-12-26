@@ -8,15 +8,15 @@ This is an educational simulator, not a medical device and not a clinical decisi
 
 Every physiological constant carries one of three labels.
 
-- **measured** (14 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
+- **measured** (13 constants) — a value with a reasonably well-established range in human physiology. The note names the kind of study it comes from.
 - **derived** (11) — not measured anywhere. Fixed by requiring the model to reproduce a normal resting circulation; change another constant and this one has to move.
-- **assumption** (60) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
+- **assumption** (61) — chosen by us so the model behaves sensibly. The magnitude is not established. These are the numbers to argue with.
 
 The receptor parameters in the next section are **not** measured receptor affinities, and are labelled as assumptions throughout the interface for that reason. They are dose–response parameters chosen so that each drug’s receptor profile turns on across its clinical infusion range in the order human studies describe. The coupling gains in section 3, which decide what occupying a receptor actually does, are assumptions in the same sense and for the same reason.
 
 ## 1. Clinical evidence
 
-Every reference the laboratory cites, 67 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
+Every reference the laboratory cites, 68 in all. Each was looked up on PubMed — PMID, title, first author, journal, year, volume, pages and DOI — before it was added, and each was re-checked for errata and retractions in December 2026.
 
 | Key | Kind | Citation | PubMed | DOI | Correction |
 | --- | --- | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ Every reference the laboratory cites, 67 in all. Each was looked up on PubMed �
 | `brigham1979` | physiology | Brigham KL, Bowers R, Haynes J Increased sheep lung vascular permeability caused by Escherichia coli endotoxin. Circ Res 1979;45(2):292-7. | [376174](https://pubmed.ncbi.nlm.nih.gov/376174/) | [10.1161/01.res.45.2.292](https://doi.org/10.1161/01.res.45.2.292) | — |
 | `prioli1998` | physiology | Prioli A, Marino P, Lanzoni L, Zardini P Increasing degrees of left ventricular filling impairment modulate left atrial function in humans. Am J Cardiol 1998;82(6):756-61. | [9761086](https://pubmed.ncbi.nlm.nih.gov/9761086/) | [10.1016/s0002-9149(98)00452-4](https://doi.org/10.1016/s0002-9149(98)00452-4) | — |
 | `ronco1993` | physiology | Ronco JJ, Fenwick JC, Tweeddale MG, Wiggs BR, Phang PT, Cooper DJ, Cunningham KF, Russell JA, Walley KR Identification of the critical oxygen delivery for anaerobic metabolism in critically ill septic and nonseptic humans. JAMA 1993;270(14):1724-30. | [8411504](https://pubmed.ncbi.nlm.nih.gov/8411504/) | — | — |
+| `chemla1998` | physiology | Chemla D, Hébert JL, Coirault C, Zamani K, Suard I, Colin P, Lecarpentier Y Total arterial compliance estimated by stroke volume-to-aortic pulse pressure ratio in humans. American Journal of Physiology 1998;274(2):H500-5. | [9486253](https://pubmed.ncbi.nlm.nih.gov/9486253/) | [10.1152/ajpheart.1998.274.2.H500](https://doi.org/10.1152/ajpheart.1998.274.2.H500) | — |
 | `shimizu1986` | physiology | Shimizu S, Enoki Y, Kohzuki H, Ohga Y, Sakata S Determination of Hüfner's factor and inactive hemoglobins in human, canine, and murine blood. Japanese Journal of Physiology 1986;36(5):1047-51. | [3560533](https://pubmed.ncbi.nlm.nih.gov/3560533/) | [10.2170/jjphysiol.36.1047](https://doi.org/10.2170/jjphysiol.36.1047) | — |
 | `dijkhuizen1977` | physiology | Dijkhuizen P, Buursma A, Fongers TM, Gerding AM, Oeseburg B, Zijlstra WG The oxygen binding capacity of human haemoglobin. Hüfner's factor redetermined. Pflügers Archiv 1977;369(3):223-31. | [561369](https://pubmed.ncbi.nlm.nih.gov/561369/) | [10.1007/BF00582188](https://doi.org/10.1007/BF00582188) | — |
 | `sunagawa1983` | physiology | Sunagawa K, Maughan WL, Burkhoff D, Sagawa K Left ventricular interaction with arterial load studied in isolated canine ventricle. Am J Physiol 1983;245(5 Pt 1):H773-80. | [6638199](https://pubmed.ncbi.nlm.nih.gov/6638199/) | [10.1152/ajpheart.1983.245.5.H773](https://doi.org/10.1152/ajpheart.1983.245.5.H773) | — |
@@ -238,7 +239,7 @@ Compliances, resistances, elastances, and the pulmonary circulation.
 | `tricuspidDilationVolume` | 170 | mL | assumption | Right ventricular end-diastolic volume above which the tricuspid annulus is taken to have dilated enough for the valve to leak. Set above rvDilationThreshold so that the septal effect appears first and the regurgitation second, which is the order a dilating right ventricle gets into trouble in. The real relationship is with annular diameter and leaflet tethering, neither of which this model has. |
 | `tricuspidScaleVolume` | 60 | mL | assumption | How much further the ventricle must dilate for the leak to reach half its maximum. With tricuspidMaxRegurgitation it makes a saturating curve rather than a cliff. |
 | `tricuspidMaxRegurgitation` | 0.45 | fraction | assumption | The largest share of right ventricular stroke volume this model will send backwards into the right atrium. Severe functional regurgitation can exceed this; the cap keeps the solution well behaved at the extremes rather than claiming a physiological limit. |
-| `arterialComplianceRef` | 1.6 | mL/mmHg | measured | Total arterial compliance in a healthy adult; it sets pulse pressure for a given stroke volume. Falls with age and with vasoconstriction. |
+| `arterialComplianceRef` | 1.6 | mL/mmHg | assumption | The compliance of the Windkessel element, at normal arteriolar tone. It sets pulse pressure for a given stroke volume, and falls with age and with vasoconstriction. Do not compare it with a bedside estimate of total arterial compliance without reading the next sentence, which is why the label was taken off it. The usual bedside estimate is stroke volume divided by pulse pressure, which Chemla and colleagues validated against the area method in 31 catheterised adults and found to agree almost exactly. Asked the same question, this model answers 2.5 mL/mmHg in its healthy adult, not 1.6, and the factor drifts from about 1.4 to 1.9 as arteriolar tone rises. The direction is right and expected: some of the stroke volume runs off to the periphery during ejection rather than being stored, so the pulse is smaller than stroke volume over compliance and the ratio overestimates the element. The size of the gap, and its drift, belong to the reservoir term in the pulse rather than to anything measured. Two different quantities with one name, and only one of them is this constant. Chemla 1998. |
 
 ### Reflexes
 
